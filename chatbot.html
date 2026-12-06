@@ -236,9 +236,9 @@
                 </div>
             </div>
 
-            <button type="button" onclick="openMemoryModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
+            <button type="button" onclick="openQuotaManagerModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
                 <i data-lucide="brain-circuit" class="w-4 h-4 text-purple-400"></i>
-                <span>Cơ chế nhớ ngữ cảnh</span>
+                <span>Model & Quota Manager</span>
             </button>
             <button type="button" onclick="openSettingsModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
                 <i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i>
@@ -303,9 +303,9 @@
                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                     <span id="apiKeyStatusText">API Sẵn sàng</span>
                 </button>
-
-                <button type="button" onclick="openMemoryModal()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95" title="Xem trạng thái bộ nhớ hội thoại">
+                <button type="button" onclick="openQuotaManagerModal()" id="purpleBrainQuotaBtn" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all" title="Model & Quota Manager">
                     <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+                    <span id="quotaStatusDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0b0c10]"></span>
                 </button>
             </div>
         </header>
@@ -367,134 +367,261 @@
 
                 <!-- Context Memory Pill -->
                 <div class="flex justify-center mb-2">
-                    <button type="button" onclick="openMemoryModal()" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
+                    <button type="button" onclick="openQuotaManagerModal()" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                         <span id="contextStats">Chat liền mạch • 0 lượt nhớ</span>
                     </button>
                 </div>
-
-                <!-- Editing Banner -->
-                <div id="editingBanner" class="hidden items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs">
-                    <span class="flex items-center gap-1.5 font-medium">
-                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                        <span>Đang chỉnh sửa tin nhắn cũ — gửi sẽ tạo nhánh mới từ đây</span>
-                    </span>
-                    <button type="button" onclick="cancelEditMessage()" class="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-white">Hủy</button>
-                </div>
-
-                <!-- Input Box Wrapper -->
-                <div id="inputBoxWrapper" class="relative rounded-[28px] bg-gemini-lightSidebar dark:bg-[#1b2238]/90 border border-gray-300/80 dark:border-blue-400/20 focus-within:border-blue-500/60 shadow-lg backdrop-blur-md transition-all">
-
-                    <!-- Attachment Previews -->
-                    <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-4 pt-3 pb-1"></div>
-
-                    <div class="flex items-end gap-1.5 p-2 pl-2.5">
-                        <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.md,.json,.csv,.js,.py,.html,.css,.c,.cpp,.h,.ino,.xml,.yaml,.yml,.sql,.log" class="hidden" onchange="handleFileSelect(event)">
-
-                        <button type="button" onclick="document.getElementById('fileInput').click()" class="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-200 transition-colors shrink-0" title="Thêm ảnh hoặc tài liệu">
-                            <i data-lucide="plus" class="w-5 h-5"></i>
-                        </button>
-
-                        <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ tạo & chỉnh sửa ảnh AI">
-                            <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i>
-                            <span class="hidden sm:inline">Tạo ảnh</span>
-                        </button>
-
-                        <button type="button" id="silentCodeBtn" onclick="toggleSilentCodeMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Viết code ngầm trong nền, chỉ hiển thị khi hoàn thành">
-                            <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i>
-                            <span class="hidden sm:inline">Gom code</span>
-                        </button>
-
-                        <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-36 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
-
-                        <button type="button" id="sendBtn" onclick="handleSendOrStop()" class="w-10 h-10 rounded-full bg-[#3b66f5] hover:bg-blue-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm active:scale-95" title="Gửi tin nhắn">
-                            <i id="sendIcon" data-lucide="arrow-up" class="w-5 h-5"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Toast Container -->
-    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-max max-w-[90vw]"></div>
-
-    <!-- Settings Modal -->
-    <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-[#181a20] w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/15 transform transition-all">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2 rounded-xl bg-blue-500/15 text-blue-500">
-                        <i data-lucide="key-round" class="w-5 h-5"></i>
-                    </div>
-                    <h2 class="text-lg font-semibold">Cấu hình API Key & Trợ lý</h2>
-                </div>
-                <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">Google Gemini API Key (để trống nếu dùng môi trường sẵn)</label>
-                    <div class="relative">
-                        <input type="password" id="apiKeyInput" placeholder="AIzaSy... (hoặc để trống)" class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 font-mono text-[16px] sm:text-sm">
-                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-                            <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
-                        Lấy API Key tại <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-400 hover:underline">Google AI Studio</a>. Khi có Key riêng, hệ thống sẽ tự động quét danh sách model khả dụng.
-                    </p>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium mb-1.5">Chỉ dẫn hệ thống (System Instruction - Tùy chọn)</label>
-                    <textarea id="systemInstructionInput" rows="3" placeholder="Ví dụ: Bạn là trợ lý AI thân thiện, trả lời ngắn gọn, dễ hiểu bằng tiếng Việt..." class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 text-[16px] sm:text-sm"></textarea>
-                </div>
-            </div>
-
-            <div class="flex justify-end gap-2.5 mt-6">
-                <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">Hủy</button>
-                <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm transition-colors">Lưu & Quét Model</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Memory Modal -->
-    <div id="memoryModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-[#181a20] w-full max-w-xl rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/15">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2 rounded-xl bg-purple-500/15 text-purple-400">
+    <!-- MODEL & QUOTA MANAGER Modal (Phase 1 & 2) -->
+    <div id="quotaManagerModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white dark:bg-[#14161d] w-full max-w-4xl max-h-[92dvh] rounded-3xl shadow-2xl border border-gray-200 dark:border-white/15 flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 bg-gray-50/70 dark:bg-[#191c25]">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm shrink-0">
                         <i data-lucide="brain-circuit" class="w-5 h-5"></i>
                     </div>
-                    <h2 class="text-lg font-semibold">Cơ chế nhớ ngữ cảnh liền mạch</h2>
+                    <div class="min-w-0">
+                        <h2 class="text-base sm:text-lg font-bold tracking-tight truncate">MODEL &amp; QUOTA MANAGER</h2>
+                        <p class="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 truncate">Quản lý danh sách model, Google Cloud Project &amp; hạn mức RPM / TPM / RPD</p>
+                    </div>
                 </div>
-                <button type="button" onclick="closeMemoryModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="checkRateLimitsExternal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-300 border border-amber-500/30 transition-colors" title="Mở Google AI Studio để đối chiếu Rate Limits thực tế">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span>CHECK RATE LIMITS</span>
+                    </button>
+                    <button type="button" onclick="closeQuotaManagerModal()" class="p-2 rounded-full hover:bg-gray-200/70 dark:hover:bg-white/10 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Project Selector & Sync Bar -->
+            <div class="px-4 sm:px-6 py-3 bg-blue-500/5 border-b border-gray-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                        <i data-lucide="folder-kanban" class="w-3.5 h-3.5 text-blue-400"></i>
+                        <span>Project:</span>
+                    </span>
+                    <select id="qmProjectSelect" onchange="handleQmProjectChange(this.value)" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-xl bg-white dark:bg-[#202430] border border-gray-300 dark:border-white/15 focus:outline-none focus:border-blue-500">
+                    </select>
+                    <button type="button" onclick="promptCreateQuotaProject()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-blue-500/15 hover:bg-blue-500/25 text-blue-500 dark:text-blue-300 border border-blue-500/25 transition-colors">
+                        + Project mới
+                    </button>
+                    <button type="button" onclick="bindCurrentKeyToProject()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 transition-colors" title="Gắn API Key hiện tại dùng chung bộ quota của Project đang chọn">
+                        Gắn Key hiện tại
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span id="qmKeyBindingBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-gray-200/70 dark:bg-white/10 text-gray-600 dark:text-gray-300">
+                        Chưa gắn Key riêng
+                    </span>
+                    <button type="button" onclick="syncModelsForQuotaManager(true)" id="qmSyncModelsBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#3b66f5] hover:bg-blue-600 text-white shadow-xs transition-colors">
+                        <i id="qmSyncIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Đồng bộ Models API</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="px-4 sm:px-6 pt-2 border-b border-gray-200 dark:border-white/10 flex items-center gap-1 overflow-x-auto shrink-0">
+                <button type="button" onclick="switchQmTab('models')" id="qmTabBtn-models" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-blue-500 whitespace-nowrap">
+                    Danh sách Model &amp; Hạn mức
+                </button>
+                <button type="button" onclick="switchQmTab('editor')" id="qmTabBtn-editor" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap">
+                    Cấu hình thủ công (RPM/TPM/RPD)
+                </button>
+                <button type="button" onclick="switchQmTab('context')" id="qmTabBtn-context" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap">
+                    Ngữ cảnh phiên hiện tại
                 </button>
             </div>
 
-            <div class="space-y-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                <p>
-                    Mỗi cuộc trò chuyện lưu toàn bộ mảng lịch sử <code class="text-xs bg-white/10 px-1.5 py-0.5 rounded">contents</code> (bao gồm tin nhắn của bạn, câu trả lời của AI, hình ảnh và nội dung tài liệu đã gửi) trong IndexedDB trên trình duyệt.
-                </p>
-                <p>
-                    Khi bạn nhắn tin tiếp theo, ứng dụng gửi kèm toàn bộ ngữ cảnh của phiên chat đó lên Gemini API để giữ mạch hội thoại liền mạch. Bạn có thể bấm <strong>Sửa</strong> trên tin nhắn trước đó để tạo nhánh mới từ đúng thời điểm đó.
-                </p>
-            </div>
+            <!-- Modal Body -->
+            <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
 
-            <div class="mt-5 pt-4 border-t border-gray-200 dark:border-white/10 flex items-center justify-between">
-                <span id="modalContextDetail" class="text-xs font-medium text-purple-400">Phiên hiện tại: 0 tin nhắn</span>
-                <button type="button" onclick="closeMemoryModal()" class="px-5 py-2 rounded-xl text-sm font-medium bg-purple-600 hover:bg-purple-700 text-white">Đã hiểu</button>
+                <!-- TAB 1: Models List & Quota Overview -->
+                <div id="qmTabPanel-models" class="space-y-4">
+                    <!-- Important Rule Notice -->
+                    <div class="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/25 text-xs text-gray-700 dark:text-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                            <div class="font-semibold text-purple-400">Quy tắc phân biệt trạng thái hạn mức:</div>
+                            <div>
+                                • <span class="font-mono px-1 rounded bg-white/10">Chưa cấu hình (null)</span>: Chưa nhập thông số từ AI Studio.
+                                • <span class="font-mono px-1 rounded bg-red-500/20 text-red-300">0</span>: Khóa hoàn toàn (không có quota).
+                                • <span class="font-mono px-1 rounded bg-emerald-500/20 text-emerald-300">Unlimited</span>: Không giới hạn.
+                            </div>
+                        </div>
+                        <div class="text-[11px] text-gray-400 shrink-0">
+                            Google AI Studio không có API đọc quota tự động — hãy đối chiếu bằng nút <b>CHECK RATE LIMITS</b>.
+                        </div>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="qmSearchInput" oninput="renderQuotaManagerModelsTable()" placeholder="Tìm tên model hoặc Model ID..." class="flex-1 px-3.5 py-2 rounded-xl bg-gemini-lightSurface dark:bg-[#202430] border border-gray-300 dark:border-white/10 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
+                        <select id="qmTypeFilter" onchange="renderQuotaManagerModelsTable()" class="px-3 py-2 rounded-xl bg-gemini-lightSurface dark:bg-[#202430] border border-gray-300 dark:border-white/10 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
+                            <option value="ALL">Tất cả loại model</option>
+                            <option value="Text">Text / Multimodal</option>
+                            <option value="Image">Image Generation</option>
+                            <option value="Live">Live / Realtime</option>
+                            <option value="Other">Khác</option>
+                        </select>
+                    </div>
+
+                    <!-- Models Table -->
+                    <div class="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-gray-100/80 dark:bg-[#1d202b] text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-white/10">
+                                    <th class="py-2.5 px-3 font-semibold">Bật</th>
+                                    <th class="py-2.5 px-3 font-semibold">Model &amp; ID</th>
+                                    <th class="py-2.5 px-3 font-semibold">Loại</th>
+                                    <th class="py-2.5 px-3 font-semibold">Context / Out</th>
+                                    <th class="py-2.5 px-3 font-semibold">RPM / TPM / RPD</th>
+                                    <th class="py-2.5 px-3 font-semibold text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="qmModelsTableBody" class="divide-y divide-gray-200/70 dark:divide-white/5">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Manual Quota Configuration Editor -->
+                <div id="qmTabPanel-editor" class="hidden space-y-4">
+                    <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span>Mở <b>Google AI Studio &gt; Rate Limits</b> để xem chính xác thông số của từng model trong Project, sau đó nhập vào form bên dưới.</span>
+                        <button type="button" onclick="checkRateLimitsExternal()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black font-semibold shrink-0 transition-colors">
+                            Mở AI Studio Rate Limits ↗
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold mb-1 text-gray-500 dark:text-gray-400">Chọn Model cần cấu hình (thuộc Project đang chọn)</label>
+                            <select id="qmEditorModelSelect" onchange="loadModelIntoQuotaEditor(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-[#202430] border border-gray-300 dark:border-white/15 text-sm font-medium focus:outline-none focus:border-blue-500">
+                            </select>
+                        </div>
+
+                        <!-- RPM -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-blue-400">RPM (Requests Per Minute)</label>
+                                <select id="qmMode-rpm" onchange="toggleQuotaFieldMode('rpm')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0 (Khóa / Không có quota)</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-rpm" min="1" step="1" placeholder="Nhập số nguyên (vd: 15)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                        </div>
+
+                        <!-- TPM -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-purple-400">TPM (Tokens Per Minute)</label>
+                                <select id="qmMode-tpm" onchange="toggleQuotaFieldMode('tpm')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0 (Khóa / Không có quota)</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-tpm" min="1" step="1" placeholder="Nhập số nguyên (vd: 250000)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                        </div>
+
+                        <!-- RPD -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-emerald-400">RPD (Requests Per Day)</label>
+                                <select id="qmMode-rpd" onchange="toggleQuotaFieldMode('rpd')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0 (Khóa / Không có quota)</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-rpd" min="1" step="1" placeholder="Nhập số nguyên (vd: 1500)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                        </div>
+
+                        <!-- RPD Reset Timezone -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <label class="block text-xs font-bold text-amber-400">Chu kỳ Reset RPD (Múi giờ)</label>
+                            <select id="qmResetTimezone" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-xs sm:text-sm">
+                                <option value="America/Los_Angeles">00:00 Pacific Time (America/Los_Angeles - Mặc định Google)</option>
+                                <option value="UTC">00:00 UTC</option>
+                                <option value="Asia/Ho_Chi_Minh">00:00 Giờ Việt Nam (Asia/Ho_Chi_Minh)</option>
+                            </select>
+                            <p class="text-[11px] text-gray-400">Không tự reset theo giờ VN nếu chưa cấu hình.</p>
+                        </div>
+
+                        <!-- Context Window -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-cyan-400">Context Window (Input Limit)</label>
+                                <select id="qmMode-contextWindow" onchange="toggleQuotaFieldMode('contextWindow')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-contextWindow" min="1" step="1" placeholder="vd: 1048576" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                            <p id="qmApiContextHint" class="text-[11px] text-gray-400">Thông tin từ API: chưa có</p>
+                        </div>
+
+                        <!-- Output Token Limit -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-pink-400">Output Token Limit</label>
+                                <select id="qmMode-outputTokenLimit" onchange="toggleQuotaFieldMode('outputTokenLimit')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-outputTokenLimit" min="1" step="1" placeholder="vd: 65536" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                            <p id="qmApiOutputHint" class="text-[11px] text-gray-400">Thông tin từ API: chưa có</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                        <button type="button" onclick="applyApiMetadataLimitsToEditor()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition-colors">
+                            Điền Context &amp; Output từ Metadata API
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="resetCurrentModelQuotaToNull()" class="px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-white/10 text-gray-400 transition-colors">
+                                Đặt về Chưa cấu hình (null)
+                            </button>
+                            <button type="button" onclick="saveQuotaEditorForm()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm transition-colors">
+                                Lưu cấu hình Model
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: Existing Context Memory Info (Preserved) -->
+                <div id="qmTabPanel-context" class="hidden space-y-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                    <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 space-y-2">
+                        <div class="font-semibold text-purple-300">Cơ chế nhớ ngữ cảnh liền mạch</div>
+                        <p class="text-xs sm:text-sm">
+                            Mỗi cuộc trò chuyện lưu toàn bộ mảng lịch sử <code class="text-xs bg-white/10 px-1.5 py-0.5 rounded">contents</code> (bao gồm tin nhắn của bạn, câu trả lời của AI, hình ảnh và nội dung tài liệu đã gửi) trong IndexedDB trên trình duyệt.
+                        </p>
+                        <p id="modalContextDetail" class="text-xs font-semibold text-purple-400 pt-1">Phiên hiện tại: 0 tin nhắn trong bộ nhớ ngữ cảnh</p>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
 
     <script>
         // ==========================================
-        // 1. CONSTANTS & INDEXEDDB PERSISTENCE
+        // 1. CONSTANTS & INDEXEDDB PERSISTENCE (v2 WITH QUOTA STORES)
         // ==========================================
         const STORAGE_KEYS = {
             API_KEY: 'gemini_clone_api_key',
@@ -504,7 +631,8 @@
             SESSIONS: 'gemini_clone_sessions',
             ACTIVE_SESSION: 'gemini_clone_active_session',
             THEME: 'gemini_clone_theme',
-            FONT_SIZE: 'gemini_clone_font_size'
+            FONT_SIZE: 'gemini_clone_font_size',
+            ACTIVE_PROJECT: 'gemini_clone_active_project'
         };
 
         const FONT_SIZES = {
@@ -515,22 +643,45 @@
         };
 
         const DEFAULT_MODELS = [
-            { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', desc: 'Tốc độ nhanh, đa phương thức & lập trình', badge: 'Khuyên dùng' },
-            { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: 'Model ổn định, phản hồi nhanh' },
-            { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Suy luận & phân tích chuyên sâu' }
+            { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', desc: 'Tốc độ nhanh, đa phương thức & lập trình', badge: 'Khuyên dùng', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null },
+            { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: 'Model ổn định, phản hồi nhanh', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null },
+            { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Suy luận & phân tích chuyên sâu', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null }
         ];
 
         const ChatDB = {
             dbName: 'GeminiCloneDB',
+            dbVersion: 2,
             storeName: 'sessionsStore',
+            stores: {
+                SESSIONS: 'sessionsStore',
+                PROJECTS: 'quota_projects',
+                MODEL_CONFIGS: 'quota_model_configs',
+                RESERVATIONS: 'quota_reservations',
+                USAGE_LOGS: 'quota_usage_logs'
+            },
             open() {
                 return new Promise((resolve, reject) => {
                     try {
-                        const req = indexedDB.open(this.dbName, 1);
+                        const req = indexedDB.open(this.dbName, this.dbVersion);
                         req.onupgradeneeded = (e) => {
                             const db = e.target.result;
-                            if (!db.objectStoreNames.contains(this.storeName)) {
-                                db.createObjectStore(this.storeName);
+                            if (!db.objectStoreNames.contains('sessionsStore')) {
+                                db.createObjectStore('sessionsStore');
+                            }
+                            if (!db.objectStoreNames.contains('quota_projects')) {
+                                db.createObjectStore('quota_projects', { keyPath: 'id' });
+                            }
+                            if (!db.objectStoreNames.contains('quota_model_configs')) {
+                                const cfgStore = db.createObjectStore('quota_model_configs', { keyPath: 'key' });
+                                cfgStore.createIndex('projectId', 'projectId', { unique: false });
+                            }
+                            if (!db.objectStoreNames.contains('quota_reservations')) {
+                                const resStore = db.createObjectStore('quota_reservations', { keyPath: 'id' });
+                                resStore.createIndex('projectId', 'projectId', { unique: false });
+                            }
+                            if (!db.objectStoreNames.contains('quota_usage_logs')) {
+                                const logStore = db.createObjectStore('quota_usage_logs', { keyPath: 'id' });
+                                logStore.createIndex('projectId', 'projectId', { unique: false });
                             }
                         };
                         req.onsuccess = () => resolve(req.result);
@@ -540,12 +691,12 @@
                     }
                 });
             },
-            async get(key) {
+            async get(key, store = 'sessionsStore') {
                 try {
                     const db = await this.open();
                     return await new Promise((resolve, reject) => {
-                        const tx = db.transaction(this.storeName, 'readonly');
-                        const req = tx.objectStore(this.storeName).get(key);
+                        const tx = db.transaction(store, 'readonly');
+                        const req = tx.objectStore(store).get(key);
                         req.onsuccess = () => resolve(req.result);
                         req.onerror = () => reject(req.error);
                     });
@@ -553,17 +704,31 @@
                     return null;
                 }
             },
-            async set(key, val) {
+            async set(key, val, store = 'sessionsStore') {
                 try {
                     const db = await this.open();
                     await new Promise((resolve, reject) => {
-                        const tx = db.transaction(this.storeName, 'readwrite');
-                        const req = tx.objectStore(this.storeName).put(val, key);
+                        const tx = db.transaction(store, 'readwrite');
+                        const objStore = tx.objectStore(store);
+                        const req = objStore.keyPath ? objStore.put(val) : objStore.put(val, key);
                         req.onsuccess = () => resolve();
                         req.onerror = () => reject(req.error);
                     });
                 } catch (e) {
                     console.error('IndexedDB Save Error:', e);
+                }
+            },
+            async getAll(store) {
+                try {
+                    const db = await this.open();
+                    return await new Promise((resolve, reject) => {
+                        const tx = db.transaction(store, 'readonly');
+                        const req = tx.objectStore(store).getAll();
+                        req.onsuccess = () => resolve(req.result || []);
+                        req.onerror = () => reject(req.error);
+                    });
+                } catch (e) {
+                    return [];
                 }
             }
         };
@@ -582,7 +747,13 @@
             editingIndex: null,
             isGenerating: false,
             userScrolledUp: false,
-            abortController: null
+            abortController: null,
+            // Quota Manager State (Phase 1 & 2)
+            quotaProjects: [],
+            activeProjectId: localStorage.getItem(STORAGE_KEYS.ACTIVE_PROJECT) || 'default_project',
+            quotaConfigs: {},
+            qmActiveTab: 'models',
+            qmEditingModelId: null
         };
 
         // ==========================================
@@ -596,13 +767,12 @@
                         gfm: true
                     });
                 }
-                if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                    window.lucide.createIcons();
-                }
+                refreshIcons();
                 preventPinchZoom();
                 setupLeftSwipeScroll();
                 initTheme();
                 applyFontSizeUI();
+                await initQuotaManagerStore();
                 updateApiKeyStatusUI();
                 updateModelBadgeUI();
                 renderModelDropdownList();
@@ -792,14 +962,19 @@
             const container = document.getElementById('modelListContainer');
             if (!container) return;
 
-            container.innerHTML = state.availableModels.map(m => {
+            const enabledModels = state.availableModels.filter(m => isModelEnabledInProject(m.id));
+            const displayList = enabledModels.length > 0 ? enabledModels : state.availableModels;
+
+            container.innerHTML = displayList.map(m => {
                 const isSelected = state.model === m.id;
+                const qBadge = getModelQuotaSummaryBadge(m.id);
                 return `
                     <button type="button" onclick="selectModel('${escapeHtml(m.id)}')" class="w-full text-left px-3 py-2.5 rounded-xl flex items-start justify-between gap-2 transition-colors ${isSelected ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/5'}">
                         <div class="min-w-0">
                             <div class="text-sm font-medium flex items-center gap-1.5 flex-wrap">
                                 <span class="truncate">${escapeHtml(m.name || m.id)}</span>
                                 ${m.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400">${escapeHtml(m.badge)}</span>` : ''}
+                                ${qBadge}
                             </div>
                             <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(m.desc || m.id)}</div>
                         </div>
@@ -808,6 +983,21 @@
                 `;
             }).join('');
             refreshIcons();
+        }
+
+        function detectGeminiModelType(modelObj) {
+            const id = String(modelObj.name || modelObj.id || '').toLowerCase();
+            const methods = Array.isArray(modelObj.supportedGenerationMethods) ? modelObj.supportedGenerationMethods : [];
+            if (methods.includes('bidiGenerateContent') || id.includes('live') || id.includes('native-audio')) {
+                return 'Live';
+            }
+            if (id.includes('image') || id.includes('imagen')) {
+                return 'Image';
+            }
+            if (methods.includes('generateContent')) {
+                return 'Text';
+            }
+            return 'Other';
         }
 
         async function fetchAvailableModels(showFeedback = true) {
@@ -830,17 +1020,28 @@
 
                 const rawModels = Array.isArray(data.models) ? data.models : [];
                 const supported = rawModels
-                    .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                    .filter(m => {
+                        const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+                        return methods.includes('generateContent') || methods.includes('bidiGenerateContent');
+                    })
                     .map(m => {
                         const id = (m.name || '').replace(/^models\//, '');
+                        const modelType = detectGeminiModelType(m);
                         let badge = '';
                         if (id === 'gemini-3-flash-preview' || id === 'gemini-2.5-flash') badge = 'Khuyên dùng';
-                        else if (id.includes('image')) badge = 'Tạo ảnh';
+                        else if (modelType === 'Image') badge = 'Tạo ảnh';
+                        else if (modelType === 'Live') badge = 'Live';
+
+                        const existing = state.availableModels.find(x => x.id === id);
                         return {
                             id,
                             name: m.displayName || id,
                             desc: m.description ? m.description.split('.')[0] : id,
-                            badge
+                            badge,
+                            modelType,
+                            enabled: existing ? existing.enabled !== false : true,
+                            apiInputTokenLimit: typeof m.inputTokenLimit === 'number' ? m.inputTokenLimit : null,
+                            apiOutputTokenLimit: typeof m.outputTokenLimit === 'number' ? m.outputTokenLimit : null
                         };
                     })
                     .filter(m => m.id);
@@ -868,6 +1069,10 @@
                     }
 
                     renderModelDropdownList();
+                    if (!document.getElementById('quotaManagerModal')?.classList.contains('hidden')) {
+                        renderQuotaManagerModelsTable();
+                        populateQuotaEditorModelSelect();
+                    }
                     if (showFeedback) showToast(`Đã tìm thấy ${supported.length} model khả dụng!`, 'success');
                 }
             } catch (err) {
@@ -960,19 +1165,529 @@
         }
 
         function openMemoryModal() {
-            const modal = document.getElementById('memoryModal');
+            openQuotaManagerModal('context');
+        }
+
+        function closeMemoryModal() {
+            closeQuotaManagerModal();
+        }
+
+        // ==========================================
+        // 2B. MODEL & QUOTA MANAGER (PHASE 1 & 2)
+        // ==========================================
+        async function computeKeyFingerprint(apiKey) {
+            if (!apiKey) return 'env_default';
+            try {
+                if (window.crypto && window.crypto.subtle) {
+                    const msgUint8 = new TextEncoder().encode(apiKey);
+                    const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
+                    const hashArray = Array.from(new Uint8Array(hashBuffer));
+                    return 'key_' + hashArray.slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) {}
+            return 'key_' + apiKey.length + '_' + apiKey.slice(-4);
+        }
+
+        function createEmptyQuotaLimit() {
+            // Distinguishes null (unconfigured), 0 (disabled/zero quota), and { unlimited: true }
+            return {
+                rpm: null,
+                tpm: null,
+                rpd: null,
+                contextWindow: null,
+                outputTokenLimit: null,
+                resetTimezone: 'America/Los_Angeles'
+            };
+        }
+
+        async function initQuotaManagerStore() {
+            let projects = await ChatDB.getAll(ChatDB.stores.PROJECTS);
+            if (!Array.isArray(projects) || projects.length === 0) {
+                const defaultProj = {
+                    id: 'default_project',
+                    name: 'Default Google Cloud Project',
+                    keyFingerprints: [],
+                    createdAt: Date.now()
+                };
+                await ChatDB.set(defaultProj.id, defaultProj, ChatDB.stores.PROJECTS);
+                projects = [defaultProj];
+            }
+            state.quotaProjects = projects;
+
+            if (!projects.some(p => p.id === state.activeProjectId)) {
+                state.activeProjectId = projects[0].id;
+                localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, state.activeProjectId);
+            }
+
+            // Auto-switch to project bound to the current API key fingerprint if found
+            if (state.apiKey) {
+                const fp = await computeKeyFingerprint(state.apiKey);
+                const matched = projects.find(p => Array.isArray(p.keyFingerprints) && p.keyFingerprints.includes(fp));
+                if (matched) {
+                    state.activeProjectId = matched.id;
+                    localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, matched.id);
+                }
+            }
+
+            await loadQuotaConfigsForActiveProject();
+        }
+
+        async function loadQuotaConfigsForActiveProject() {
+            const allConfigs = await ChatDB.getAll(ChatDB.stores.MODEL_CONFIGS);
+            const map = {};
+            allConfigs.forEach(item => {
+                if (item.projectId === state.activeProjectId) {
+                    map[item.modelId] = item;
+                }
+            });
+            state.quotaConfigs = map;
+        }
+
+        function getModelQuotaConfig(modelId) {
+            return state.quotaConfigs[modelId] || {
+                key: `${state.activeProjectId}::${modelId}`,
+                projectId: state.activeProjectId,
+                modelId: modelId,
+                enabled: true,
+                limits: createEmptyQuotaLimit(),
+                updatedAt: null
+            };
+        }
+
+        function isModelEnabledInProject(modelId) {
+            const cfg = state.quotaConfigs[modelId];
+            if (cfg && typeof cfg.enabled === 'boolean') return cfg.enabled;
+            const m = state.availableModels.find(x => x.id === modelId);
+            return m ? m.enabled !== false : true;
+        }
+
+        function formatQuotaMetricValue(val) {
+            if (val === null || val === undefined) return 'Chưa cấu hình';
+            if (val === 'Unlimited' || (typeof val === 'object' && val.unlimited === true)) return 'Unlimited';
+            if (val === 0) return '0 (Khóa)';
+            return Number(val).toLocaleString();
+        }
+
+        function getModelQuotaSummaryBadge(modelId) {
+            const cfg = state.quotaConfigs[modelId];
+            if (!cfg || !cfg.limits) {
+                return `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-500/20 text-gray-400">Chưa cấu hình</span>`;
+            }
+            const { rpm, tpm, rpd } = cfg.limits;
+            if (rpm === 0 || tpm === 0 || rpd === 0) {
+                return `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400">Quota = 0</span>`;
+            }
+            if (rpm === null && tpm === null && rpd === null) {
+                return `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-500/20 text-gray-400">Chưa cấu hình</span>`;
+            }
+            return `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">Đã cấu hình</span>`;
+        }
+
+        async function openQuotaManagerModal(defaultTab = 'models') {
+            const modal = document.getElementById('quotaManagerModal');
+            if (!modal) return;
+
             const detail = document.getElementById('modalContextDetail');
             const session = getCurrentSession();
             const count = session ? session.messages.length : 0;
             if (detail) detail.textContent = `Phiên hiện tại: ${count} tin nhắn trong bộ nhớ ngữ cảnh`;
-            if (modal) {
-                modal.classList.remove('hidden');
-                refreshIcons();
+
+            await renderQmProjectSelector();
+            renderQuotaManagerModelsTable();
+            populateQuotaEditorModelSelect();
+            switchQmTab(defaultTab);
+
+            modal.classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeQuotaManagerModal() {
+            document.getElementById('quotaManagerModal')?.classList.add('hidden');
+        }
+
+        function switchQmTab(tabKey) {
+            state.qmActiveTab = tabKey;
+            ['models', 'editor', 'context'].forEach(key => {
+                const panel = document.getElementById(`qmTabPanel-${key}`);
+                const btn = document.getElementById(`qmTabBtn-${key}`);
+                if (!panel || !btn) return;
+                if (key === tabKey) {
+                    panel.classList.remove('hidden');
+                    btn.className = 'qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-blue-500 whitespace-nowrap';
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap';
+                }
+            });
+            refreshIcons();
+        }
+
+        async function renderQmProjectSelector() {
+            const select = document.getElementById('qmProjectSelect');
+            const badge = document.getElementById('qmKeyBindingBadge');
+            if (!select) return;
+
+            select.innerHTML = state.quotaProjects.map(p => {
+                const selected = p.id === state.activeProjectId ? 'selected' : '';
+                const keyCount = Array.isArray(p.keyFingerprints) ? p.keyFingerprints.length : 0;
+                return `<option value="${escapeHtml(p.id)}" ${selected}>${escapeHtml(p.name)} (${keyCount} API Key)</option>`;
+            }).join('');
+
+            if (badge) {
+                const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
+                const fp = await computeKeyFingerprint(state.apiKey);
+                const isBound = activeProj && Array.isArray(activeProj.keyFingerprints) && activeProj.keyFingerprints.includes(fp);
+                if (!state.apiKey) {
+                    badge.textContent = 'Đang dùng môi trường mặc định';
+                } else if (isBound) {
+                    badge.textContent = `Key hiện tại đã gắn (${fp.slice(0, 10)})`;
+                } else {
+                    badge.textContent = 'Key hiện tại chưa gắn Project';
+                }
             }
         }
 
-        function closeMemoryModal() {
-            document.getElementById('memoryModal')?.classList.add('hidden');
+        async function handleQmProjectChange(projectId) {
+            state.activeProjectId = projectId;
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, projectId);
+            await loadQuotaConfigsForActiveProject();
+            await renderQmProjectSelector();
+            renderQuotaManagerModelsTable();
+            populateQuotaEditorModelSelect();
+            renderModelDropdownList();
+            showToast('Đã chuyển Google Cloud Project', 'info');
+        }
+
+        async function promptCreateQuotaProject() {
+            const nameInput = document.createElement('div');
+            nameInput.className = 'fixed inset-0 bg-black/75 z-[60] flex items-center justify-center p-4';
+            nameInput.innerHTML = `
+                <div class="bg-white dark:bg-[#1a1d26] w-full max-w-md rounded-2xl p-5 border border-gray-200 dark:border-white/15 shadow-2xl space-y-4">
+                    <h3 class="text-base font-bold">Tạo Google Cloud Project mới</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Các API Key thuộc cùng 1 Project sẽ dùng chung bộ đếm RPM / TPM / RPD.</p>
+                    <input type="text" id="newProjectNameField" placeholder="Ví dụ: Project Sản Xuất 01" class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-[#232734] border border-gray-300 dark:border-white/15 text-sm focus:outline-none focus:border-blue-500">
+                    <div class="flex justify-end gap-2">
+                        <button type="button" id="cancelNewProjBtn" class="px-4 py-2 rounded-xl text-xs font-medium hover:bg-white/10">Hủy</button>
+                        <button type="button" id="confirmNewProjBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#3b66f5] text-white">Tạo Project</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(nameInput);
+            const field = nameInput.querySelector('#newProjectNameField');
+            field.focus();
+
+            nameInput.querySelector('#cancelNewProjBtn').onclick = () => nameInput.remove();
+            nameInput.querySelector('#confirmNewProjBtn').onclick = async () => {
+                const rawName = field.value.trim();
+                if (!rawName) {
+                    showToast('Vui lòng nhập tên Project', 'error');
+                    return;
+                }
+                const newProj = {
+                    id: 'proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name: rawName,
+                    keyFingerprints: [],
+                    createdAt: Date.now()
+                };
+                await ChatDB.set(newProj.id, newProj, ChatDB.stores.PROJECTS);
+                state.quotaProjects.push(newProj);
+                nameInput.remove();
+                await handleQmProjectChange(newProj.id);
+                showToast(`Đã tạo Project "${rawName}"`, 'success');
+            };
+        }
+
+        async function bindCurrentKeyToProject() {
+            if (!state.apiKey) {
+                showToast('Bạn chưa nhập API Key riêng trong phần Cài đặt.', 'info');
+                return;
+            }
+            const fp = await computeKeyFingerprint(state.apiKey);
+            // Remove fingerprint from other projects so one key belongs to one project
+            for (const proj of state.quotaProjects) {
+                if (Array.isArray(proj.keyFingerprints) && proj.keyFingerprints.includes(fp)) {
+                    proj.keyFingerprints = proj.keyFingerprints.filter(x => x !== fp);
+                    await ChatDB.set(proj.id, proj, ChatDB.stores.PROJECTS);
+                }
+            }
+            const target = state.quotaProjects.find(p => p.id === state.activeProjectId);
+            if (target) {
+                if (!Array.isArray(target.keyFingerprints)) target.keyFingerprints = [];
+                target.keyFingerprints.push(fp);
+                await ChatDB.set(target.id, target, ChatDB.stores.PROJECTS);
+                await renderQmProjectSelector();
+                showToast(`Đã gắn API Key hiện tại vào "${target.name}"`, 'success');
+            }
+        }
+
+        function checkRateLimitsExternal() {
+            window.open('https://aistudio.google.com/rate-limits', '_blank', 'noopener,noreferrer');
+            showToast('Đã mở Google AI Studio. Hãy xem thông số rồi nhập lại tại tab Cấu hình thủ công.', 'info');
+        }
+
+        async function syncModelsForQuotaManager(showFeedback = true) {
+            const icon = document.getElementById('qmSyncIcon');
+            if (icon) icon.classList.add('animate-spin');
+            try {
+                await fetchAvailableModels(showFeedback);
+                renderQuotaManagerModelsTable();
+                populateQuotaEditorModelSelect();
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        async function toggleModelEnabledInProject(modelId, enabled) {
+            const cfg = getModelQuotaConfig(modelId);
+            cfg.enabled = enabled;
+            cfg.updatedAt = Date.now();
+            await ChatDB.set(cfg.key, cfg, ChatDB.stores.MODEL_CONFIGS);
+            state.quotaConfigs[modelId] = cfg;
+
+            const mObj = state.availableModels.find(m => m.id === modelId);
+            if (mObj) {
+                mObj.enabled = enabled;
+                localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
+            }
+            renderModelDropdownList();
+            showToast(`${enabled ? 'Đã bật' : 'Đã tắt'} model ${modelId}`, 'info');
+        }
+
+        function renderQuotaManagerModelsTable() {
+            const tbody = document.getElementById('qmModelsTableBody');
+            if (!tbody) return;
+
+            const query = (document.getElementById('qmSearchInput')?.value || '').trim().toLowerCase();
+            const typeFilter = document.getElementById('qmTypeFilter')?.value || 'ALL';
+
+            const filtered = state.availableModels.filter(m => {
+                const mType = m.modelType || detectGeminiModelType(m);
+                if (typeFilter !== 'ALL' && mType !== typeFilter) return false;
+                if (query) {
+                    const hay = `${m.name || ''} ${m.id || ''}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-gray-400">Không tìm thấy model phù hợp. Hãy bấm "Đồng bộ Models API".</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(m => {
+                const cfg = getModelQuotaConfig(m.id);
+                const limits = cfg.limits || createEmptyQuotaLimit();
+                const enabled = isModelEnabledInProject(m.id);
+                const mType = m.modelType || detectGeminiModelType(m);
+
+                const ctxDisplay = limits.contextWindow !== null
+                    ? formatQuotaMetricValue(limits.contextWindow)
+                    : (m.apiInputTokenLimit ? `${m.apiInputTokenLimit.toLocaleString()} (API)` : 'Chưa cấu hình');
+                const outDisplay = limits.outputTokenLimit !== null
+                    ? formatQuotaMetricValue(limits.outputTokenLimit)
+                    : (m.apiOutputTokenLimit ? `${m.apiOutputTokenLimit.toLocaleString()} (API)` : 'Chưa cấu hình');
+
+                return `
+                    <tr class="hover:bg-gray-50/70 dark:hover:bg-white/[0.03] transition-colors">
+                        <td class="py-2.5 px-3">
+                            <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleModelEnabledInProject('${escapeHtml(m.id)}', this.checked)" class="w-4 h-4 rounded accent-blue-600 cursor-pointer">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <div class="font-semibold text-gray-900 dark:text-white">${escapeHtml(m.name || m.id)}</div>
+                            <div class="font-mono text-[11px] text-gray-500 dark:text-gray-400">${escapeHtml(m.id)}</div>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-500/15 text-blue-400">${escapeHtml(mType)}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-[11px] font-mono text-gray-600 dark:text-gray-300">
+                            <div>In: ${escapeHtml(ctxDisplay)}</div>
+                            <div>Out: ${escapeHtml(outDisplay)}</div>
+                        </td>
+                        <td class="py-2.5 px-3 text-[11px] font-mono space-y-0.5">
+                            <div>RPM: <span class="font-semibold">${escapeHtml(formatQuotaMetricValue(limits.rpm))}</span></div>
+                            <div>TPM: <span class="font-semibold">${escapeHtml(formatQuotaMetricValue(limits.tpm))}</span></div>
+                            <div>RPD: <span class="font-semibold">${escapeHtml(formatQuotaMetricValue(limits.rpd))}</span></div>
+                        </td>
+                        <td class="py-2.5 px-3 text-right">
+                            <button type="button" onclick="openEditorForModel('${escapeHtml(m.id)}')" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-blue-500/15 hover:bg-blue-500/25 text-blue-500 dark:text-blue-300 border border-blue-500/25 transition-colors">
+                                Cấu hình
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function populateQuotaEditorModelSelect() {
+            const select = document.getElementById('qmEditorModelSelect');
+            if (!select) return;
+            const targetId = state.qmEditingModelId || state.model;
+            select.innerHTML = state.availableModels.map(m => {
+                const selected = m.id === targetId ? 'selected' : '';
+                return `<option value="${escapeHtml(m.id)}" ${selected}>${escapeHtml(m.name || m.id)} (${escapeHtml(m.id)})</option>`;
+            }).join('');
+            if (select.value) {
+                loadModelIntoQuotaEditor(select.value);
+            }
+        }
+
+        function openEditorForModel(modelId) {
+            state.qmEditingModelId = modelId;
+            populateQuotaEditorModelSelect();
+            switchQmTab('editor');
+        }
+
+        function setQuotaFieldEditorState(fieldKey, rawValue) {
+            const modeEl = document.getElementById(`qmMode-${fieldKey}`);
+            const valEl = document.getElementById(`qmVal-${fieldKey}`);
+            if (!modeEl || !valEl) return;
+
+            if (rawValue === null || rawValue === undefined) {
+                modeEl.value = 'null';
+                valEl.value = '';
+                valEl.disabled = true;
+            } else if (rawValue === 'Unlimited' || (typeof rawValue === 'object' && rawValue.unlimited === true)) {
+                modeEl.value = 'unlimited';
+                valEl.value = '';
+                valEl.disabled = true;
+            } else if (rawValue === 0) {
+                modeEl.value = 'zero';
+                valEl.value = '0';
+                valEl.disabled = true;
+            } else {
+                modeEl.value = 'number';
+                valEl.value = String(rawValue);
+                valEl.disabled = false;
+            }
+        }
+
+        function toggleQuotaFieldMode(fieldKey) {
+            const modeEl = document.getElementById(`qmMode-${fieldKey}`);
+            const valEl = document.getElementById(`qmVal-${fieldKey}`);
+            if (!modeEl || !valEl) return;
+            const mode = modeEl.value;
+            if (mode === 'number') {
+                valEl.disabled = false;
+                if (valEl.value === '0') valEl.value = '';
+                valEl.focus();
+            } else if (mode === 'zero') {
+                valEl.value = '0';
+                valEl.disabled = true;
+            } else {
+                valEl.value = '';
+                valEl.disabled = true;
+            }
+        }
+
+        function readQuotaFieldEditorState(fieldKey, label) {
+            const mode = document.getElementById(`qmMode-${fieldKey}`)?.value || 'null';
+            const rawStr = (document.getElementById(`qmVal-${fieldKey}`)?.value || '').trim();
+
+            if (mode === 'null') return { ok: true, value: null };
+            if (mode === 'unlimited') return { ok: true, value: 'Unlimited' };
+            if (mode === 'zero') return { ok: true, value: 0 };
+
+            const parsed = Number(rawStr);
+            if (!rawStr || !Number.isInteger(parsed) || parsed <= 0) {
+                return { ok: false, error: `${label}: Vui lòng nhập số nguyên dương lớn hơn 0 (hoặc chọn 0 / Unlimited / Chưa cấu hình).` };
+            }
+            return { ok: true, value: parsed };
+        }
+
+        function loadModelIntoQuotaEditor(modelId) {
+            state.qmEditingModelId = modelId;
+            const cfg = getModelQuotaConfig(modelId);
+            const limits = cfg.limits || createEmptyQuotaLimit();
+
+            setQuotaFieldEditorState('rpm', limits.rpm);
+            setQuotaFieldEditorState('tpm', limits.tpm);
+            setQuotaFieldEditorState('rpd', limits.rpd);
+            setQuotaFieldEditorState('contextWindow', limits.contextWindow);
+            setQuotaFieldEditorState('outputTokenLimit', limits.outputTokenLimit);
+
+            const tzEl = document.getElementById('qmResetTimezone');
+            if (tzEl) tzEl.value = limits.resetTimezone || 'America/Los_Angeles';
+
+            const mMeta = state.availableModels.find(m => m.id === modelId);
+            const ctxHint = document.getElementById('qmApiContextHint');
+            const outHint = document.getElementById('qmApiOutputHint');
+            if (ctxHint) {
+                ctxHint.textContent = (mMeta && mMeta.apiInputTokenLimit)
+                    ? `Metadata từ Gemini API: ${mMeta.apiInputTokenLimit.toLocaleString()} tokens`
+                    : 'Metadata từ Gemini API: chưa có (hãy bấm Đồng bộ Models API)';
+            }
+            if (outHint) {
+                outHint.textContent = (mMeta && mMeta.apiOutputTokenLimit)
+                    ? `Metadata từ Gemini API: ${mMeta.apiOutputTokenLimit.toLocaleString()} tokens`
+                    : 'Metadata từ Gemini API: chưa có (hãy bấm Đồng bộ Models API)';
+            }
+        }
+
+        function applyApiMetadataLimitsToEditor() {
+            const modelId = document.getElementById('qmEditorModelSelect')?.value;
+            const mMeta = state.availableModels.find(m => m.id === modelId);
+            if (!mMeta || (!mMeta.apiInputTokenLimit && !mMeta.apiOutputTokenLimit)) {
+                showToast('Model này chưa có metadata từ API. Hãy bấm "Đồng bộ Models API" trước.', 'info');
+                return;
+            }
+            if (mMeta.apiInputTokenLimit) setQuotaFieldEditorState('contextWindow', mMeta.apiInputTokenLimit);
+            if (mMeta.apiOutputTokenLimit) setQuotaFieldEditorState('outputTokenLimit', mMeta.apiOutputTokenLimit);
+            showToast('Đã điền Context Window & Output Limit từ API', 'success');
+        }
+
+        async function resetCurrentModelQuotaToNull() {
+            const modelId = document.getElementById('qmEditorModelSelect')?.value;
+            if (!modelId) return;
+            const cfg = getModelQuotaConfig(modelId);
+            cfg.limits = createEmptyQuotaLimit();
+            cfg.updatedAt = Date.now();
+            await ChatDB.set(cfg.key, cfg, ChatDB.stores.MODEL_CONFIGS);
+            state.quotaConfigs[modelId] = cfg;
+            loadModelIntoQuotaEditor(modelId);
+            renderQuotaManagerModelsTable();
+            renderModelDropdownList();
+            showToast(`Đã đặt ${modelId} về trạng thái Chưa cấu hình (null)`, 'info');
+        }
+
+        async function saveQuotaEditorForm() {
+            const modelId = document.getElementById('qmEditorModelSelect')?.value;
+            if (!modelId) return;
+
+            const rpmRes = readQuotaFieldEditorState('rpm', 'RPM');
+            if (!rpmRes.ok) return showToast(rpmRes.error, 'error');
+
+            const tpmRes = readQuotaFieldEditorState('tpm', 'TPM');
+            if (!tpmRes.ok) return showToast(tpmRes.error, 'error');
+
+            const rpdRes = readQuotaFieldEditorState('rpd', 'RPD');
+            if (!rpdRes.ok) return showToast(rpdRes.error, 'error');
+
+            const ctxRes = readQuotaFieldEditorState('contextWindow', 'Context Window');
+            if (!ctxRes.ok) return showToast(ctxRes.error, 'error');
+
+            const outRes = readQuotaFieldEditorState('outputTokenLimit', 'Output Token Limit');
+            if (!outRes.ok) return showToast(outRes.error, 'error');
+
+            const resetTimezone = document.getElementById('qmResetTimezone')?.value || 'America/Los_Angeles';
+
+            const cfg = getModelQuotaConfig(modelId);
+            cfg.limits = {
+                rpm: rpmRes.value,
+                tpm: tpmRes.value,
+                rpd: rpdRes.value,
+                contextWindow: ctxRes.value,
+                outputTokenLimit: outRes.value,
+                resetTimezone
+            };
+            cfg.updatedAt = Date.now();
+
+            await ChatDB.set(cfg.key, cfg, ChatDB.stores.MODEL_CONFIGS);
+            state.quotaConfigs[modelId] = cfg;
+
+            renderQuotaManagerModelsTable();
+            renderModelDropdownList();
+            showToast(`Đã lưu hạn mức cho ${modelId}!`, 'success');
         }
 
         function updateContextStats() {
