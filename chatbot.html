@@ -155,19 +155,30 @@
             border-radius: 0.375rem;
             background-color: rgba(156, 163, 175, 0.18);
         }
+
+        /* Khống chế khung code tối đa 80% chiều cao màn hình + cuộn mượt */
+        .code-block-wrapper {
+            max-height: 80dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
         .markdown-body pre {
             margin: 0;
             border-radius: 0;
-            overflow: hidden;
+            overflow: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
             background-color: #16181d !important;
             max-width: 100%;
+            max-height: calc(80dvh - 38px);
+            flex: 1;
         }
         .markdown-body pre code {
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.84rem;
             padding: 0.9rem !important;
             display: block;
-            overflow-x: auto;
             background: transparent !important;
         }
     </style>
@@ -262,7 +273,7 @@
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
                     </button>
 
-                    <!-- Dropdown Menu (Cuộn mượt trên mobile + Tự tải model từ API) -->
+                    <!-- Dropdown Menu -->
                     <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-80 rounded-2xl bg-white dark:bg-[#1a1c23] shadow-2xl border border-gray-200 dark:border-white/15 z-50 flex flex-col max-h-[70dvh] overflow-hidden">
                         <div class="px-3.5 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between shrink-0">
                             <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chọn Model AI</span>
@@ -272,10 +283,7 @@
                             </button>
                         </div>
 
-                        <!-- Vùng danh sách model cho phép lướt cuộn độc lập -->
-                        <div id="modelListContainer" class="overflow-y-auto overscroll-contain p-2 space-y-1 flex-1">
-                            <!-- Danh sách model được render động tại đây -->
-                        </div>
+                        <div id="modelListContainer" class="overflow-y-auto overscroll-contain p-2 space-y-1 flex-1"></div>
                         
                         <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/50 dark:bg-black/25 shrink-0">
                             <label class="text-[11px] text-gray-500 dark:text-gray-400 block mb-1">Hoặc nhập ID Model tùy chỉnh:</label>
@@ -290,31 +298,27 @@
 
             <!-- Right: Nút chat mới + Nút xanh API Key + Nút bộ nhớ -->
             <div class="flex items-center gap-2 shrink-0">
-                <!-- Nút tròn Tạo chat mới nhanh (giống icon cây bút trong ảnh mẫu) -->
                 <button type="button" onclick="createNewChat()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center transition-colors active:scale-95" title="Cuộc trò chuyện mới">
                     <i data-lucide="square-pen" class="w-4 h-4"></i>
                 </button>
 
-                <!-- Nút xanh API Key (Vị trí tương đương nút "Nâng cấp" trong ảnh mẫu) -->
                 <button type="button" onclick="openSettingsModal()" id="apiKeyStatusBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all active:scale-95 shadow-sm">
                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                     <span id="apiKeyStatusText">Nhập API</span>
                 </button>
 
-                <!-- Nút tròn Bộ nhớ ngữ cảnh -->
                 <button type="button" onclick="openMemoryModal()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95" title="Xem trạng thái bộ nhớ hội thoại">
                     <i data-lucide="brain-circuit" class="w-4 h-4"></i>
                 </button>
             </div>
         </header>
 
-        <!-- Chat Messages Container -->
-        <div id="chatContainer" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 pb-4 scroll-smooth">
+        <!-- Chat Messages Container (Chừa lề trái trên mobile để vuốt cuộn đoạn chat dễ dàng) -->
+        <div id="chatContainer" onscroll="handleChatScroll()" class="flex-1 overflow-y-auto overscroll-contain -webkit-overflow-scrolling-touch pl-3 pr-3.5 sm:px-6 pb-6 scroll-smooth">
             <div class="max-w-3xl mx-auto min-h-full flex flex-col">
                 
-                <!-- Welcome Screen giống hệt giao diện App Gemini Mobile -->
+                <!-- Welcome Screen -->
                 <div id="welcomeScreen" class="my-auto py-6 flex flex-col items-center justify-center text-center px-2">
-                    <!-- Logo ngôi sao 4 cánh Gemini đa sắc -->
                     <div class="mb-5">
                         <svg class="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-[0_0_15px_rgba(99,102,241,0.35)]" viewBox="0 0 28 28" fill="none">
                             <path d="M14 0C14.4 9.2 18.8 13.6 28 14C18.8 14.4 14.4 18.8 14 28C13.6 18.8 9.2 14.4 0 14C9.2 13.6 13.6 9.2 14 0Z" fill="url(#geminiHeroSparkle)"/>
@@ -333,7 +337,6 @@
                         Tôi có thể giúp gì cho bạn?
                     </h1>
 
-                    <!-- Suggestion Pills gọn gàng, không làm rối màn hình mobile -->
                     <div class="flex flex-wrap items-center justify-center gap-2 max-w-xl">
                         <button type="button" onclick="usePromptSuggestion('Tóm tắt và phân tích các ý chính trong tài liệu tôi sắp tải lên.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
                             <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i>
@@ -351,18 +354,21 @@
                 </div>
 
                 <!-- Messages Feed -->
-                <div id="messagesList" class="flex flex-col gap-6 pt-2 hidden">
-                    <!-- Dynamic messages inserted here -->
-                </div>
+                <div id="messagesList" class="flex flex-col gap-6 pt-2 hidden"></div>
 
             </div>
         </div>
 
-        <!-- Bottom Input Bar Area giống App Gemini Mobile -->
-        <div class="px-3.5 sm:px-4 pb-3 pt-1 shrink-0 z-20">
+        <!-- Bottom Input Bar Area -->
+        <div class="px-3.5 sm:px-4 pb-3 pt-1 shrink-0 z-20 relative">
+            <!-- Nút bấm cuộn xuống dưới cùng (Scroll to Bottom) -->
+            <button type="button" id="scrollToBottomBtn" onclick="scrollToBottom(true)" class="hidden absolute -top-12 right-4 sm:right-6 w-10 h-10 rounded-full bg-[#1e2336]/95 dark:bg-[#252b42]/95 text-white border border-white/15 shadow-xl flex items-center justify-center transition-all active:scale-90 backdrop-blur-md z-30" title="Cuộn xuống dưới cùng">
+                <i data-lucide="arrow-down" class="w-5 h-5"></i>
+            </button>
+
             <div class="max-w-3xl mx-auto">
                 
-                <!-- Thanh trạng thái chế độ / bộ nhớ nhỏ phía trên khung nhập -->
+                <!-- Thanh trạng thái chế độ / bộ nhớ -->
                 <div class="flex justify-center mb-2">
                     <button type="button" onclick="openMemoryModal()" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -370,40 +376,41 @@
                     </button>
                 </div>
 
-                <!-- Input Box Wrapper (Bo tròn mềm mại với nền xanh tím mờ giống ảnh mẫu) -->
+                <!-- Banner báo đang sửa tin nhắn cũ -->
+                <div id="editingBanner" class="hidden items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs">
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Đang chỉnh sửa tin nhắn cũ — gửi sẽ tạo nhánh mới từ đây</span>
+                    </span>
+                    <button type="button" onclick="cancelEditMessage()" class="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-white">Hủy</button>
+                </div>
+
+                <!-- Input Box Wrapper -->
                 <div id="inputBoxWrapper" class="relative rounded-[28px] bg-gemini-lightSidebar dark:bg-[#1b2238]/90 border border-gray-300/80 dark:border-blue-400/20 focus-within:border-blue-500/60 shadow-lg backdrop-blur-md transition-all">
                     
                     <!-- Attachment Previews Bar -->
-                    <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-4 pt-3 pb-1">
-                        <!-- Preview chips injected here -->
-                    </div>
+                    <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-4 pt-3 pb-1"></div>
 
                     <!-- Textarea & Action Buttons -->
                     <div class="flex items-end gap-1.5 p-2 pl-2.5">
-                        <!-- Hidden File Input -->
                         <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.md,.json,.csv,.js,.py,.html,.css,.c,.cpp,.h,.ino,.xml,.yaml,.yml,.sql,.log" class="hidden" onchange="handleFileSelect(event)">
                         
-                        <!-- Attach File Button (+) -->
                         <button type="button" onclick="document.getElementById('fileInput').click()" class="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-200 transition-colors shrink-0" title="Thêm ảnh hoặc tài liệu">
                             <i data-lucide="plus" class="w-5 h-5"></i>
                         </button>
 
-                        <!-- Nút bật/tắt chế độ Tạo ảnh AI -->
                         <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ tạo & chỉnh sửa ảnh AI">
                             <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i>
                             <span class="hidden sm:inline">Tạo ảnh</span>
                         </button>
 
-                        <!-- Nút bật/tắt Gom code ngầm (chỉ hiện toàn bộ đoạn code khi hoàn tất) -->
                         <button type="button" id="silentCodeBtn" onclick="toggleSilentCodeMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Viết code ngầm trong nền, chỉ hiển thị khi hoàn thành">
                             <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i>
                             <span class="hidden sm:inline">Gom code</span>
                         </button>
 
-                        <!-- Auto-resizing Textarea (16px chống tự động zoom trên iPhone) -->
                         <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-36 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
 
-                        <!-- Send / Stop Button -->
                         <button type="button" id="sendBtn" onclick="handleSendOrStop()" class="w-10 h-10 rounded-full bg-[#3b66f5] hover:bg-blue-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm active:scale-95" title="Gửi tin nhắn">
                             <i id="sendIcon" data-lucide="arrow-up" class="w-5 h-5"></i>
                         </button>
@@ -416,7 +423,7 @@
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-max max-w-[90vw]"></div>
 
-    <!-- Settings Modal (API Key & System Instruction) -->
+    <!-- Settings Modal -->
     <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-[#181a20] w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/15 transform transition-all">
             <div class="flex items-center justify-between mb-4">
@@ -432,7 +439,6 @@
             </div>
 
             <div class="space-y-4">
-                <!-- API Key Input -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Google Gemini API Key <span class="text-red-500">*</span></label>
                     <div class="relative">
@@ -446,7 +452,6 @@
                     </p>
                 </div>
 
-                <!-- System Instruction Input -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Chỉ dẫn hệ thống (System Instruction - Tùy chọn)</label>
                     <textarea id="systemInstructionInput" rows="3" placeholder="Ví dụ: Bạn là trợ lý AI thân thiện, trả lời ngắn gọn, dễ hiểu bằng tiếng Việt..." class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 text-[16px] sm:text-sm"></textarea>
@@ -493,7 +498,7 @@
 
     <script>
         // ==========================================
-        // 1. STATE MANAGEMENT & INDEXEDDB (CHỐNG ĐẦY BỘ NHỚ)
+        // 1. STATE MANAGEMENT & INDEXEDDB
         // ==========================================
         const STORAGE_KEYS = {
             API_KEY: 'gemini_clone_api_key',
@@ -513,7 +518,6 @@
             xlarge: { label: 'Rất lớn', value: '1.25rem' }
         };
 
-        // IndexedDB Helper để lưu dữ liệu chat & ảnh dung lượng lớn (không bị giới hạn 5MB như localStorage)
         const ChatDB = {
             dbName: 'GeminiCloneDB',
             storeName: 'sessionsStore',
@@ -575,7 +579,9 @@
             imageGenMode: false,
             silentCodeMode: false,
             pendingAttachments: [],
+            editingIndex: null,
             isGenerating: false,
+            userScrolledUp: false,
             abortController: null
         };
 
@@ -585,6 +591,7 @@
         window.addEventListener('DOMContentLoaded', async () => {
             lucide.createIcons();
             preventPinchZoom();
+            setupLeftSwipeScroll();
             initTheme();
             applyFontSizeUI();
             updateApiKeyStatusUI();
@@ -623,6 +630,67 @@
                 }
                 lastTouchEnd = now;
             }, { passive: false });
+        }
+
+        // Hỗ trợ vuốt bên trái màn hình để cuộn lên xuống đoạn chat mượt mà, kể cả khi chạm gần khối code
+        function setupLeftSwipeScroll() {
+            const chatContainer = document.getElementById('chatContainer');
+            if (!chatContainer) return;
+
+            let startY = 0;
+            let lastY = 0;
+            let isLeftEdgeSwipe = false;
+
+            chatContainer.addEventListener('touchstart', (e) => {
+                if (!e.touches || e.touches.length !== 1) return;
+                const touch = e.touches[0];
+                startY = touch.clientY;
+                lastY = touch.clientY;
+                // Vùng 48px bên trái màn hình luôn ưu tiên cuộn đoạn chat
+                isLeftEdgeSwipe = touch.clientX <= 48;
+            }, { passive: true });
+
+            chatContainer.addEventListener('touchmove', (e) => {
+                if (!e.touches || e.touches.length !== 1) return;
+                const touch = e.touches[0];
+                const deltaY = lastY - touch.clientY;
+                lastY = touch.clientY;
+
+                const insideCodePre = e.target.closest('pre');
+                if (isLeftEdgeSwipe || !insideCodePre) {
+                    if (isLeftEdgeSwipe && insideCodePre) {
+                        chatContainer.scrollTop += deltaY;
+                    }
+                }
+            }, { passive: true });
+        }
+
+        function handleChatScroll() {
+            const container = document.getElementById('chatContainer');
+            const btn = document.getElementById('scrollToBottomBtn');
+            if (!container || !btn) return;
+
+            const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+            const isFarFromBottom = distanceFromBottom > 120;
+
+            state.userScrolledUp = isFarFromBottom;
+            if (isFarFromBottom && container.scrollHeight > container.clientHeight + 60) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        function scrollToBottom(force = false) {
+            const container = document.getElementById('chatContainer');
+            if (!container) return;
+            if (force) {
+                state.userScrolledUp = false;
+            }
+            if (!state.userScrolledUp || force) {
+                container.scrollTop = container.scrollHeight;
+            }
+            handleChatScroll();
         }
 
         function initTheme() {
@@ -957,6 +1025,8 @@
             state.sessions.unshift(newSession);
             state.activeSessionId = newSession.id;
             state.pendingAttachments = [];
+            state.editingIndex = null;
+            updateEditingBannerUI();
             renderAttachmentsPreview();
             saveSessionsToStorage();
 
@@ -974,6 +1044,8 @@
             if (state.isGenerating) return;
             state.activeSessionId = sessionId;
             state.pendingAttachments = [];
+            state.editingIndex = null;
+            updateEditingBannerUI();
             renderAttachmentsPreview();
             saveSessionsToStorage();
             renderSidebarHistory();
@@ -1025,7 +1097,61 @@
         }
 
         // ==========================================
-        // 4. FILE ATTACHMENTS (IMAGES, PDF, DOCS)
+        // 4. EDIT & COPY OLD MESSAGES
+        // ==========================================
+        function editUserMessage(msgIndex) {
+            if (state.isGenerating) {
+                showToast('Hãy dừng hoặc chờ phản hồi hiện tại xong trước khi sửa.', 'info');
+                return;
+            }
+            const session = getCurrentSession();
+            if (!session || !session.messages[msgIndex] || session.messages[msgIndex].role !== 'user') return;
+
+            const targetMsg = session.messages[msgIndex];
+            state.editingIndex = msgIndex;
+            state.pendingAttachments = Array.isArray(targetMsg.attachments) ? [...targetMsg.attachments] : [];
+            renderAttachmentsPreview();
+            updateEditingBannerUI();
+
+            const input = document.getElementById('promptInput');
+            input.value = targetMsg.text || '';
+            autoResizeTextarea(input);
+            input.focus();
+            showToast('Đã tải tin nhắn lên khung nhập để sửa', 'info');
+        }
+
+        function cancelEditMessage() {
+            state.editingIndex = null;
+            state.pendingAttachments = [];
+            document.getElementById('promptInput').value = '';
+            autoResizeTextarea(document.getElementById('promptInput'));
+            renderAttachmentsPreview();
+            updateEditingBannerUI();
+        }
+
+        function updateEditingBannerUI() {
+            const banner = document.getElementById('editingBanner');
+            if (!banner) return;
+            if (state.editingIndex !== null) {
+                banner.classList.remove('hidden');
+                banner.classList.add('flex');
+            } else {
+                banner.classList.add('hidden');
+                banner.classList.remove('flex');
+            }
+            lucide.createIcons();
+        }
+
+        function copyMessageByIndex(msgIndex) {
+            const session = getCurrentSession();
+            if (!session || !session.messages[msgIndex]) return;
+            const text = session.messages[msgIndex].text || '';
+            if (!text) return;
+            copyTextToClipboard(text);
+        }
+
+        // ==========================================
+        // 5. FILE ATTACHMENTS
         // ==========================================
         async function handleFileSelect(event) {
             const files = Array.from(event.target.files || []);
@@ -1130,7 +1256,7 @@
         }
 
         // ==========================================
-        // 5. RENDERING MESSAGES & CONTINUE GENERATION
+        // 6. RENDERING MESSAGES & CONTINUE GENERATION
         // ==========================================
         function renderActiveSession() {
             const session = getCurrentSession();
@@ -1142,6 +1268,7 @@
                 welcomeScreen.classList.remove('hidden');
                 messagesList.classList.add('hidden');
                 messagesList.innerHTML = '';
+                document.getElementById('scrollToBottomBtn')?.classList.add('hidden');
                 updateContextStats();
                 return;
             }
@@ -1153,7 +1280,7 @@
             session.messages.forEach((msg, idx) => {
                 const isLast = idx === session.messages.length - 1;
                 const isStreaming = state.isGenerating && isLast && msg.role === 'model';
-                appendMessageElement(msg, isStreaming);
+                appendMessageElement(msg, idx, isStreaming);
             });
 
             updateContextStats();
@@ -1168,15 +1295,14 @@
             sendMessage();
         }
 
-        function appendMessageElement(msg, isStreaming = false) {
+        function appendMessageElement(msg, msgIndex, isStreaming = false) {
             const messagesList = document.getElementById('messagesList');
             if (!messagesList) return;
 
             const msgDiv = document.createElement('div');
-            msgDiv.className = 'w-full';
 
             if (msg.role === 'user') {
-                msgDiv.className = 'w-full flex justify-end';
+                msgDiv.className = 'w-full flex flex-col items-end';
                 const attHtml = (msg.attachments && msg.attachments.length > 0)
                     ? `<div class="flex flex-wrap gap-2 justify-end mb-2">
                         ${msg.attachments.map(att => {
@@ -1189,13 +1315,25 @@
                     : '';
 
                 msgDiv.innerHTML = `
-                    <div class="max-w-[85%] sm:max-w-[75%]">
+                    <div class="max-w-[85%] sm:max-w-[75%] flex flex-col items-end">
                         ${attHtml}
                         ${msg.text ? `<div class="user-msg-bubble px-4 py-2.5 rounded-3xl rounded-br-md bg-gemini-lightSurface dark:bg-[#262936] text-gray-900 dark:text-gray-100 whitespace-pre-wrap leading-relaxed">${escapeHtml(msg.text)}</div>` : ''}
+                        <div class="flex items-center gap-1.5 mt-1.5 pr-1">
+                            ${msg.text ? `
+                                <button type="button" onclick="copyMessageByIndex(${msgIndex})" class="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép tin nhắn">
+                                    <i data-lucide="copy" class="w-3 h-3"></i>
+                                    <span>Sao chép</span>
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="editUserMessage(${msgIndex})" class="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] text-gray-400 hover:text-blue-400 hover:bg-blue-500/10 transition-colors" title="Chỉnh sửa tin nhắn">
+                                <i data-lucide="pencil" class="w-3 h-3"></i>
+                                <span>Sửa</span>
+                            </button>
+                        </div>
                     </div>
                 `;
             } else {
-                msgDiv.className = 'w-full flex items-start gap-3';
+                msgDiv.className = 'w-full flex items-start gap-2.5 sm:gap-3';
                 const renderedHtml = renderMarkdownWithCopyButtons(msg.text || '');
 
                 msgDiv.innerHTML = `
@@ -1233,7 +1371,7 @@
                         ${!isStreaming && (msg.text || (msg.generatedImages && msg.generatedImages.length > 0)) ? `
                             <div class="flex flex-wrap items-center gap-2 mt-2">
                                 ${msg.text ? `
-                                    <button type="button" onclick="copyFullResponse(this, \`${encodeURIComponent(msg.text)}\`)" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
+                                    <button type="button" onclick="copyMessageByIndex(${msgIndex})" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
                                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                                         <span>Sao chép</span>
                                     </button>
@@ -1270,10 +1408,10 @@
                 }
 
                 const wrapper = document.createElement('div');
-                wrapper.className = 'my-3 rounded-xl overflow-hidden border border-gray-200 dark:border-white/10 bg-[#16181d]';
+                wrapper.className = 'code-block-wrapper my-3 rounded-xl border border-gray-200 dark:border-white/10 bg-[#16181d]';
 
                 const header = document.createElement('div');
-                header.className = 'flex items-center justify-between px-3.5 py-2 bg-[#20232b] text-gray-300 text-xs font-mono border-b border-white/5';
+                header.className = 'flex items-center justify-between px-3.5 py-2 bg-[#20232b] text-gray-300 text-xs font-mono border-b border-white/5 shrink-0';
                 header.innerHTML = `
                     <span>${lang}</span>
                     <button type="button" onclick="copyCodeBlock(this)" class="flex items-center gap-1.5 hover:text-white transition-colors">
@@ -1438,7 +1576,6 @@
                     });
                 }
 
-                // Đưa cả ảnh AI đã tạo ở lượt trước vào ngữ cảnh để có thể chỉnh sửa liên tiếp
                 if (msg.generatedImages && msg.generatedImages.length > 0) {
                     msg.generatedImages.forEach(img => {
                         if (img.base64) {
@@ -1483,7 +1620,7 @@
                 }
             };
 
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imageModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+            const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(imageModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1494,8 +1631,7 @@
             const data = await response.json();
 
             if (!response.ok) {
-                // Dự phòng: Thử gọi Imagen 3 API nếu model Gemini Image chưa hỗ trợ trên key
-                const imagenEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(state.apiKey)}`;
+                const imagenEndpoint = `[https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=$](https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=$){encodeURIComponent(state.apiKey)}`;
                 const imagenRes = await fetch(imagenEndpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1559,6 +1695,13 @@
             const session = getCurrentSession();
             if (!session) return;
 
+            // Nếu đang sửa tin nhắn cũ -> cắt bỏ các tin nhắn sau vị trí đang sửa
+            if (state.editingIndex !== null && state.editingIndex >= 0 && state.editingIndex < session.messages.length) {
+                session.messages = session.messages.slice(0, state.editingIndex);
+                state.editingIndex = null;
+                updateEditingBannerUI();
+            }
+
             if (session.messages.length === 0) {
                 session.title = text ? (text.slice(0, 36) + (text.length > 36 ? '...' : '')) : `Tệp: ${attachments[0].name}`;
             }
@@ -1573,6 +1716,7 @@
             inputEl.value = '';
             inputEl.style.height = 'auto';
             state.pendingAttachments = [];
+            state.userScrolledUp = false;
             renderAttachmentsPreview();
 
             const modelMessageObj = {
@@ -1596,7 +1740,6 @@
             state.abortController = new AbortController();
 
             try {
-                // Nếu đang bật chế độ Tạo ảnh hoặc chọn model chuyên tạo ảnh
                 if (state.imageGenMode || state.model.includes('image')) {
                     await generateImageResponse(session, modelMessageObj, contentsPayload, text);
                     return;
@@ -1616,7 +1759,7 @@
                     };
                 }
 
-                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
+                const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
 
                 const response = await fetch(endpoint, {
                     method: 'POST',
@@ -1658,13 +1801,6 @@
                     try {
                         const parsed = JSON.parse(jsonStr);
                         const candidate = parsed.candidates?.[0];
-                        if (candidate?.finishReason) {
-                            console.log('Gemini Finish Reason:', candidate.finishReason);
-                        }
-                        
-                        if (parsed.usageMetadata) {
-                            console.log('Gemini Token Usage:', parsed.usageMetadata);
-                        }
                         if (candidate) {
                             const parts = candidate.content?.parts || [];
                             for (const part of parts) {
@@ -1690,7 +1826,6 @@
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) {
-                        // Xử lý nốt phần dữ liệu cuối cùng còn nằm trong buffer
                         if (buffer.trim()) {
                             buffer.split('\n').forEach(processSSELine);
                         }
@@ -1706,7 +1841,6 @@
                     }
                 }
 
-                // Tự động đánh dấu bị đứt đoạn nếu dừng ở giữa khối code ```
                 if (hasUnclosedCodeFence(modelMessageObj.text)) {
                     modelMessageObj.isTruncated = true;
                 }
@@ -1728,13 +1862,8 @@
         }
 
         // ==========================================
-        // 8. UTILITIES (CLIPBOARD, TOAST, ESCAPE)
+        // 8. UTILITIES
         // ==========================================
-        function scrollToBottom() {
-            const container = document.getElementById('chatContainer');
-            container.scrollTop = container.scrollHeight;
-        }
-
         function escapeHtml(str) {
             if (!str) return '';
             return str
@@ -1762,17 +1891,12 @@
         }
 
         function copyCodeBlock(btn) {
-            const wrapper = btn.closest('div').parentElement;
+            const wrapper = btn.closest('.code-block-wrapper');
             const codeText = wrapper.querySelector('code').innerText;
             copyTextToClipboard(codeText);
             const span = btn.querySelector('span');
             span.textContent = 'Đã chép!';
             setTimeout(() => { span.textContent = 'Sao chép'; }, 2000);
-        }
-
-        function copyFullResponse(btn, encodedText) {
-            const text = decodeURIComponent(encodedText);
-            copyTextToClipboard(text);
         }
 
         function showToast(message, type = 'info') {
