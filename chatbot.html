@@ -155,75 +155,19 @@
             border-radius: 0.375rem;
             background-color: rgba(156, 163, 175, 0.18);
         }
-
-        /* Khung code linh hoạt, không bó cố định kích thước + thanh điều hướng bên trái */
-        .code-block-shell {
-            position: relative;
-            display: flex;
-            min-height: 84px;
-            max-height: 72dvh;
-            width: 100%;
-            background-color: #16181d;
-            overflow: hidden;
-        }
-        .code-block-shell.expanded {
-            max-height: none;
-        }
-        .code-left-rail {
-            width: 34px;
-            shrink: 0;
-            background: #121419;
-            border-right: 1px solid rgba(255, 255, 255, 0.07);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 3px;
-            gap: 6px;
-            user-select: none;
-            z-index: 2;
-        }
-        .code-rail-btn {
-            width: 26px;
-            height: 26px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #9ca3af;
-            background: rgba(255, 255, 255, 0.03);
-            transition: all 0.15s ease;
-        }
-        .code-rail-btn:hover, .code-rail-btn:active {
-            color: #ffffff;
-            background: rgba(59, 102, 245, 0.28);
-        }
-        .code-scroll-area {
-            flex: 1;
-            min-width: 0;
-            max-height: 72dvh;
-            overflow: auto;
-            overscroll-behavior: contain;
-            -webkit-overflow-scrolling: touch;
-        }
-        .code-block-shell.expanded .code-scroll-area {
-            max-height: none;
-            overflow-x: auto;
-            overflow-y: visible;
-        }
         .markdown-body pre {
-            margin: 0 !important;
-            border-radius: 0 !important;
-            background-color: transparent !important;
-            min-width: 100%;
+            margin: 0;
+            border-radius: 0;
+            overflow: hidden;
+            background-color: #16181d !important;
+            max-width: 100%;
         }
         .markdown-body pre code {
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.84rem;
-            padding: 0.85rem 0.9rem !important;
+            padding: 0.9rem !important;
             display: block;
-            width: max-content;
-            min-width: 100%;
+            overflow-x: auto;
             background: transparent !important;
         }
     </style>
@@ -365,7 +309,7 @@
         </header>
 
         <!-- Chat Messages Container -->
-        <div id="chatContainer" onscroll="handleChatScroll()" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 pb-4 scroll-smooth relative">
+        <div id="chatContainer" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 pb-4 scroll-smooth">
             <div class="max-w-3xl mx-auto min-h-full flex flex-col">
                 
                 <!-- Welcome Screen giống hệt giao diện App Gemini Mobile -->
@@ -413,11 +357,6 @@
 
             </div>
         </div>
-
-        <!-- Nút cuộn xuống cuối cùng (Floating Scroll to Bottom Button) -->
-        <button type="button" id="scrollToBottomBtn" onclick="scrollToBottom(true)" class="hidden fixed right-4 sm:right-8 bottom-32 z-30 w-10 h-10 rounded-full bg-[#222634]/95 hover:bg-[#2d3346] text-white border border-white/15 shadow-xl backdrop-blur-md flex items-center justify-center transition-all active:scale-95" title="Cuộn xuống cuối cùng">
-            <i data-lucide="arrow-down" class="w-5 h-5"></i>
-        </button>
 
         <!-- Bottom Input Bar Area giống App Gemini Mobile -->
         <div class="px-3.5 sm:px-4 pb-3 pt-1 shrink-0 z-20">
@@ -637,8 +576,7 @@
             silentCodeMode: false,
             pendingAttachments: [],
             isGenerating: false,
-            abortController: null,
-            autoScrollEnabled: true
+            abortController: null
         };
 
         // ==========================================
@@ -679,7 +617,7 @@
                 const now = Date.now();
                 if (now - lastTouchEnd <= 280) {
                     const target = e.target;
-                    if (!target.closest('pre') && !target.closest('.code-scroll-area') && !target.closest('#modelListContainer')) {
+                    if (!target.closest('pre') && !target.closest('#modelListContainer')) {
                         e.preventDefault();
                     }
                 }
@@ -1019,7 +957,6 @@
             state.sessions.unshift(newSession);
             state.activeSessionId = newSession.id;
             state.pendingAttachments = [];
-            state.autoScrollEnabled = true;
             renderAttachmentsPreview();
             saveSessionsToStorage();
 
@@ -1037,7 +974,6 @@
             if (state.isGenerating) return;
             state.activeSessionId = sessionId;
             state.pendingAttachments = [];
-            state.autoScrollEnabled = true;
             renderAttachmentsPreview();
             saveSessionsToStorage();
             renderSidebarHistory();
@@ -1194,7 +1130,7 @@
         }
 
         // ==========================================
-        // 5. RENDERING MESSAGES, CODE NAV & SCROLL
+        // 5. RENDERING MESSAGES & CONTINUE GENERATION
         // ==========================================
         function renderActiveSession() {
             const session = getCurrentSession();
@@ -1207,7 +1143,6 @@
                 messagesList.classList.add('hidden');
                 messagesList.innerHTML = '';
                 updateContextStats();
-                handleChatScroll();
                 return;
             }
 
@@ -1222,11 +1157,7 @@
             });
 
             updateContextStats();
-            if (state.autoScrollEnabled) {
-                scrollToBottom();
-            } else {
-                handleChatScroll();
-            }
+            scrollToBottom();
         }
 
         function continueGeneration() {
@@ -1320,9 +1251,6 @@
             }
 
             messagesList.appendChild(msgDiv);
-            msgDiv.querySelectorAll('pre code').forEach((el) => {
-                try { hljs.highlightElement(el); } catch (e) {}
-            });
             lucide.createIcons();
             return msgDiv;
         }
@@ -1345,103 +1273,21 @@
                 wrapper.className = 'my-3 rounded-xl overflow-hidden border border-gray-200 dark:border-white/10 bg-[#16181d]';
 
                 const header = document.createElement('div');
-                header.className = 'flex items-center justify-between gap-2 px-3 py-2 bg-[#20232b] text-gray-300 text-xs font-mono border-b border-white/5';
+                header.className = 'flex items-center justify-between px-3.5 py-2 bg-[#20232b] text-gray-300 text-xs font-mono border-b border-white/5';
                 header.innerHTML = `
-                    <span class="truncate">${escapeHtml(lang)}</span>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button type="button" onclick="toggleExpandCodeBlock(this)" class="flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-colors" title="Mở rộng / thu gọn khung code">
-                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                            <span class="expand-label hidden sm:inline">Mở rộng</span>
-                        </button>
-                        <button type="button" onclick="copyCodeBlock(this)" class="flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-colors" title="Sao chép đoạn code">
-                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                            <span>Sao chép</span>
-                        </button>
-                    </div>
-                `;
-
-                const shell = document.createElement('div');
-                shell.className = 'code-block-shell';
-
-                // Thanh điều hướng bên trái đoạn code: lên trên / xuống dưới đoạn code & cuộc thoại
-                const leftRail = document.createElement('div');
-                leftRail.className = 'code-left-rail';
-                leftRail.innerHTML = `
-                    <button type="button" onclick="jumpCodeEdge(this, 'top')" class="code-rail-btn" title="Lên đầu đoạn code">
-                        <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <button type="button" onclick="jumpChatEdge('top')" class="code-rail-btn" title="Lên đầu cuộc thoại">
-                        <i data-lucide="chevrons-up" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <button type="button" onclick="jumpChatEdge('bottom')" class="code-rail-btn" title="Xuống cuối cuộc thoại">
-                        <i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <button type="button" onclick="jumpCodeEdge(this, 'bottom')" class="code-rail-btn" title="Xuống cuối đoạn code">
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    <span>${lang}</span>
+                    <button type="button" onclick="copyCodeBlock(this)" class="flex items-center gap-1.5 hover:text-white transition-colors">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Sao chép</span>
                     </button>
                 `;
 
-                const scrollArea = document.createElement('div');
-                scrollArea.className = 'code-scroll-area';
-                scrollArea.appendChild(pre.cloneNode(true));
-
-                shell.appendChild(leftRail);
-                shell.appendChild(scrollArea);
                 wrapper.appendChild(header);
-                wrapper.appendChild(shell);
+                wrapper.appendChild(pre.cloneNode(true));
                 pre.replaceWith(wrapper);
             });
 
             return tempDiv.innerHTML;
-        }
-
-        function jumpCodeEdge(btn, edge) {
-            const shell = btn.closest('.code-block-shell');
-            if (!shell) return;
-            const scrollArea = shell.querySelector('.code-scroll-area');
-            if (scrollArea) {
-                scrollArea.scrollTop = edge === 'top' ? 0 : scrollArea.scrollHeight;
-            }
-            shell.scrollIntoView({ behavior: 'smooth', block: edge === 'top' ? 'start' : 'end' });
-        }
-
-        function jumpChatEdge(edge) {
-            const container = document.getElementById('chatContainer');
-            if (!container) return;
-            if (edge === 'top') {
-                state.autoScrollEnabled = false;
-                container.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
-                scrollToBottom(true);
-            }
-        }
-
-        function toggleExpandCodeBlock(btn) {
-            const wrapper = btn.closest('.rounded-xl');
-            const shell = wrapper?.querySelector('.code-block-shell');
-            if (!shell) return;
-            const isExpanded = shell.classList.toggle('expanded');
-            const label = btn.querySelector('.expand-label');
-            if (label) label.textContent = isExpanded ? 'Thu gọn' : 'Mở rộng';
-            const icon = btn.querySelector('i');
-            if (icon) icon.setAttribute('data-lucide', isExpanded ? 'minimize-2' : 'maximize-2');
-            lucide.createIcons();
-        }
-
-        function handleChatScroll() {
-            const container = document.getElementById('chatContainer');
-            const btn = document.getElementById('scrollToBottomBtn');
-            if (!container || !btn) return;
-
-            const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
-            const isNearBottom = distanceFromBottom < 120;
-            state.autoScrollEnabled = isNearBottom;
-
-            if (!isNearBottom && container.scrollTop > 80) {
-                btn.classList.remove('hidden');
-            } else {
-                btn.classList.add('hidden');
-            }
         }
 
         // ==========================================
@@ -1637,7 +1483,7 @@
                 }
             };
 
-            const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(imageModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imageModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1649,7 +1495,7 @@
 
             if (!response.ok) {
                 // Dự phòng: Thử gọi Imagen 3 API nếu model Gemini Image chưa hỗ trợ trên key
-                const imagenEndpoint = `[https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=$](https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=$){encodeURIComponent(state.apiKey)}`;
+                const imagenEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(state.apiKey)}`;
                 const imagenRes = await fetch(imagenEndpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1727,7 +1573,6 @@
             inputEl.value = '';
             inputEl.style.height = 'auto';
             state.pendingAttachments = [];
-            state.autoScrollEnabled = true;
             renderAttachmentsPreview();
 
             const modelMessageObj = {
@@ -1771,7 +1616,7 @@
                     };
                 }
 
-                const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
 
                 const response = await fetch(endpoint, {
                     method: 'POST',
@@ -1835,14 +1680,9 @@
                                 renderSilentProgress();
                             } else {
                                 markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
-                                markdownContainer.querySelectorAll('pre code').forEach((el) => {
-                                    try { hljs.highlightElement(el); } catch (e) {}
-                                });
                                 lucide.createIcons();
                             }
-                            if (state.autoScrollEnabled) {
-                                scrollToBottom();
-                            }
+                            scrollToBottom();
                         }
                     } catch (e) {}
                 };
@@ -1850,6 +1690,7 @@
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) {
+                        // Xử lý nốt phần dữ liệu cuối cùng còn nằm trong buffer
                         if (buffer.trim()) {
                             buffer.split('\n').forEach(processSSELine);
                         }
@@ -1865,6 +1706,7 @@
                     }
                 }
 
+                // Tự động đánh dấu bị đứt đoạn nếu dừng ở giữa khối code ```
                 if (hasUnclosedCodeFence(modelMessageObj.text)) {
                     modelMessageObj.isTruncated = true;
                 }
@@ -1888,12 +1730,9 @@
         // ==========================================
         // 8. UTILITIES (CLIPBOARD, TOAST, ESCAPE)
         // ==========================================
-        function scrollToBottom(force = false) {
+        function scrollToBottom() {
             const container = document.getElementById('chatContainer');
-            if (!container) return;
-            if (force) state.autoScrollEnabled = true;
             container.scrollTop = container.scrollHeight;
-            handleChatScroll();
         }
 
         function escapeHtml(str) {
@@ -1923,7 +1762,7 @@
         }
 
         function copyCodeBlock(btn) {
-            const wrapper = btn.closest('.rounded-xl');
+            const wrapper = btn.closest('div').parentElement;
             const codeText = wrapper.querySelector('code').innerText;
             copyTextToClipboard(codeText);
             const span = btn.querySelector('span');
