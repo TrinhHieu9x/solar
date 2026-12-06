@@ -289,7 +289,7 @@
                         <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/50 dark:bg-black/25 shrink-0">
                             <label class="text-[11px] text-gray-500 dark:text-gray-400 block mb-1">Hoặc nhập ID Model tùy chỉnh:</label>
                             <div class="flex gap-1.5">
-                                <input type="text" id="customModelInput" placeholder="vd: veo-2.0-generate-001" class="w-full text-[16px] sm:text-xs px-2.5 py-1.5 rounded-lg bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
+                                <input type="text" id="customModelInput" placeholder="vd: gemini-2.5-flash" class="w-full text-[16px] sm:text-xs px-2.5 py-1.5 rounded-lg bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
                                 <button type="button" onclick="applyCustomModel()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shrink-0">Lưu</button>
                             </div>
                         </div>
@@ -565,12 +565,19 @@
         const DEFAULT_MODELS = [
             { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: 'Tốc độ cực nhanh, đa phương thức xuất sắc', badge: 'Khuyên dùng' },
             { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Suy luận phức tạp, lập trình & phân tích sâu' },
+            { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', desc: 'Phản hồi nhanh & ổn định' },
             { id: 'veo-2.0-generate-001', name: 'Veo 2.0 Video', desc: 'Tạo video AI chất lượng cao từ văn bản / ảnh', badge: 'Tạo video' }
         ];
 
+        const savedModelRaw = localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-2.5-flash';
+        const initialModel = (!savedModelRaw || savedModelRaw.includes('3.5')) ? 'gemini-2.5-flash' : savedModelRaw;
+        if (initialModel !== savedModelRaw) {
+            localStorage.setItem(STORAGE_KEYS.MODEL, initialModel);
+        }
+
         let state = {
             apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '',
-            model: localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-2.5-flash',
+            model: initialModel,
             availableModels: JSON.parse(localStorage.getItem(STORAGE_KEYS.AVAILABLE_MODELS) || 'null') || DEFAULT_MODELS,
             systemInstruction: localStorage.getItem(STORAGE_KEYS.SYS_PROMPT) || '',
             sessions: [],
@@ -821,8 +828,11 @@
                     localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(supported));
 
                     const exists = supported.some(m => m.id === state.model);
-                    if (!exists && !state.model.includes('image') && !state.model.includes('veo')) {
-                        const fallback = supported.find(m => m.id.includes('flash') && !m.id.includes('image')) || supported[0];
+                    if (!exists) {
+                        const fallback = supported.find(m => m.id.includes('gemini-2.5-flash')) ||
+                                         supported.find(m => m.id.includes('flash') && !m.id.includes('image')) ||
+                                         supported.find(m => m.id.startsWith('gemini-')) ||
+                                         supported[0];
                         if (fallback) {
                             state.model = fallback.id;
                             localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
@@ -1761,7 +1771,6 @@
             return matches ? matches.length % 2 !== 0 : false;
         }
 
-        // Kiểm tra ý định tạo video an toàn, không dùng regex phức tạp gây lỗi pattern trên iOS
         function isVideoGenerationIntent(text) {
             if (state.videoGenMode) return true;
             if (String(state.model || '').includes('veo')) return true;
@@ -2154,7 +2163,8 @@
                     requestBody.systemInstruction = { parts: [{ text: state.systemInstruction }] };
                 }
 
-                const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
+                const cleanModelId = String(state.model || 'gemini-2.5-flash').replace(/^models\//, '');
+                const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(cleanModelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
 
                 const response = await fetch(endpoint, {
                     method: 'POST',
@@ -2164,8 +2174,15 @@
                 });
 
                 if (!response.ok) {
-                    const errData = await response.json().catch(() => ({}));
-                    throw new Error(errData.error?.message || `Lỗi HTTP ${response.status}`);
+                    const errText = await response.text().catch(() => '');
+                    let errMsg = '';
+                    try {
+                        const errJson = JSON.parse(errText);
+                        errMsg = errJson.error?.message || '';
+                    } catch {
+                        errMsg = errText.slice(0, 200);
+                    }
+                    throw new Error(errMsg ? `Lỗi HTTP ${response.status} (${cleanModelId}): ${errMsg}` : `Lỗi HTTP ${response.status} (${cleanModelId})`);
                 }
 
                 const reader = response.body.getReader();
