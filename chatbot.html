@@ -156,8 +156,11 @@
             background-color: rgba(156, 163, 175, 0.18);
         }
 
-        /* Khống chế khung code tối đa 80% chiều cao màn hình + cuộn mượt */
+        /* Khung code: rộng 90%, dồn sát phải, chừa 10% bên trái làm rãnh vuốt cuộn đoạn chat; cao tối đa 80dvh */
         .code-block-wrapper {
+            width: 90%;
+            margin-left: auto;
+            margin-right: 0;
             max-height: 80dvh;
             display: flex;
             flex-direction: column;
@@ -212,14 +215,11 @@
         <!-- Chat History List -->
         <div class="flex-1 overflow-y-auto overscroll-contain px-3 py-1">
             <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 px-3 mb-2 uppercase tracking-wider">Đoạn chat gần đây</div>
-            <div id="chatHistoryList" class="flex flex-col gap-1">
-                <!-- Chat items injected dynamically -->
-            </div>
+            <div id="chatHistoryList" class="flex flex-col gap-1"></div>
         </div>
 
         <!-- Bottom Sidebar Controls -->
         <div class="p-3 border-t border-gray-200/70 dark:border-white/10 flex flex-col gap-1">
-            <!-- Chỉnh cỡ chữ (Font Size) -->
             <div class="px-3 py-2 rounded-xl bg-gray-200/40 dark:bg-white/5 mb-1">
                 <div class="flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 mb-2">
                     <span class="flex items-center gap-1.5 font-medium">
@@ -253,18 +253,16 @@
         </div>
     </aside>
 
-    <!-- Main Content Area (Có hiệu ứng nền ánh xanh tím giống App Gemini) -->
+    <!-- Main Content Area -->
     <main class="flex-1 flex flex-col h-full relative min-w-0 gemini-app-glow">
         
-        <!-- Top Header Bar chuẩn App Gemini Mobile -->
+        <!-- Top Header Bar -->
         <header class="h-16 px-3.5 sm:px-5 flex items-center justify-between shrink-0 z-20">
-            <!-- Left: Nút tròn 3 gạch + Bộ chọn Model -->
             <div class="flex items-center gap-2 min-w-0">
                 <button type="button" onclick="toggleSidebar()" class="md:hidden w-10 h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center shrink-0 transition-colors active:scale-95" title="Mở lịch sử chat">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
                 
-                <!-- Brand & Model Selector Dropdown -->
                 <div class="relative min-w-0">
                     <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-gray-200/60 dark:hover:bg-white/10 transition-colors max-w-[180px] sm:max-w-xs">
                         <span id="currentModelBadge" class="text-sm sm:text-base font-medium truncate text-gray-800 dark:text-gray-200">
@@ -273,7 +271,6 @@
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
                     </button>
 
-                    <!-- Dropdown Menu -->
                     <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-80 rounded-2xl bg-white dark:bg-[#1a1c23] shadow-2xl border border-gray-200 dark:border-white/15 z-50 flex flex-col max-h-[70dvh] overflow-hidden">
                         <div class="px-3.5 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between shrink-0">
                             <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chọn Model AI</span>
@@ -296,7 +293,6 @@
                 </div>
             </div>
 
-            <!-- Right: Nút chat mới + Nút xanh API Key + Nút bộ nhớ -->
             <div class="flex items-center gap-2 shrink-0">
                 <button type="button" onclick="createNewChat()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center transition-colors active:scale-95" title="Cuộc trò chuyện mới">
                     <i data-lucide="square-pen" class="w-4 h-4"></i>
@@ -313,8 +309,8 @@
             </div>
         </header>
 
-        <!-- Chat Messages Container (Chừa lề trái trên mobile để vuốt cuộn đoạn chat dễ dàng) -->
-        <div id="chatContainer" onscroll="handleChatScroll()" class="flex-1 overflow-y-auto overscroll-contain -webkit-overflow-scrolling-touch pl-3 pr-3.5 sm:px-6 pb-6 scroll-smooth">
+        <!-- Chat Messages Container -->
+        <div id="chatContainer" onscroll="handleChatScroll()" class="flex-1 overflow-y-auto overscroll-contain -webkit-overflow-scrolling-touch pl-2 pr-3 sm:px-6 pb-6 scroll-smooth">
             <div class="max-w-3xl mx-auto min-h-full flex flex-col">
                 
                 <!-- Welcome Screen -->
@@ -361,14 +357,13 @@
 
         <!-- Bottom Input Bar Area -->
         <div class="px-3.5 sm:px-4 pb-3 pt-1 shrink-0 z-20 relative">
-            <!-- Nút bấm cuộn xuống dưới cùng (Scroll to Bottom) -->
+            <!-- Nút bấm cuộn xuống dưới cùng -->
             <button type="button" id="scrollToBottomBtn" onclick="scrollToBottom(true)" class="hidden absolute -top-12 right-4 sm:right-6 w-10 h-10 rounded-full bg-[#1e2336]/95 dark:bg-[#252b42]/95 text-white border border-white/15 shadow-xl flex items-center justify-center transition-all active:scale-90 backdrop-blur-md z-30" title="Cuộn xuống dưới cùng">
                 <i data-lucide="arrow-down" class="w-5 h-5"></i>
             </button>
 
             <div class="max-w-3xl mx-auto">
                 
-                <!-- Thanh trạng thái chế độ / bộ nhớ -->
                 <div class="flex justify-center mb-2">
                     <button type="button" onclick="openMemoryModal()" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -376,7 +371,6 @@
                     </button>
                 </div>
 
-                <!-- Banner báo đang sửa tin nhắn cũ -->
                 <div id="editingBanner" class="hidden items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs">
                     <span class="flex items-center gap-1.5 font-medium">
                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -385,13 +379,10 @@
                     <button type="button" onclick="cancelEditMessage()" class="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-white">Hủy</button>
                 </div>
 
-                <!-- Input Box Wrapper -->
                 <div id="inputBoxWrapper" class="relative rounded-[28px] bg-gemini-lightSidebar dark:bg-[#1b2238]/90 border border-gray-300/80 dark:border-blue-400/20 focus-within:border-blue-500/60 shadow-lg backdrop-blur-md transition-all">
                     
-                    <!-- Attachment Previews Bar -->
                     <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-4 pt-3 pb-1"></div>
 
-                    <!-- Textarea & Action Buttons -->
                     <div class="flex items-end gap-1.5 p-2 pl-2.5">
                         <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.md,.json,.csv,.js,.py,.html,.css,.c,.cpp,.h,.ino,.xml,.yaml,.yml,.sql,.log" class="hidden" onchange="handleFileSelect(event)">
                         
@@ -632,22 +623,20 @@
             }, { passive: false });
         }
 
-        // Hỗ trợ vuốt bên trái màn hình để cuộn lên xuống đoạn chat mượt mà, kể cả khi chạm gần khối code
+        // Vuốt bên trái (vùng trống 10% bên trái khối code hoặc lề trái) để kéo cuộn toàn bộ đoạn chat
         function setupLeftSwipeScroll() {
             const chatContainer = document.getElementById('chatContainer');
             if (!chatContainer) return;
 
-            let startY = 0;
             let lastY = 0;
-            let isLeftEdgeSwipe = false;
+            let forceChatScroll = false;
 
             chatContainer.addEventListener('touchstart', (e) => {
                 if (!e.touches || e.touches.length !== 1) return;
                 const touch = e.touches[0];
-                startY = touch.clientY;
                 lastY = touch.clientY;
-                // Vùng 48px bên trái màn hình luôn ưu tiên cuộn đoạn chat
-                isLeftEdgeSwipe = touch.clientX <= 48;
+                const insideCodePre = e.target.closest('pre');
+                forceChatScroll = !insideCodePre || touch.clientX <= window.innerWidth * 0.14;
             }, { passive: true });
 
             chatContainer.addEventListener('touchmove', (e) => {
@@ -656,11 +645,8 @@
                 const deltaY = lastY - touch.clientY;
                 lastY = touch.clientY;
 
-                const insideCodePre = e.target.closest('pre');
-                if (isLeftEdgeSwipe || !insideCodePre) {
-                    if (isLeftEdgeSwipe && insideCodePre) {
-                        chatContainer.scrollTop += deltaY;
-                    }
+                if (forceChatScroll && e.target.closest('pre')) {
+                    chatContainer.scrollTop += deltaY;
                 }
             }, { passive: true });
         }
@@ -1333,12 +1319,12 @@
                     </div>
                 `;
             } else {
-                msgDiv.className = 'w-full flex items-start gap-2.5 sm:gap-3';
+                msgDiv.className = 'w-full flex items-start gap-2 sm:gap-3';
                 const renderedHtml = renderMarkdownWithCopyButtons(msg.text || '');
 
                 msgDiv.innerHTML = `
-                    <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-1 ${isStreaming ? 'sparkle-generating' : ''}">
-                        <svg class="w-6 h-6" viewBox="0 0 28 28" fill="none">
+                    <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shrink-0 mt-1 ${isStreaming ? 'sparkle-generating' : ''}">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 28 28" fill="none">
                             <path d="M14 0C14.4 9.2 18.8 13.6 28 14C18.8 14.4 14.4 18.8 14 28C13.6 18.8 9.2 14.4 0 14C9.2 13.6 13.6 9.2 14 0Z" fill="url(#msgGeminiSparkle)"/>
                             <defs>
                                 <linearGradient id="msgGeminiSparkle" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
@@ -1369,7 +1355,7 @@
                             </div>
                         ` : ''}
                         ${!isStreaming && (msg.text || (msg.generatedImages && msg.generatedImages.length > 0)) ? `
-                            <div class="flex flex-wrap items-center gap-2 mt-2">
+                            <div class="flex flex-wrap items-center justify-end gap-2 mt-2">
                                 ${msg.text ? `
                                     <button type="button" onclick="copyMessageByIndex(${msgIndex})" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
                                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -1695,7 +1681,6 @@
             const session = getCurrentSession();
             if (!session) return;
 
-            // Nếu đang sửa tin nhắn cũ -> cắt bỏ các tin nhắn sau vị trí đang sửa
             if (state.editingIndex !== null && state.editingIndex >= 0 && state.editingIndex < session.messages.length) {
                 session.messages = session.messages.slice(0, state.editingIndex);
                 state.editingIndex = null;
