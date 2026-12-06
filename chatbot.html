@@ -1205,6 +1205,8 @@
                             </defs>
                         </svg>
                     </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="markdown-body">${renderedHtml || (isStreaming ? '<span class="text-sm text-gray-400">Đang suy nghĩ...</span>' : '')}</div>
                         ${msg.generatedImages && msg.generatedImages.length > 0 ? `
                             <div class="mt-3 flex flex-wrap gap-3">
                                 ${msg.generatedImages.map((img, idx) => `
