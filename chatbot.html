@@ -388,6 +388,12 @@
                             <i data-lucide="plus" class="w-5 h-5"></i>
                         </button>
 
+                        <!-- Nút bật/tắt chế độ Tạo ảnh AI -->
+                        <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ tạo & chỉnh sửa ảnh AI">
+                            <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i>
+                            <span class="hidden sm:inline">Tạo ảnh</span>
+                        </button>
+
                         <!-- Auto-resizing Textarea (16px chống tự động zoom trên iPhone) -->
                         <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-36 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
 
@@ -560,55 +566,115 @@
             sessions: [],
             activeSessionId: localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || null,
             fontSize: localStorage.getItem(STORAGE_KEYS.FONT_SIZE) || 'normal',
+            imageGenMode: false,
             pendingAttachments: [],
             isGenerating: false,
             abortController: null
         };
 
-        marked.setOptions({
-            breaks: true,
-            gfm: true,
-            highlight: function(code, lang) {
-                if (lang && hljs.getLanguage(lang)) {
-                    return hljs.highlight(code, { language: lang }).value;
+        // ==========================================
+        // 2. INITIALIZATION & UI CONTROLS
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', async () => {
+            lucide.createIcons();
+            preventPinchZoom();
+            initTheme();
+            applyFontSizeUI();
+            updateApiKeyStatusUI();
+            updateModelBadgeUI();
+            renderModelDropdownList();
+            await loadSessionsFromStorage();
+            renderSidebarHistory();
+            renderActiveSession();
+            updateContextStats();
+
+            document.addEventListener('click', (e) => {
+                const dropdown = document.getElementById('modelDropdown');
+                const btn = document.getElementById('modelSelectorBtn');
+                if (dropdown && !dropdown.classList.contains('hidden')) {
+                    if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                        dropdown.classList.add('hidden');
+                    }
                 }
-                return hljs.highlightAuto(code).value;
+            });
+
+            if (state.apiKey) {
+                fetchAvailableModels(false);
             }
         });
 
-        // ==========================================
-        // 2. INITIALIZATION, THEME & FONT SIZE
-        // ==========================================
+        function preventPinchZoom() {
+            document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', (e) => {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 280) {
+                    const target = e.target;
+                    if (!target.closest('pre') && !target.closest('#modelListContainer')) {
+                        e.preventDefault();
+                    }
+                }
+                lastTouchEnd = now;
+            }, { passive: false });
+        }
+
         function initTheme() {
-            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+            const isDark = savedTheme ? savedTheme === 'dark' : true;
+            setTheme(isDark, false);
+        }
+
+        function toggleTheme() {
+            const isCurrentlyDark = document.documentElement.classList.contains('dark');
+            setTheme(!isCurrentlyDark, true);
+        }
+
+        function setTheme(isDark, save = true) {
             const html = document.documentElement;
             const icon = document.getElementById('themeIcon');
             const text = document.getElementById('themeText');
 
-            if (savedTheme === 'light') {
-                html.classList.remove('dark');
-                if (icon) icon.setAttribute('data-lucide', 'moon');
-                if (text) text.textContent = 'Giao diện Tối';
-            } else {
+            if (isDark) {
                 html.classList.add('dark');
                 if (icon) icon.setAttribute('data-lucide', 'sun');
                 if (text) text.textContent = 'Giao diện Sáng';
+            } else {
+                html.classList.remove('dark');
+                if (icon) icon.setAttribute('data-lucide', 'moon');
+                if (text) text.textContent = 'Giao diện Tối';
             }
+
+            if (save) localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+            lucide.createIcons();
         }
 
-        function toggleTheme() {
-            const html = document.documentElement;
-            const isDark = html.classList.contains('dark');
-            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'light' : 'dark');
-            initTheme();
-            lucide.createIcons();
+        function setFontSize(sizeKey) {
+            if (!FONT_SIZES[sizeKey]) return;
+            state.fontSize = sizeKey;
+            localStorage.setItem(STORAGE_KEYS.FONT_SIZE, sizeKey);
+            applyFontSizeUI();
+            showToast(`Đã đổi cỡ chữ: ${FONT_SIZES[sizeKey].label}`, 'info');
+        }
+
+        function applyFontSizeUI() {
+            const cfg = FONT_SIZES[state.fontSize] || FONT_SIZES.normal;
+            document.documentElement.style.setProperty('--chat-font-size', cfg.value);
+            const labelEl = document.getElementById('fontSizeLabel');
+            if (labelEl) labelEl.textContent = cfg.label;
+
+            document.querySelectorAll('.font-size-btn').forEach(btn => {
+                btn.className = 'font-size-btn py-1 text-xs rounded-md transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
+            });
+            const activeBtn = document.getElementById(`fontBtn-${state.fontSize}`);
+            if (activeBtn) {
+                activeBtn.className = 'font-size-btn py-1 text-xs rounded-md transition-all bg-blue-600 text-white font-semibold shadow-xs';
+            }
         }
 
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlay');
             if (!sidebar || !overlay) return;
-
             const isClosed = sidebar.classList.contains('-translate-x-full');
             if (isClosed) {
                 sidebar.classList.remove('-translate-x-full');
@@ -619,95 +685,154 @@
             }
         }
 
-        function preventPinchZoom() {
-            document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
-            document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
-            document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
-        }
-
-        window.addEventListener('DOMContentLoaded', async () => {
-            initTheme();
-            applyFontSize(state.fontSize);
-            updateApiKeyUI();
-            renderModelList();
-            updateModelUI();
-
-            // Tải lịch sử chat từ IndexedDB (hoặc di chuyển dữ liệu cũ từ localStorage sang IndexedDB)
-            let dbSessions = await ChatDB.get(STORAGE_KEYS.SESSIONS);
-            if (!dbSessions) {
-                const legacyRaw = localStorage.getItem(STORAGE_KEYS.SESSIONS);
-                if (legacyRaw) {
-                    try {
-                        dbSessions = JSON.parse(legacyRaw);
-                        await ChatDB.set(STORAGE_KEYS.SESSIONS, dbSessions);
-                        localStorage.removeItem(STORAGE_KEYS.SESSIONS); // Giải phóng localStorage
-                    } catch (e) {
-                        dbSessions = [];
-                    }
-                } else {
-                    dbSessions = [];
+        function toggleModelDropdown() {
+            const dropdown = document.getElementById('modelDropdown');
+            if (!dropdown) return;
+            const isHidden = dropdown.classList.contains('hidden');
+            if (isHidden) {
+                renderModelDropdownList();
+                dropdown.classList.remove('hidden');
+                if (state.apiKey) {
+                    fetchAvailableModels(false);
                 }
-            }
-            state.sessions = dbSessions;
-
-            if (state.apiKey) {
-                fetchAvailableModels(false);
-            }
-
-            if (state.sessions.length > 0 && state.activeSessionId) {
-                const exists = state.sessions.find(s => s.id === state.activeSessionId);
-                if (!exists) state.activeSessionId = state.sessions[0].id;
-            } else if (state.sessions.length > 0) {
-                state.activeSessionId = state.sessions[0].id;
             } else {
-                createNewChat(false);
+                dropdown.classList.add('hidden');
             }
+        }
 
-            renderSidebarHistory();
-            renderActiveSession();
-            setupDragAndDrop();
-            setupPasteHandler();
-            preventPinchZoom();
+        function renderModelDropdownList() {
+            const container = document.getElementById('modelListContainer');
+            if (!container) return;
+
+            container.innerHTML = state.availableModels.map(m => {
+                const isSelected = state.model === m.id;
+                return `
+                    <button type="button" onclick="selectModel('${escapeHtml(m.id)}')" class="w-full text-left px-3 py-2.5 rounded-xl flex items-start justify-between gap-2 transition-colors ${isSelected ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/5'}">
+                        <div class="min-w-0">
+                            <div class="text-sm font-medium flex items-center gap-1.5 flex-wrap">
+                                <span class="truncate">${escapeHtml(m.name || m.id)}</span>
+                                ${m.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400">${escapeHtml(m.badge)}</span>` : ''}
+                            </div>
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(m.desc || m.id)}</div>
+                        </div>
+                        ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0 mt-1"></i>' : ''}
+                    </button>
+                `;
+            }).join('');
             lucide.createIcons();
-        });
-
-        function setFontSize(sizeKey) {
-            state.fontSize = sizeKey;
-            localStorage.setItem(STORAGE_KEYS.FONT_SIZE, sizeKey);
-            applyFontSize(sizeKey);
         }
 
-        function applyFontSize(sizeKey) {
-            const config = FONT_SIZES[sizeKey] || FONT_SIZES.normal;
-            document.documentElement.style.setProperty('--chat-font-size', config.value);
-            const label = document.getElementById('fontSizeLabel');
-            if (label) label.textContent = config.label;
+        async function fetchAvailableModels(showFeedback = true) {
+            if (!state.apiKey) {
+                if (showFeedback) showToast('Vui lòng nhập API Key trước khi quét model!', 'error');
+                return;
+            }
 
-            document.querySelectorAll('.font-size-btn').forEach(btn => {
-                btn.className = 'font-size-btn py-1 text-xs rounded-md transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
-            });
-            const activeBtn = document.getElementById(`fontBtn-${sizeKey}`);
-            if (activeBtn) {
-                activeBtn.className = 'font-size-btn py-1 text-xs rounded-md transition-all bg-white dark:bg-[#3b66f5] text-blue-600 dark:text-white font-semibold shadow-xs';
+            const icon = document.getElementById('refreshModelsIcon');
+            if (icon) icon.classList.add('animate-spin');
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.apiKey)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.error?.message || `Lỗi HTTP ${res.status}`);
+                }
+
+                const rawModels = Array.isArray(data.models) ? data.models : [];
+                const supported = rawModels
+                    .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                    .map(m => {
+                        const id = (m.name || '').replace(/^models\//, '');
+                        let badge = '';
+                        if (id === 'gemini-2.5-flash') badge = 'Khuyên dùng';
+                        else if (id.includes('image')) badge = 'Tạo ảnh';
+                        return {
+                            id,
+                            name: m.displayName || id,
+                            desc: m.description ? m.description.split('.')[0] : id,
+                            badge
+                        };
+                    })
+                    .filter(m => m.id);
+
+                if (supported.length > 0) {
+                    supported.sort((a, b) => {
+                        if (a.id === 'gemini-2.5-flash') return -1;
+                        if (b.id === 'gemini-2.5-flash') return 1;
+                        if (a.id === 'gemini-2.5-pro') return -1;
+                        if (b.id === 'gemini-2.5-pro') return 1;
+                        return a.id.localeCompare(b.id);
+                    });
+
+                    state.availableModels = supported;
+                    localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(supported));
+
+                    const exists = supported.some(m => m.id === state.model);
+                    if (!exists && !state.model.includes('image')) {
+                        const fallback = supported.find(m => m.id.includes('flash')) || supported[0];
+                        if (fallback) {
+                            state.model = fallback.id;
+                            localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
+                            updateModelBadgeUI();
+                        }
+                    }
+
+                    renderModelDropdownList();
+                    if (showFeedback) showToast(`Đã tìm thấy ${supported.length} model khả dụng!`, 'success');
+                }
+            } catch (err) {
+                console.error('Fetch Models Error:', err);
+                if (showFeedback) showToast(`Không quét được model: ${err.message}`, 'error');
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
             }
         }
 
-        // ==========================================
-        // 3. SETTINGS, API KEY & AUTO-SCAN MODELS
-        // ==========================================
+        function selectModel(modelId) {
+            state.model = modelId;
+            localStorage.setItem(STORAGE_KEYS.MODEL, modelId);
+            updateModelBadgeUI();
+            renderModelDropdownList();
+            document.getElementById('modelDropdown')?.classList.add('hidden');
+            showToast(`Đã chọn model: ${modelId}`, 'success');
+        }
+
+        function applyCustomModel() {
+            const input = document.getElementById('customModelInput');
+            const val = (input?.value || '').trim();
+            if (!val) return;
+            if (!state.availableModels.some(m => m.id === val)) {
+                state.availableModels.unshift({ id: val, name: val, desc: 'Model tùy chỉnh' });
+                localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
+            }
+            input.value = '';
+            selectModel(val);
+        }
+
+        function updateModelBadgeUI() {
+            const badge = document.getElementById('currentModelBadge');
+            if (badge) badge.textContent = state.model;
+        }
+
         function openSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            if (!modal) return;
             document.getElementById('apiKeyInput').value = state.apiKey;
             document.getElementById('systemInstructionInput').value = state.systemInstruction;
-            document.getElementById('settingsModal').classList.remove('hidden');
+            modal.classList.remove('hidden');
+            lucide.createIcons();
         }
 
         function closeSettingsModal() {
-            document.getElementById('settingsModal').classList.add('hidden');
+            document.getElementById('settingsModal')?.classList.add('hidden');
         }
 
         function toggleApiKeyVisibility() {
             const input = document.getElementById('apiKeyInput');
             const icon = document.getElementById('eyeIcon');
+            if (!input || !icon) return;
             if (input.type === 'password') {
                 input.type = 'text';
                 icon.setAttribute('data-lucide', 'eye-off');
@@ -719,261 +844,141 @@
         }
 
         async function saveSettings() {
-            const key = document.getElementById('apiKeyInput').value.trim();
-            const sys = document.getElementById('systemInstructionInput').value.trim();
-            
-            state.apiKey = key;
-            state.systemInstruction = sys;
-            
-            localStorage.setItem(STORAGE_KEYS.API_KEY, key);
-            localStorage.setItem(STORAGE_KEYS.SYS_PROMPT, sys);
-            
-            updateApiKeyUI();
+            const keyVal = (document.getElementById('apiKeyInput')?.value || '').trim();
+            const sysVal = (document.getElementById('systemInstructionInput')?.value || '').trim();
+
+            state.apiKey = keyVal;
+            state.systemInstruction = sysVal;
+
+            localStorage.setItem(STORAGE_KEYS.API_KEY, keyVal);
+            localStorage.setItem(STORAGE_KEYS.SYS_PROMPT, sysVal);
+
+            updateApiKeyStatusUI();
             closeSettingsModal();
+            showToast('Đã lưu cấu hình API Key!', 'success');
 
-            if (key) {
+            if (state.apiKey) {
                 await fetchAvailableModels(true);
-            } else {
-                state.availableModels = DEFAULT_MODELS;
-                localStorage.removeItem(STORAGE_KEYS.AVAILABLE_MODELS);
-                renderModelList();
-                showToast('Đã xóa API Key.', 'info');
             }
         }
 
-        async function fetchAvailableModels(showNotification = false) {
-            if (!state.apiKey) {
-                if (showNotification) showToast('Vui lòng nhập API Key trước khi quét model!', 'error');
-                return;
-            }
-
-            const refreshIcon = document.getElementById('refreshModelsIcon');
-            if (refreshIcon) refreshIcon.classList.add('animate-spin');
-
-            try {
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.apiKey)}`);
-                const data = await res.json();
-
-                if (!res.ok) {
-                    throw new Error(data.error?.message || `HTTP ${res.status}`);
-                }
-
-                if (data.models && Array.isArray(data.models)) {
-                    const validModels = data.models
-                        .filter(m =>
-                            m.name &&
-                            m.name.includes('gemini') &&
-                            Array.isArray(m.supportedGenerationMethods) &&
-                            m.supportedGenerationMethods.includes('generateContent') &&
-                            !m.name.includes('embedding') &&
-                            !m.name.includes('aqa')
-                        )
-                        .map(m => {
-                            const id = m.name.replace('models/', '');
-                            return {
-                                id: id,
-                                name: m.displayName || id,
-                                desc: m.description ? m.description.slice(0, 85) + (m.description.length > 85 ? '...' : '') : `Hỗ trợ ${m.inputTokenLimit ? Math.round(m.inputTokenLimit/1000) + 'k tokens' : 'hội thoại'}`,
-                                badge: id === 'gemini-2.5-flash' ? 'Khuyên dùng' : (id.includes('pro') ? 'Mạnh mẽ' : '')
-                            };
-                        })
-                        .sort((a, b) => {
-                            const score = (id) => {
-                                if (id === 'gemini-2.5-flash') return 100;
-                                if (id === 'gemini-2.5-pro') return 90;
-                                if (id.startsWith('gemini-2.5')) return 80;
-                                if (id.startsWith('gemini-2.0')) return 70;
-                                return 10;
-                            };
-                            return score(b.id) - score(a.id);
-                        });
-
-                    if (validModels.length > 0) {
-                        state.availableModels = validModels;
-                        localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(validModels));
-
-                        const isCurrentValid = validModels.some(m => m.id === state.model);
-                        if (!isCurrentValid) {
-                            state.model = validModels[0].id;
-                            localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
-                            updateModelUI();
-                            if (showNotification) {
-                                showToast(`Đã tự chọn model khả dụng: ${state.model}`, 'info');
-                            }
-                        } else if (showNotification) {
-                            showToast(`API hợp lệ! Tìm thấy ${validModels.length} model.`, 'success');
-                        }
-
-                        renderModelList();
-                    }
-                }
-            } catch (err) {
-                console.error('Lỗi kiểm tra model:', err);
-                if (showNotification) {
-                    showToast(`Lỗi API: ${err.message}`, 'error');
-                }
-            } finally {
-                if (refreshIcon) refreshIcon.classList.remove('animate-spin');
-            }
-        }
-
-        function renderModelList() {
-            const container = document.getElementById('modelListContainer');
-            if (!container) return;
-
-            container.innerHTML = state.availableModels.map(m => {
-                const isSelected = m.id === state.model;
-                return `
-                    <button type="button" onclick="selectModel('${escapeHtml(m.id)}')" class="w-full flex flex-col items-start px-3 py-2.5 rounded-xl text-left transition-colors ${
-                        isSelected
-                        ? 'bg-blue-500/15 border border-blue-500/30'
-                        : 'hover:bg-gemini-lightHover dark:hover:bg-white/5 border border-transparent'
-                    }">
-                        <div class="flex items-center justify-between w-full gap-2">
-                            <span class="font-medium text-sm ${isSelected ? 'text-blue-500 dark:text-blue-400' : ''}">${escapeHtml(m.name)}</span>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                ${m.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-semibold">${escapeHtml(m.badge)}</span>` : ''}
-                                ${isSelected ? `<i data-lucide="check" class="w-4 h-4 text-blue-500"></i>` : ''}
-                            </div>
-                        </div>
-                        <span class="text-[11px] font-mono text-gray-400 mt-0.5">${escapeHtml(m.id)}</span>
-                        ${m.desc ? `<span class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">${escapeHtml(m.desc)}</span>` : ''}
-                    </button>
-                `;
-            }).join('');
-            lucide.createIcons();
-        }
-
-        function updateApiKeyUI() {
+        function updateApiKeyStatusUI() {
             const btn = document.getElementById('apiKeyStatusBtn');
             const text = document.getElementById('apiKeyStatusText');
+            if (!btn || !text) return;
+
             if (state.apiKey) {
-                btn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all active:scale-95 bg-[#28479e] hover:bg-[#3256bd] text-white shadow-sm';
-                text.textContent = 'API OK';
+                btn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 transition-all active:scale-95';
+                text.textContent = 'API Sẵn sàng';
             } else {
-                btn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all active:scale-95 bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm';
+                btn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm transition-all active:scale-95';
                 text.textContent = 'Nhập API';
             }
         }
 
-        function toggleModelDropdown() {
-            document.getElementById('modelDropdown').classList.toggle('hidden');
-        }
-
-        function selectModel(modelId) {
-            state.model = modelId;
-            localStorage.setItem(STORAGE_KEYS.MODEL, modelId);
-            updateModelUI();
-            renderModelList();
-            document.getElementById('modelDropdown').classList.add('hidden');
-            showToast(`Đã chọn: ${modelId}`, 'info');
-        }
-
-        function applyCustomModel() {
-            const customVal = document.getElementById('customModelInput').value.trim();
-            if (customVal) {
-                if (!state.availableModels.some(m => m.id === customVal)) {
-                    state.availableModels.unshift({
-                        id: customVal,
-                        name: customVal,
-                        desc: 'Model tùy chỉnh do người dùng nhập',
-                        badge: 'Tùy chỉnh'
-                    });
-                    localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
-                }
-                selectModel(customVal);
-                document.getElementById('customModelInput').value = '';
-            }
-        }
-
-        function updateModelUI() {
-            document.getElementById('currentModelBadge').textContent = state.model;
-        }
-
-        window.addEventListener('click', (e) => {
-            const dropdown = document.getElementById('modelDropdown');
-            const btn = document.getElementById('modelSelectorBtn');
-            if (dropdown && btn && !dropdown.contains(e.target) && !btn.contains(e.target)) {
-                dropdown.classList.add('hidden');
-            }
-        });
-
         function openMemoryModal() {
+            const modal = document.getElementById('memoryModal');
+            const detail = document.getElementById('modalContextDetail');
             const session = getCurrentSession();
-            const msgCount = session ? session.messages.length : 0;
-            document.getElementById('modalContextDetail').textContent = `Phiên hiện tại: ${msgCount} tin nhắn đang được duy trì ngữ cảnh`;
-            document.getElementById('memoryModal').classList.remove('hidden');
+            const count = session ? session.messages.length : 0;
+            if (detail) detail.textContent = `Phiên hiện tại: ${count} tin nhắn trong bộ nhớ ngữ cảnh`;
+            if (modal) {
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+            }
         }
 
         function closeMemoryModal() {
-            document.getElementById('memoryModal').classList.add('hidden');
+            document.getElementById('memoryModal')?.classList.add('hidden');
+        }
+
+        function updateContextStats() {
+            const el = document.getElementById('contextStats');
+            const session = getCurrentSession();
+            const turns = session ? Math.floor(session.messages.length / 2) : 0;
+            if (el) el.textContent = `Chat liền mạch • ${turns} lượt nhớ`;
         }
 
         // ==========================================
-        // 4. CHAT SESSION & CONTEXT MEMORY MANAGEMENT
+        // 3. CHAT SESSIONS & STORAGE MANAGEMENT
         // ==========================================
-        function getCurrentSession() {
-            return state.sessions.find(s => s.id === state.activeSessionId);
+        async function loadSessionsFromStorage() {
+            let sessions = await ChatDB.get(STORAGE_KEYS.SESSIONS);
+            if (!Array.isArray(sessions)) {
+                try {
+                    const legacy = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+                    if (legacy) {
+                        sessions = JSON.parse(legacy);
+                        await ChatDB.set(STORAGE_KEYS.SESSIONS, sessions);
+                        localStorage.removeItem(STORAGE_KEYS.SESSIONS);
+                    }
+                } catch (e) {
+                    sessions = [];
+                }
+            }
+
+            state.sessions = Array.isArray(sessions) ? sessions : [];
+
+            if (state.sessions.length === 0) {
+                createNewChat(false);
+            } else {
+                const exists = state.sessions.some(s => s.id === state.activeSessionId);
+                if (!exists) {
+                    state.activeSessionId = state.sessions[0].id;
+                }
+            }
         }
 
         async function saveSessionsToStorage() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId);
-                await ChatDB.set(STORAGE_KEYS.SESSIONS, state.sessions);
-            } catch (e) {
-                console.error('Lỗi lưu trữ IndexedDB:', e);
-                showToast('Có lỗi khi lưu lịch sử trò chuyện.', 'error');
-            }
+            await ChatDB.set(STORAGE_KEYS.SESSIONS, state.sessions);
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId || '');
+            updateContextStats();
+        }
+
+        function getCurrentSession() {
+            return state.sessions.find(s => s.id === state.activeSessionId) || null;
         }
 
         function createNewChat(shouldRender = true) {
-            if (state.isGenerating) stopGeneration();
-            
-            const current = getCurrentSession();
-            if (current && current.messages.length === 0) {
-                if (window.innerWidth < 768) {
-                    document.getElementById('sidebar').classList.add('-translate-x-full');
-                    document.getElementById('sidebarOverlay').classList.add('hidden');
-                }
-                if (shouldRender) showToast('Đang ở cuộc trò chuyện mới', 'info');
-                return;
-            }
-
             const newSession = {
-                id: 'chat_' + Date.now(),
+                id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 title: 'Cuộc trò chuyện mới',
+                createdAt: Date.now(),
                 updatedAt: Date.now(),
                 messages: []
             };
-
             state.sessions.unshift(newSession);
             state.activeSessionId = newSession.id;
+            state.pendingAttachments = [];
+            renderAttachmentsPreview();
             saveSessionsToStorage();
 
             if (shouldRender) {
                 renderSidebarHistory();
                 renderActiveSession();
-                if (window.innerWidth < 768) {
-                    document.getElementById('sidebar').classList.add('-translate-x-full');
-                    document.getElementById('sidebarOverlay').classList.add('hidden');
+                const sidebar = document.getElementById('sidebar');
+                if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
+                    toggleSidebar();
                 }
             }
         }
 
         function switchSession(sessionId) {
-            if (state.isGenerating) stopGeneration();
+            if (state.isGenerating) return;
             state.activeSessionId = sessionId;
+            state.pendingAttachments = [];
+            renderAttachmentsPreview();
             saveSessionsToStorage();
             renderSidebarHistory();
             renderActiveSession();
             if (window.innerWidth < 768) {
-                document.getElementById('sidebar').classList.add('-translate-x-full');
-                document.getElementById('sidebarOverlay').classList.add('hidden');
+                toggleSidebar();
             }
         }
 
-        function deleteSession(event, sessionId) {
-            event.stopPropagation();
+        function deleteSession(e, sessionId) {
+            e.stopPropagation();
+            if (state.isGenerating) return;
             state.sessions = state.sessions.filter(s => s.id !== sessionId);
             if (state.sessions.length === 0) {
                 createNewChat(false);
@@ -983,138 +988,89 @@
             saveSessionsToStorage();
             renderSidebarHistory();
             renderActiveSession();
+            showToast('Đã xóa đoạn chat', 'info');
         }
 
         function renderSidebarHistory() {
             const listEl = document.getElementById('chatHistoryList');
-            listEl.innerHTML = '';
+            if (!listEl) return;
 
-            state.sessions.forEach(session => {
+            if (state.sessions.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-gray-400 px-3 py-4 text-center">Chưa có lịch sử trò chuyện</div>`;
+                return;
+            }
+
+            listEl.innerHTML = state.sessions.map(session => {
                 const isActive = session.id === state.activeSessionId;
-                const item = document.createElement('div');
-                item.onclick = () => switchSession(session.id);
-                item.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-sm transition-colors ${
-                    isActive 
-                    ? 'bg-blue-500/15 text-blue-600 dark:text-blue-300 font-medium' 
-                    : 'hover:bg-gemini-lightHover dark:hover:bg-white/5 text-gray-700 dark:text-gray-300'
-                }`;
-
-                item.innerHTML = `
-                    <div class="flex items-center gap-2.5 truncate pr-2">
-                        <i data-lucide="message-square" class="w-4 h-4 shrink-0 opacity-75"></i>
-                        <span class="truncate">${escapeHtml(session.title)}</span>
+                return `
+                    <div onclick="switchSession('${session.id}')" class="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${isActive ? 'bg-blue-500/15 text-blue-600 dark:text-blue-300 font-medium' : 'hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-gray-700 dark:text-gray-300'}">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <i data-lucide="message-square" class="w-4 h-4 shrink-0 opacity-70"></i>
+                            <span class="text-sm truncate">${escapeHtml(session.title || 'Cuộc trò chuyện mới')}</span>
+                        </div>
+                        <button type="button" onclick="deleteSession(event, '${session.id}')" class="opacity-70 md:opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-red-500/20 hover:text-red-400 transition-opacity" title="Xóa đoạn chat">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
                     </div>
-                    <button type="button" onclick="deleteSession(event, '${session.id}')" class="p-1.5 rounded-full text-gray-400 hover:bg-red-500/20 hover:text-red-400 transition-colors" title="Xóa đoạn chat">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
                 `;
-                listEl.appendChild(item);
-            });
+            }).join('');
             lucide.createIcons();
         }
 
-        function updateContextStatsUI() {
-            const session = getCurrentSession();
-            const statsEl = document.getElementById('contextStats');
-            if (!session || session.messages.length === 0) {
-                statsEl.textContent = 'Chat liền mạch • Sẵn sàng';
+        // ==========================================
+        // 4. FILE ATTACHMENTS (IMAGES, PDF, DOCS)
+        // ==========================================
+        async function handleFileSelect(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+            for (const file of files) {
+                await processAndAttachFile(file);
+            }
+            event.target.value = '';
+        }
+
+        async function processAndAttachFile(file) {
+            const maxBytes = 15 * 1024 * 1024;
+            if (file.size > maxBytes) {
+                showToast(`Tệp "${file.name}" vượt quá giới hạn 15MB.`, 'error');
                 return;
             }
-            const turns = Math.ceil(session.messages.length / 2);
-            statsEl.textContent = `Chat liền mạch • Đang nhớ ${turns} lượt`;
-        }
 
-        // ==========================================
-        // 5. FILE & MULTIMODAL ATTACHMENT HANDLING
-        // ==========================================
-        function setupDragAndDrop() {
-            const wrapper = document.getElementById('inputBoxWrapper');
-            ['dragenter', 'dragover'].forEach(evtName => {
-                wrapper.addEventListener(evtName, (e) => {
-                    e.preventDefault();
-                    wrapper.classList.add('ring-2', 'ring-blue-500');
+            const isImage = file.type.startsWith('image/');
+            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+            if (isImage || isPdf) {
+                const base64 = await readFileAsBase64(file);
+                state.pendingAttachments.push({
+                    name: file.name,
+                    mimeType: file.type || (isPdf ? 'application/pdf' : 'image/jpeg'),
+                    type: isImage ? 'image' : 'pdf',
+                    base64: base64,
+                    size: file.size
                 });
-            });
-            ['dragleave', 'drop'].forEach(evtName => {
-                wrapper.addEventListener(evtName, (e) => {
-                    e.preventDefault();
-                    wrapper.classList.remove('ring-2', 'ring-blue-500');
+            } else {
+                const textContent = await readFileAsText(file);
+                state.pendingAttachments.push({
+                    name: file.name,
+                    mimeType: file.type || 'text/plain',
+                    type: 'document',
+                    textContent: textContent.slice(0, 120000),
+                    size: file.size
                 });
-            });
-            wrapper.addEventListener('drop', (e) => {
-                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                    processFiles(e.dataTransfer.files);
-                }
-            });
-        }
-
-        function setupPasteHandler() {
-            document.getElementById('promptInput').addEventListener('paste', (e) => {
-                const items = e.clipboardData?.items;
-                if (!items) return;
-                const files = [];
-                for (let i = 0; i < items.length; i++) {
-                    if (items[i].kind === 'file') {
-                        const f = items[i].getAsFile();
-                        if (f) files.push(f);
-                    }
-                }
-                if (files.length > 0) {
-                    e.preventDefault();
-                    processFiles(files);
-                }
-            });
-        }
-
-        function handleFileSelect(event) {
-            if (event.target.files && event.target.files.length > 0) {
-                processFiles(event.target.files);
-                event.target.value = '';
             }
-        }
 
-        async function processFiles(fileList) {
-            for (const file of fileList) {
-                if (file.size > 15 * 1024 * 1024) {
-                    showToast(`Tệp "${file.name}" vượt quá 15MB.`, 'error');
-                    continue;
-                }
-
-                const isImage = file.type.startsWith('image/');
-                const isPdf = file.type === 'application/pdf';
-
-                if (isImage || isPdf) {
-                    const base64Data = await readFileAsBase64(file);
-                    state.pendingAttachments.push({
-                        id: 'att_' + Date.now() + Math.random(),
-                        name: file.name,
-                        mimeType: file.type,
-                        type: isImage ? 'image' : 'pdf',
-                        base64: base64Data.split(',')[1],
-                        previewUrl: isImage ? base64Data : null
-                    });
-                } else {
-                    try {
-                        const textData = await readFileAsText(file);
-                        state.pendingAttachments.push({
-                            id: 'att_' + Date.now() + Math.random(),
-                            name: file.name,
-                            mimeType: file.type || 'text/plain',
-                            type: 'document',
-                            textContent: textData
-                        });
-                    } catch (err) {
-                        showToast(`Không thể đọc tệp "${file.name}".`, 'error');
-                    }
-                }
-            }
             renderAttachmentsPreview();
+            showToast(`Đã đính kèm: ${file.name}`, 'success');
         }
 
         function readFileAsBase64(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
+                reader.onload = () => {
+                    const result = String(reader.result || '');
+                    const base64 = result.split(',')[1] || '';
+                    resolve(base64);
+                };
                 reader.onerror = reject;
                 reader.readAsDataURL(file);
             });
@@ -1123,69 +1079,63 @@
         function readFileAsText(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
+                reader.onload = () => resolve(String(reader.result || ''));
                 reader.onerror = reject;
-                reader.readAsText(file);
+                reader.readAsText(file, 'UTF-8');
             });
         }
 
-        function removePendingAttachment(id) {
-            state.pendingAttachments = state.pendingAttachments.filter(a => a.id !== id);
+        function removeAttachment(index) {
+            state.pendingAttachments.splice(index, 1);
             renderAttachmentsPreview();
         }
 
         function renderAttachmentsPreview() {
             const container = document.getElementById('attachmentsPreview');
+            if (!container) return;
+
             if (state.pendingAttachments.length === 0) {
                 container.classList.add('hidden');
-                container.classList.remove('flex');
                 container.innerHTML = '';
                 return;
             }
 
             container.classList.remove('hidden');
             container.classList.add('flex');
-            container.innerHTML = state.pendingAttachments.map(att => {
-                if (att.type === 'image') {
+            container.innerHTML = state.pendingAttachments.map((att, idx) => {
+                if (att.type === 'image' && att.base64) {
                     return `
-                        <div class="relative group w-16 h-16 rounded-xl overflow-hidden border border-gray-300 dark:border-white/15 shrink-0">
-                            <img src="${att.previewUrl}" class="w-full h-full object-cover" alt="${escapeHtml(att.name)}">
-                            <button type="button" onclick="removePendingAttachment('${att.id}')" class="absolute top-1 right-1 bg-black/75 text-white rounded-full p-0.5">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-                    `;
-                } else {
-                    const iconName = att.type === 'pdf' ? 'file-type-2' : 'file-code';
-                    const badgeColor = att.type === 'pdf' ? 'text-red-400' : 'text-blue-400';
-                    return `
-                        <div class="relative flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 max-w-[200px]">
-                            <i data-lucide="${iconName}" class="w-4 h-4 ${badgeColor} shrink-0"></i>
-                            <span class="text-xs font-medium truncate">${escapeHtml(att.name)}</span>
-                            <button type="button" onclick="removePendingAttachment('${att.id}')" class="ml-1 text-gray-400 hover:text-red-400 shrink-0">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
+                        <div class="relative group rounded-xl overflow-hidden border border-white/15 w-16 h-16 bg-black/30 shrink-0">
+                            <img src="data:${att.mimeType};base64,${att.base64}" class="w-full h-full object-cover" alt="${escapeHtml(att.name)}">
+                            <button type="button" onclick="removeAttachment(${idx})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white flex items-center justify-center text-xs">×</button>
                         </div>
                     `;
                 }
+                return `
+                    <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs max-w-[200px]">
+                        <i data-lucide="file-text" class="w-4 h-4 text-blue-400 shrink-0"></i>
+                        <span class="truncate">${escapeHtml(att.name)}</span>
+                        <button type="button" onclick="removeAttachment(${idx})" class="text-gray-400 hover:text-white ml-1">×</button>
+                    </div>
+                `;
             }).join('');
             lucide.createIcons();
         }
 
         // ==========================================
-        // 6. RENDERING MESSAGES & MARKDOWN
+        // 5. RENDERING MESSAGES & CONTINUE GENERATION
         // ==========================================
         function renderActiveSession() {
             const session = getCurrentSession();
             const welcomeScreen = document.getElementById('welcomeScreen');
             const messagesList = document.getElementById('messagesList');
-
-            updateContextStatsUI();
+            if (!welcomeScreen || !messagesList) return;
 
             if (!session || session.messages.length === 0) {
                 welcomeScreen.classList.remove('hidden');
                 messagesList.classList.add('hidden');
                 messagesList.innerHTML = '';
+                updateContextStats();
                 return;
             }
 
@@ -1193,55 +1143,60 @@
             messagesList.classList.remove('hidden');
             messagesList.innerHTML = '';
 
-            session.messages.forEach((msg, index) => {
-                appendMessageToDOM(msg, index === session.messages.length - 1 && state.isGenerating);
+            session.messages.forEach((msg, idx) => {
+                const isLast = idx === session.messages.length - 1;
+                const isStreaming = state.isGenerating && isLast && msg.role === 'model';
+                appendMessageElement(msg, isStreaming);
             });
 
+            updateContextStats();
             scrollToBottom();
         }
 
-        function appendMessageToDOM(msg, isStreaming = false) {
+        function continueGeneration() {
+            if (state.isGenerating) return;
+            const input = document.getElementById('promptInput');
+            if (!input) return;
+            input.value = 'Hãy tiếp tục viết chính xác phần còn lại ngay tại chỗ bị dừng, không lặp lại nội dung đã viết.';
+            sendMessage();
+        }
+
+        function appendMessageElement(msg, isStreaming = false) {
             const messagesList = document.getElementById('messagesList');
+            if (!messagesList) return;
+
             const msgDiv = document.createElement('div');
+            msgDiv.className = 'w-full';
 
             if (msg.role === 'user') {
-                let attachmentsHtml = '';
-                if (msg.attachments && msg.attachments.length > 0) {
-                    attachmentsHtml = `<div class="flex flex-wrap justify-end gap-2 mb-2">`;
-                    msg.attachments.forEach(att => {
-                        if (att.type === 'image' && att.previewUrl) {
-                            attachmentsHtml += `<img src="${att.previewUrl}" class="max-h-48 rounded-2xl border border-gray-200 dark:border-white/10 object-contain" alt="${escapeHtml(att.name)}">`;
-                        } else {
-                            attachmentsHtml += `
-                                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gemini-lightSurface dark:bg-white/10 border border-gray-200 dark:border-white/10 text-xs">
-                                    <i data-lucide="file-text" class="w-4 h-4 text-blue-400"></i>
-                                    <span class="font-medium max-w-[180px] truncate">${escapeHtml(att.name)}</span>
-                                </div>
-                            `;
-                        }
-                    });
-                    attachmentsHtml += `</div>`;
-                }
+                msgDiv.className = 'w-full flex justify-end';
+                const attHtml = (msg.attachments && msg.attachments.length > 0)
+                    ? `<div class="flex flex-wrap gap-2 justify-end mb-2">
+                        ${msg.attachments.map(att => {
+                            if (att.type === 'image' && att.base64) {
+                                return `<img src="data:${att.mimeType};base64,${att.base64}" class="max-h-52 rounded-2xl border border-white/15 object-contain" alt="${escapeHtml(att.name)}">`;
+                            }
+                            return `<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs"><i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i><span>${escapeHtml(att.name)}</span></div>`;
+                        }).join('')}
+                       </div>`
+                    : '';
 
-                msgDiv.className = 'flex flex-col items-end self-end max-w-[85%] sm:max-w-[75%]';
                 msgDiv.innerHTML = `
-                    ${attachmentsHtml}
-                    ${msg.text ? `
-                        <div class="user-msg-bubble px-4 py-3 rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-[#222634] text-gray-800 dark:text-gray-100 leading-relaxed whitespace-pre-wrap shadow-2xs">
-                            ${escapeHtml(msg.text)}
-                        </div>
-                    ` : ''}
+                    <div class="max-w-[85%] sm:max-w-[75%]">
+                        ${attHtml}
+                        ${msg.text ? `<div class="user-msg-bubble px-4 py-2.5 rounded-3xl rounded-br-md bg-gemini-lightSurface dark:bg-[#262936] text-gray-900 dark:text-gray-100 whitespace-pre-wrap leading-relaxed">${escapeHtml(msg.text)}</div>` : ''}
+                    </div>
                 `;
             } else {
-                msgDiv.className = 'flex items-start gap-3 w-full';
+                msgDiv.className = 'w-full flex items-start gap-3';
                 const renderedHtml = renderMarkdownWithCopyButtons(msg.text || '');
-                
+
                 msgDiv.innerHTML = `
-                    <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-white/5 border border-white/10">
-                        <svg class="w-5 h-5 ${isStreaming ? 'sparkle-generating' : ''}" viewBox="0 0 28 28" fill="none">
-                            <path d="M14 0C14.4 9.2 18.8 13.6 28 14C18.8 14.4 14.4 18.8 14 28C13.6 18.8 9.2 14.4 0 14C9.2 13.6 13.6 9.2 14 0Z" fill="url(#geminiMsgGrad)"/>
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-1 ${isStreaming ? 'sparkle-generating' : ''}">
+                        <svg class="w-6 h-6" viewBox="0 0 28 28" fill="none">
+                            <path d="M14 0C14.4 9.2 18.8 13.6 28 14C18.8 14.4 14.4 18.8 14 28C13.6 18.8 9.2 14.4 0 14C9.2 13.6 13.6 9.2 14 0Z" fill="url(#msgGeminiSparkle)"/>
                             <defs>
-                                <linearGradient id="geminiMsgGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                                <linearGradient id="msgGeminiSparkle" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
                                     <stop offset="0%" stop-color="#EA4335"/>
                                     <stop offset="35%" stop-color="#FBBC05"/>
                                     <stop offset="68%" stop-color="#34A853"/>
@@ -1250,16 +1205,30 @@
                             </defs>
                         </svg>
                     </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="markdown-body text-gray-800 dark:text-gray-100">
-                            ${renderedHtml || '<span class="inline-block w-2 h-4 bg-blue-500 animate-pulse rounded-xs"></span>'}
-                        </div>
-                        ${!isStreaming && msg.text ? `
+                        ${msg.generatedImages && msg.generatedImages.length > 0 ? `
+                            <div class="mt-3 flex flex-wrap gap-3">
+                                ${msg.generatedImages.map((img, idx) => `
+                                    <div class="relative group rounded-2xl overflow-hidden border border-gray-200 dark:border-white/15 bg-black/20 max-w-full sm:max-w-md shadow-lg">
+                                        <img src="data:${img.mimeType};base64,${img.base64}" class="w-full h-auto max-h-[420px] object-contain block" alt="Ảnh AI tạo">
+                                        <div class="flex items-center justify-between px-3 py-2 bg-black/75 backdrop-blur-md text-white text-xs">
+                                            <span class="opacity-80">Ảnh AI #${idx + 1}</span>
+                                            <button type="button" onclick="downloadGeneratedImage('${img.mimeType}', '${img.base64}', ${idx})" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 font-medium transition-colors">
+                                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                                <span>Tải ảnh</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        ${!isStreaming && (msg.text || (msg.generatedImages && msg.generatedImages.length > 0)) ? `
                             <div class="flex flex-wrap items-center gap-2 mt-2">
-                                <button type="button" onclick="copyFullResponse(this, \`${encodeURIComponent(msg.text)}\`)" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
-                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                    <span>Sao chép</span>
-                                </button>
+                                ${msg.text ? `
+                                    <button type="button" onclick="copyFullResponse(this, \`${encodeURIComponent(msg.text)}\`)" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                        <span>Sao chép</span>
+                                    </button>
+                                ` : ''}
                                 ${msg.isTruncated ? `
                                     <button type="button" onclick="continueGeneration()" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 border border-blue-500/30 transition-colors">
                                         <i data-lucide="play" class="w-3 h-3"></i>
@@ -1336,11 +1305,46 @@
             input.focus();
         }
 
-        function continueGeneration() {
-            if (state.isGenerating) return;
+        function toggleImageGenMode() {
+            state.imageGenMode = !state.imageGenMode;
+            const btn = document.getElementById('imageModeBtn');
             const input = document.getElementById('promptInput');
-            input.value = 'Hãy viết tiếp chính xác từ chỗ bạn vừa dừng lại (không lặp lại phần đã viết).';
-            sendMessage();
+
+            if (state.imageGenMode) {
+                btn.className = 'h-10 px-3 rounded-full bg-purple-600/25 text-purple-300 border border-purple-400/50 flex items-center gap-1.5 transition-all shrink-0 text-xs font-semibold shadow-xs';
+                input.placeholder = 'Mô tả ảnh bạn muốn tạo hoặc sửa...';
+                showToast('Đã bật chế độ Tạo & Sửa ảnh AI', 'info');
+            } else {
+                btn.className = 'h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent';
+                input.placeholder = 'Hỏi Gemini';
+                showToast('Đã chuyển về chế độ Chat thông thường', 'info');
+            }
+        }
+
+        function downloadGeneratedImage(mimeType, base64Data, index) {
+            const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png';
+            const link = document.createElement('a');
+            link.href = `data:${mimeType};base64,${base64Data}`;
+            link.download = `gemini-ai-image-${Date.now()}-${index + 1}.${ext}`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Đang tải ảnh xuống...', 'success');
+        }
+
+        function getBestImageModel() {
+            const availableIds = state.availableModels.map(m => m.id);
+            const preferredImageModels = [
+                'gemini-2.5-flash-image',
+                'gemini-2.5-flash-image-preview',
+                'gemini-2.0-flash-exp-image-generation',
+                'gemini-2.0-flash-preview-image-generation'
+            ];
+            for (const candidate of preferredImageModels) {
+                if (availableIds.includes(candidate)) return candidate;
+            }
+            const dynamicMatch = availableIds.find(id => id.includes('image'));
+            return dynamicMatch || 'gemini-2.5-flash-image';
         }
 
         function handleSendOrStop() {
@@ -1399,6 +1403,20 @@
                     });
                 }
 
+                // Đưa cả ảnh AI đã tạo ở lượt trước vào ngữ cảnh để có thể chỉnh sửa liên tiếp
+                if (msg.generatedImages && msg.generatedImages.length > 0) {
+                    msg.generatedImages.forEach(img => {
+                        if (img.base64) {
+                            parts.push({
+                                inlineData: {
+                                    mimeType: img.mimeType || 'image/png',
+                                    data: img.base64
+                                }
+                            });
+                        }
+                    });
+                }
+
                 if (msg.text) {
                     parts.push({ text: msg.text });
                 }
@@ -1412,6 +1430,82 @@
                     parts: parts
                 };
             });
+        }
+
+        async function generateImageResponse(session, modelMessageObj, contentsPayload, promptText) {
+            const imageModel = getBestImageModel();
+            const messagesList = document.getElementById('messagesList');
+            const lastMsgContainer = messagesList.lastElementChild;
+            const markdownContainer = lastMsgContainer.querySelector('.markdown-body');
+
+            markdownContainer.innerHTML = `<div class="flex items-center gap-2 text-sm text-purple-400"><i data-lucide="sparkles" class="w-4 h-4 animate-spin"></i><span>Đang vẽ hình ảnh bằng <b>${escapeHtml(imageModel)}</b>...</span></div>`;
+            lucide.createIcons();
+
+            const requestBody = {
+                contents: contentsPayload,
+                generationConfig: {
+                    responseModalities: ['TEXT', 'IMAGE']
+                }
+            };
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imageModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestBody),
+                signal: state.abortController.signal
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                // Dự phòng: Thử gọi Imagen 3 API nếu model Gemini Image chưa hỗ trợ trên key
+                const imagenEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(state.apiKey)}`;
+                const imagenRes = await fetch(imagenEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        instances: [{ prompt: promptText || 'A beautiful digital illustration' }],
+                        parameters: { sampleCount: 1 }
+                    }),
+                    signal: state.abortController.signal
+                });
+
+                const imagenData = await imagenRes.json();
+                if (!imagenRes.ok) {
+                    throw new Error(data.error?.message || imagenData.error?.message || `Lỗi tạo ảnh HTTP ${response.status}`);
+                }
+
+                const predictions = imagenData.predictions || [];
+                predictions.forEach(pred => {
+                    if (pred.bytesBase64Encoded) {
+                        modelMessageObj.generatedImages.push({
+                            mimeType: pred.mimeType || 'image/png',
+                            base64: pred.bytesBase64Encoded
+                        });
+                    }
+                });
+                if (!modelMessageObj.text) {
+                    modelMessageObj.text = 'Đây là hình ảnh được tạo theo mô tả của bạn:';
+                }
+                return;
+            }
+
+            const parts = data.candidates?.[0]?.content?.parts || [];
+            for (const part of parts) {
+                if (part.text) {
+                    modelMessageObj.text += part.text;
+                } else if (part.inlineData && part.inlineData.data) {
+                    modelMessageObj.generatedImages.push({
+                        mimeType: part.inlineData.mimeType || 'image/png',
+                        base64: part.inlineData.data
+                    });
+                }
+            }
+
+            if (modelMessageObj.generatedImages.length === 0 && !modelMessageObj.text) {
+                modelMessageObj.text = 'Model không trả về hình ảnh nào cho yêu cầu này. Bạn hãy thử mô tả chi tiết hơn nhé.';
+            }
         }
 
         async function sendMessage() {
@@ -1449,6 +1543,7 @@
             const modelMessageObj = {
                 role: 'model',
                 text: '',
+                generatedImages: [],
                 isTruncated: false
             };
             session.messages.push(modelMessageObj);
@@ -1463,23 +1558,29 @@
             };
             const contentsPayload = buildGeminiContentsPayload(historySession);
 
-            const requestBody = {
-                contents: contentsPayload,
-                generationConfig: {
-                    temperature: 0.7,
-                    maxOutputTokens: 65536
-                }
-            };
-
-            if (state.systemInstruction) {
-                requestBody.systemInstruction = {
-                    parts: [{ text: state.systemInstruction }]
-                };
-            }
-
             state.abortController = new AbortController();
 
             try {
+                // Nếu đang bật chế độ Tạo ảnh hoặc chọn model chuyên tạo ảnh
+                if (state.imageGenMode || state.model.includes('image')) {
+                    await generateImageResponse(session, modelMessageObj, contentsPayload, text);
+                    return;
+                }
+
+                const requestBody = {
+                    contents: contentsPayload,
+                    generationConfig: {
+                        temperature: 0.7,
+                        maxOutputTokens: 65536
+                    }
+                };
+
+                if (state.systemInstruction) {
+                    requestBody.systemInstruction = {
+                        parts: [{ text: state.systemInstruction }]
+                    };
+                }
+
                 const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
 
                 const response = await fetch(endpoint, {
