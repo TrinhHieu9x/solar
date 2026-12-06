@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Gemini AI Studio - Giao diện Chat Thông Minh</title>
+    <title>Gemini AI - Trợ lý thông minh</title>
     
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,17 +25,15 @@
                     },
                     colors: {
                         gemini: {
-                            darkBg: '#131314',
-                            darkSidebar: '#1e1f20',
-                            darkSurface: '#282a2c',
-                            darkHover: '#333537',
+                            darkBg: '#0b0c10',
+                            darkSidebar: '#16171d',
+                            darkSurface: '#1e2028',
+                            darkHover: '#282b36',
                             lightBg: '#ffffff',
                             lightSidebar: '#f0f4f9',
                             lightSurface: '#e9eef6',
                             lightHover: '#dde3ea',
-                            accent: '#4285f4',
-                            purple: '#9b72cb',
-                            pink: '#d96570'
+                            accent: '#3b66f5',
                         }
                     }
                 }
@@ -67,41 +65,25 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* Hiệu ứng nền ánh xanh tím phía dưới giống App Gemini Mobile */
+        .dark .gemini-app-glow {
+            background: radial-gradient(120% 55% at 50% 100%, rgba(37, 65, 178, 0.38) 0%, rgba(18, 25, 62, 0.18) 48%, rgba(11, 12, 16, 0) 100%);
+        }
+        .gemini-app-glow {
+            background: radial-gradient(120% 55% at 50% 100%, rgba(66, 133, 244, 0.12) 0%, rgba(255, 255, 255, 0) 100%);
+        }
+
         /* Custom Scrollbar */
         ::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
+            width: 4px;
+            height: 4px;
         }
         ::-webkit-scrollbar-track {
             background: transparent;
         }
         ::-webkit-scrollbar-thumb {
-            background: rgba(156, 163, 175, 0.3);
+            background: rgba(156, 163, 175, 0.25);
             border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(156, 163, 175, 0.5);
-        }
-
-        /* Gemini Gradient Text */
-        .gemini-gradient-text {
-            background: linear-gradient(74deg, #4285f4 0%, #9b72cb 9%, #d96570 20%, #d96570 24%, #9b72cb 35%, #4285f4 44%, #9b72cb 50%, #d96570 56%, #131314 75%, #131314 100%);
-            background-size: 400% 100%;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: gradientFlow 8s ease infinite;
-        }
-        .dark .gemini-gradient-text {
-            background: linear-gradient(74deg, #4285f4 0%, #9b72cb 15%, #d96570 30%, #9b72cb 50%, #4285f4 70%, #e3e3e3 100%);
-            background-size: 200% auto;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        @keyframes gradientFlow {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
         }
 
         /* Sparkle Spin Animation */
@@ -119,30 +101,26 @@
             font-size: 0.96rem;
             word-wrap: break-word;
         }
-        .markdown-body p {
-            margin-bottom: 0.85rem;
-        }
-        .markdown-body p:last-child {
-            margin-bottom: 0;
-        }
+        .markdown-body p { margin-bottom: 0.85rem; }
+        .markdown-body p:last-child { margin-bottom: 0; }
         .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
             font-weight: 600;
             margin-top: 1.25rem;
             margin-bottom: 0.6rem;
             line-height: 1.3;
         }
-        .markdown-body h1 { font-size: 1.45rem; }
-        .markdown-body h2 { font-size: 1.25rem; }
-        .markdown-body h3 { font-size: 1.1rem; }
+        .markdown-body h1 { font-size: 1.4rem; }
+        .markdown-body h2 { font-size: 1.22rem; }
+        .markdown-body h3 { font-size: 1.08rem; }
         .markdown-body ul, .markdown-body ol {
-            padding-left: 1.5rem;
+            padding-left: 1.4rem;
             margin-bottom: 0.85rem;
         }
         .markdown-body ul { list-style-type: disc; }
         .markdown-body ol { list-style-type: decimal; }
         .markdown-body li { margin-bottom: 0.35rem; }
         .markdown-body blockquote {
-            border-left: 3px solid #9b72cb;
+            border-left: 3px solid #6366f1;
             padding-left: 1rem;
             margin: 0.85rem 0;
             opacity: 0.85;
@@ -152,11 +130,11 @@
             width: 100%;
             border-collapse: collapse;
             margin: 1rem 0;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
         }
         .markdown-body th, .markdown-body td {
-            border: 1px solid rgba(156, 163, 175, 0.3);
-            padding: 0.5rem 0.75rem;
+            border: 1px solid rgba(156, 163, 175, 0.25);
+            padding: 0.5rem 0.7rem;
             text-align: left;
         }
         .markdown-body th {
@@ -164,7 +142,7 @@
             font-weight: 600;
         }
         .markdown-body a {
-            color: #4285f4;
+            color: #60a5fa;
             text-decoration: underline;
         }
         .markdown-body :not(pre) > code {
@@ -175,17 +153,16 @@
             background-color: rgba(156, 163, 175, 0.18);
         }
         .markdown-body pre {
-            margin: 0.9rem 0;
-            border-radius: 0.75rem;
+            margin: 0;
+            border-radius: 0;
             overflow: hidden;
-            background-color: #1e1e20 !important;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            background-color: #16181d !important;
             max-width: 100%;
         }
         .markdown-body pre code {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85rem;
-            padding: 1rem !important;
+            font-size: 0.84rem;
+            padding: 0.9rem !important;
             display: block;
             overflow-x: auto;
             background: transparent !important;
@@ -195,83 +172,78 @@
 <body class="bg-gemini-lightBg dark:bg-gemini-darkBg text-gray-800 dark:text-gray-100 fixed inset-0 w-full h-[100dvh] flex overflow-hidden overscroll-none selection:bg-blue-500/30 transition-colors duration-200">
 
     <!-- Mobile Backdrop Overlay -->
-    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden backdrop-blur-xs transition-opacity"></div>
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden backdrop-blur-xs transition-opacity"></div>
 
-    <!-- Left Sidebar (Chat History & Navigation) -->
-    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-gemini-lightSidebar dark:bg-gemini-darkSidebar flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out border-r border-gray-200/70 dark:border-white/5">
+    <!-- Left Sidebar (Lịch sử trò chuyện & Tạo mới) -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-gemini-lightSidebar dark:bg-gemini-darkSidebar flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out border-r border-gray-200/70 dark:border-white/10">
         
         <!-- Top Sidebar Section -->
-        <div class="p-3.5 flex flex-col gap-4">
+        <div class="p-3.5 flex flex-col gap-3">
             <div class="flex items-center justify-between">
-                <button onclick="toggleSidebar()" class="p-2.5 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors" title="Đóng/Mở thanh bên">
+                <button type="button" onclick="toggleSidebar()" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors" title="Đóng/Mở thanh bên">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
-                <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                    Context Memory Active
+                <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                    Nhớ ngữ cảnh
                 </span>
             </div>
 
             <!-- New Chat Button -->
-            <button onclick="createNewChat()" class="flex items-center gap-3 w-fit px-4 py-3 rounded-full bg-gemini-lightSurface dark:bg-gemini-darkSurface hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm font-medium shadow-xs transition-all active:scale-95">
-                <i data-lucide="plus" class="w-5 h-5 text-blue-500"></i>
+            <button type="button" onclick="createNewChat()" class="flex items-center gap-3 w-full px-4 py-3 rounded-2xl bg-gemini-lightSurface dark:bg-gemini-darkSurface hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm font-medium shadow-xs transition-all active:scale-95 border border-gray-200/60 dark:border-white/5">
+                <i data-lucide="square-pen" class="w-4 h-4 text-blue-500"></i>
                 <span>Cuộc trò chuyện mới</span>
             </button>
         </div>
 
         <!-- Chat History List -->
-        <div class="flex-1 overflow-y-auto px-3 py-2">
-            <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 px-3 mb-2 uppercase tracking-wider">Gần đây</div>
+        <div class="flex-1 overflow-y-auto overscroll-contain px-3 py-1">
+            <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 px-3 mb-2 uppercase tracking-wider">Đoạn chat gần đây</div>
             <div id="chatHistoryList" class="flex flex-col gap-1">
                 <!-- Chat items injected dynamically -->
             </div>
         </div>
 
         <!-- Bottom Sidebar Controls -->
-        <div class="p-3 border-t border-gray-200/70 dark:border-white/5 flex flex-col gap-1">
-            <button onclick="openMemoryModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
-                <i data-lucide="brain-circuit" class="w-4 h-4 text-purple-500"></i>
+        <div class="p-3 border-t border-gray-200/70 dark:border-white/10 flex flex-col gap-1">
+            <button type="button" onclick="openMemoryModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
+                <i data-lucide="brain-circuit" class="w-4 h-4 text-purple-400"></i>
                 <span>Cơ chế nhớ ngữ cảnh</span>
             </button>
-            <button onclick="openSettingsModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
-                <i data-lucide="settings" class="w-4 h-4 text-gray-500 dark:text-gray-400"></i>
-                <span>Cài đặt API & System Prompt</span>
+            <button type="button" onclick="openSettingsModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
+                <i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i>
+                <span>Cài đặt API Key & Vai trò</span>
             </button>
-            <button onclick="toggleTheme()" class="flex items-center justify-between w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors">
+            <button type="button" onclick="toggleTheme()" class="flex items-center justify-between w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors">
                 <div class="flex items-center gap-3">
-                    <i id="themeIcon" data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+                    <i id="themeIcon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
                     <span id="themeText">Giao diện Sáng</span>
                 </div>
             </button>
         </div>
     </aside>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 flex flex-col h-full relative min-w-0">
+    <!-- Main Content Area (Có hiệu ứng nền ánh xanh tím giống App Gemini) -->
+    <main class="flex-1 flex flex-col h-full relative min-w-0 gemini-app-glow">
         
-        <!-- Top Header Bar -->
-        <header class="h-16 px-4 flex items-center justify-between shrink-0 z-20">
-            <div class="flex items-center gap-2">
-                <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover">
+        <!-- Top Header Bar chuẩn App Gemini Mobile -->
+        <header class="h-16 px-3.5 sm:px-5 flex items-center justify-between shrink-0 z-20">
+            <!-- Left: Nút tròn 3 gạch + Bộ chọn Model -->
+            <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="toggleSidebar()" class="md:hidden w-10 h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center shrink-0 transition-colors active:scale-95" title="Mở lịch sử chat">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
                 
                 <!-- Brand & Model Selector Dropdown -->
-                <div class="relative">
-                    <button id="modelSelectorBtn" onclick="toggleModelDropdown()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors">
-                        <span class="font-semibold text-lg tracking-tight">Gemini</span>
-                        <span id="currentModelBadge" class="text-xs font-medium px-2 py-0.5 rounded-md bg-gemini-lightSurface dark:bg-gemini-darkSurface text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-white/10">
+                <div class="relative min-w-0">
+                    <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-gray-200/60 dark:hover:bg-white/10 transition-colors max-w-[180px] sm:max-w-xs">
+                        <span id="currentModelBadge" class="text-sm sm:text-base font-medium truncate text-gray-800 dark:text-gray-200">
                             gemini-2.5-flash
                         </span>
-                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500"></i>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
                     </button>
 
-                    <!-- Dropdown Menu -->
-                    <div id="modelDropdown" class="hidden absolute left-0 mt-2 w-72 rounded-2xl bg-white dark:bg-gemini-darkSidebar shadow-xl border border-gray-200 dark:border-white/10 p-2 z-50">
-                        <div class="px-3 py-1.5 text-xs font-semibold text-gray-400 uppercase">Chọn Model AI</div>
-                        <button onclick="selectModel('gemini-2.5-flash')" class="w-full flex flex-col items-start px-3 py-2 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-left transition-colors">
-                            <div class="flex items-center justify-between w-full">
                     <!-- Dropdown Menu (Cuộn mượt trên mobile + Tự tải model từ API) -->
-                    <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-80 rounded-2xl bg-white dark:bg-gemini-darkSidebar shadow-2xl border border-gray-200 dark:border-white/10 z-50 flex flex-col max-h-[72dvh] overflow-hidden">
+                    <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-80 rounded-2xl bg-white dark:bg-[#1a1c23] shadow-2xl border border-gray-200 dark:border-white/15 z-50 flex flex-col max-h-[70dvh] overflow-hidden">
                         <div class="px-3.5 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between shrink-0">
                             <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chọn Model AI</span>
                             <button type="button" onclick="fetchAvailableModels(true)" id="refreshModelsBtn" class="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-blue-500/10 transition-colors" title="Kiểm tra danh sách model từ API Key">
@@ -285,10 +257,10 @@
                             <!-- Danh sách model được render động tại đây -->
                         </div>
                         
-                        <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/50 dark:bg-black/20 shrink-0">
+                        <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/50 dark:bg-black/25 shrink-0">
                             <label class="text-[11px] text-gray-500 dark:text-gray-400 block mb-1">Hoặc nhập ID Model tùy chỉnh:</label>
                             <div class="flex gap-1.5">
-                                <input type="text" id="customModelInput" placeholder="vd: gemini-2.5-flash" class="w-full text-base sm:text-xs px-2.5 py-1.5 rounded-lg bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
+                                <input type="text" id="customModelInput" placeholder="vd: gemini-2.5-flash" class="w-full text-[16px] sm:text-xs px-2.5 py-1.5 rounded-lg bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
                                 <button type="button" onclick="applyCustomModel()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shrink-0">Lưu</button>
                             </div>
                         </div>
@@ -296,83 +268,90 @@
                 </div>
             </div>
 
-            <!-- Right Header Status: Context Memory Counter & API Key Status -->
-            <div class="flex items-center gap-2">
-                <!-- Context Memory Pill -->
-                <button onclick="openMemoryModal()" title="Số lượt hội thoại đang được lưu trong bộ nhớ ngữ cảnh" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gemini-lightSurface dark:bg-gemini-darkSurface hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-xs font-medium transition-colors border border-gray-200/60 dark:border-white/5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span id="contextStats">Bộ nhớ: 0 lượt (~0 tokens)</span>
+            <!-- Right: Nút chat mới + Nút xanh API Key + Nút bộ nhớ -->
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Nút tròn Tạo chat mới nhanh (giống icon cây bút trong ảnh mẫu) -->
+                <button type="button" onclick="createNewChat()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center transition-colors active:scale-95" title="Cuộc trò chuyện mới">
+                    <i data-lucide="square-pen" class="w-4 h-4"></i>
                 </button>
 
-                <!-- API Key Button -->
-                <button onclick="openSettingsModal()" id="apiKeyStatusBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border">
-                    <i data-lucide="key" class="w-3.5 h-3.5"></i>
-                    <span id="apiKeyStatusText">Chưa có API Key</span>
+                <!-- Nút xanh API Key (Vị trí tương đương nút "Nâng cấp" trong ảnh mẫu) -->
+                <button type="button" onclick="openSettingsModal()" id="apiKeyStatusBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all active:scale-95 shadow-sm">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    <span id="apiKeyStatusText">Nhập API</span>
+                </button>
+
+                <!-- Nút tròn Bộ nhớ ngữ cảnh -->
+                <button type="button" onclick="openMemoryModal()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95" title="Xem trạng thái bộ nhớ hội thoại">
+                    <i data-lucide="brain-circuit" class="w-4 h-4"></i>
                 </button>
             </div>
         </header>
 
         <!-- Chat Messages Container -->
-        <div id="chatContainer" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 pb-6 scroll-smooth">
+        <div id="chatContainer" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 pb-4 scroll-smooth">
             <div class="max-w-3xl mx-auto min-h-full flex flex-col">
                 
-                <!-- Welcome Screen (Shown when chat is empty) -->
-                <div id="welcomeScreen" class="my-auto py-8 flex flex-col justify-center">
-                    <div class="mb-8">
-                        <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight mb-2">
-                            <span class="gemini-gradient-text">Xin chào, tôi là Gemini</span>
-                        </h1>
-                        <p class="text-xl sm:text-2xl text-gray-400 dark:text-gray-500 font-normal">
-                            Hôm nay tôi có thể giúp gì cho bạn?
-                        </p>
+                <!-- Welcome Screen giống hệt giao diện App Gemini Mobile -->
+                <div id="welcomeScreen" class="my-auto py-6 flex flex-col items-center justify-center text-center px-2">
+                    <!-- Logo ngôi sao 4 cánh Gemini đa sắc -->
+                    <div class="mb-5">
+                        <svg class="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-[0_0_15px_rgba(99,102,241,0.35)]" viewBox="0 0 28 28" fill="none">
+                            <path d="M14 0C14.4 9.2 18.8 13.6 28 14C18.8 14.4 14.4 18.8 14 28C13.6 18.8 9.2 14.4 0 14C9.2 13.6 13.6 9.2 14 0Z" fill="url(#geminiHeroSparkle)"/>
+                            <defs>
+                                <linearGradient id="geminiHeroSparkle" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#EA4335"/>
+                                    <stop offset="35%" stop-color="#FBBC05"/>
+                                    <stop offset="68%" stop-color="#34A853"/>
+                                    <stop offset="100%" stop-color="#4285F4"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
                     </div>
 
-                    <!-- Suggestion Chips -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <button onclick="usePromptSuggestion('Giải thích cách hoạt động của bộ nhớ ngữ cảnh trong hội thoại AI một cách dễ hiểu.')" class="p-4 rounded-2xl bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-left flex flex-col justify-between h-36 transition-all border border-transparent hover:border-blue-500/30 group">
-                            <span class="text-sm font-medium line-clamp-3">Giải thích cách AI nhớ dữ liệu cũ trong 1 cuộc trò chuyện</span>
-                            <div class="self-end p-2 rounded-full bg-white dark:bg-gemini-darkSurface group-hover:text-blue-500 transition-colors">
-                                <i data-lucide="brain" class="w-4 h-4"></i>
-                            </div>
-                        </button>
+                    <h1 class="text-2xl sm:text-4xl font-medium tracking-tight text-gray-900 dark:text-white leading-snug mb-6">
+                        Tôi có thể giúp gì cho bạn?
+                    </h1>
 
-                        <button onclick="usePromptSuggestion('Viết một đoạn code Python đọc file CSV và vẽ biểu đồ bằng Matplotlib, có giải thích chi tiết từng dòng.')" class="p-4 rounded-2xl bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-left flex flex-col justify-between h-36 transition-all border border-transparent hover:border-purple-500/30 group">
-                            <span class="text-sm font-medium line-clamp-3">Viết code Python phân tích dữ liệu CSV & vẽ biểu đồ</span>
-                            <div class="self-end p-2 rounded-full bg-white dark:bg-gemini-darkSurface group-hover:text-purple-500 transition-colors">
-                                <i data-lucide="code-2" class="w-4 h-4"></i>
-                            </div>
+                    <!-- Suggestion Pills gọn gàng, không làm rối màn hình mobile -->
+                    <div class="flex flex-wrap items-center justify-center gap-2 max-w-xl">
+                        <button type="button" onclick="usePromptSuggestion('Tóm tắt và phân tích các ý chính trong tài liệu tôi sắp tải lên.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i>
+                            <span>Phân tích tài liệu / ảnh</span>
                         </button>
-
-                        <button onclick="usePromptSuggestion('Hãy đóng vai chuyên gia biên tập, tóm tắt và phân tích các điểm chính trong tài liệu tôi sắp tải lên.')" class="p-4 rounded-2xl bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-left flex flex-col justify-between h-36 transition-all border border-transparent hover:border-pink-500/30 group">
-                            <span class="text-sm font-medium line-clamp-3">Phân tích tài liệu (PDF, TXT, Code) hoặc hình ảnh đính kèm</span>
-                            <div class="self-end p-2 rounded-full bg-white dark:bg-gemini-darkSurface group-hover:text-pink-500 transition-colors">
-                                <i data-lucide="file-text" class="w-4 h-4"></i>
-                            </div>
+                        <button type="button" onclick="usePromptSuggestion('Viết code theo yêu cầu của tôi và giải thích chi tiết từng bước.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
+                            <i data-lucide="code-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Viết & sửa lỗi code</span>
                         </button>
-
-                        <button onclick="usePromptSuggestion('Lên kế hoạch học tập lập trình Web Fullstack trong 3 tháng cho người mới bắt đầu.')" class="p-4 rounded-2xl bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-left flex flex-col justify-between h-36 transition-all border border-transparent hover:border-emerald-500/30 group">
-                            <span class="text-sm font-medium line-clamp-3">Lên lộ trình học lập trình Web Fullstack trong 3 tháng</span>
-                            <div class="self-end p-2 rounded-full bg-white dark:bg-gemini-darkSurface group-hover:text-emerald-500 transition-colors">
-                                <i data-lucide="compass" class="w-4 h-4"></i>
-                            </div>
+                        <button type="button" onclick="usePromptSuggestion('Giải thích cách bạn ghi nhớ thông tin trong suốt cuộc trò chuyện này.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
+                            <span>Kiểm tra trí nhớ AI</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Messages Feed -->
-                <div id="messagesList" class="flex flex-col gap-6 pt-4 hidden">
+                <div id="messagesList" class="flex flex-col gap-6 pt-2 hidden">
                     <!-- Dynamic messages inserted here -->
                 </div>
 
             </div>
         </div>
 
-        <!-- Bottom Input Bar Area -->
-        <div class="px-4 pb-4 pt-2 bg-gemini-lightBg dark:bg-gemini-darkBg shrink-0">
+        <!-- Bottom Input Bar Area giống App Gemini Mobile -->
+        <div class="px-3.5 sm:px-4 pb-3 pt-1 shrink-0 z-20">
             <div class="max-w-3xl mx-auto">
                 
-                <!-- Drag & Drop / Input Wrapper -->
-                <div id="inputBoxWrapper" class="relative rounded-3xl bg-gemini-lightSidebar dark:bg-gemini-darkSidebar border border-gray-200 dark:border-white/10 focus-within:border-blue-500/50 dark:focus-within:border-blue-400/50 shadow-sm transition-all">
+                <!-- Thanh trạng thái chế độ / bộ nhớ nhỏ phía trên khung nhập -->
+                <div class="flex justify-center mb-2">
+                    <button type="button" onclick="openMemoryModal()" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="contextStats">Chat liền mạch • 0 lượt nhớ</span>
+                    </button>
+                </div>
+
+                <!-- Input Box Wrapper (Bo tròn mềm mại với nền xanh tím mờ giống ảnh mẫu) -->
+                <div id="inputBoxWrapper" class="relative rounded-[28px] bg-gemini-lightSidebar dark:bg-[#1b2238]/90 border border-gray-300/80 dark:border-blue-400/20 focus-within:border-blue-500/60 shadow-lg backdrop-blur-md transition-all">
                     
                     <!-- Attachment Previews Bar -->
                     <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-4 pt-3 pb-1">
@@ -380,125 +359,102 @@
                     </div>
 
                     <!-- Textarea & Action Buttons -->
-                    <div class="flex items-end gap-2 p-2.5 pl-3">
+                    <div class="flex items-end gap-1.5 p-2 pl-2.5">
                         <!-- Hidden File Input -->
                         <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.md,.json,.csv,.js,.py,.html,.css,.c,.cpp,.h,.ino,.xml,.yaml,.yml,.sql,.log" class="hidden" onchange="handleFileSelect(event)">
                         
                         <!-- Attach File Button (+) -->
-                        <button type="button" onclick="document.getElementById('fileInput').click()" class="p-2.5 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-gray-600 dark:text-gray-300 transition-colors shrink-0" title="Thêm ảnh hoặc tài liệu (PDF, Code, TXT, CSV...)">
+                        <button type="button" onclick="document.getElementById('fileInput').click()" class="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-200 transition-colors shrink-0" title="Thêm ảnh hoặc tài liệu">
                             <i data-lucide="plus" class="w-5 h-5"></i>
                         </button>
 
-                        <!-- Auto-resizing Textarea (font-size 16px trên mobile để iOS không tự zoom khi bấm vào) -->
-                        <textarea id="promptInput" rows="1" placeholder="Nhập câu hỏi cho Gemini hoặc kéo thả ảnh/tài liệu..." class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] sm:text-base max-h-40 leading-relaxed placeholder-gray-400 dark:placeholder-gray-500" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
+                        <!-- Auto-resizing Textarea (16px chống tự động zoom trên iPhone) -->
+                        <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-36 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
 
                         <!-- Send / Stop Button -->
-                        <button id="sendBtn" onclick="handleSendOrStop()" class="p-2.5 rounded-full bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:hover:bg-blue-600 text-white transition-all shrink-0 shadow-xs" title="Gửi tin nhắn">
-                            <i id="sendIcon" data-lucide="send-horizontal" class="w-5 h-5"></i>
+                        <button type="button" id="sendBtn" onclick="handleSendOrStop()" class="w-10 h-10 rounded-full bg-[#3b66f5] hover:bg-blue-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm active:scale-95" title="Gửi tin nhắn">
+                            <i id="sendIcon" data-lucide="arrow-up" class="w-5 h-5"></i>
                         </button>
                     </div>
-                </div>
-
-                <!-- Disclaimer Footer -->
-                <div class="text-center mt-2">
-                    <p class="text-[11px] text-gray-400 dark:text-gray-500">
-                        Dữ liệu hội thoại & API Key được lưu cục bộ trên trình duyệt của bạn. Gemini có thể đưa ra thông tin chưa chính xác, hãy kiểm chứng lại.
-                    </p>
                 </div>
             </div>
         </div>
     </main>
 
     <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-max max-w-[90vw]"></div>
 
     <!-- Settings Modal (API Key & System Instruction) -->
-    <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-gemini-darkSidebar w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-gray-200 dark:border-white/10 transform transition-all">
-            <div class="flex items-center justify-between mb-5">
+    <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#181a20] w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/15 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2.5">
-                    <div class="p-2 rounded-xl bg-blue-500/10 text-blue-500">
+                    <div class="p-2 rounded-xl bg-blue-500/15 text-blue-500">
                         <i data-lucide="key-round" class="w-5 h-5"></i>
                     </div>
-                    <h2 class="text-lg font-semibold">Cấu hình API & Trợ lý AI</h2>
+                    <h2 class="text-lg font-semibold">Cấu hình API Key & Trợ lý</h2>
                 </div>
-                <button onclick="closeSettingsModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gemini-darkHover">
+                <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <div class="space-y-4">
-                <!-- API Key Input (16px trên mobile chống auto-zoom của Safari iOS) -->
+                <!-- API Key Input -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Google Gemini API Key <span class="text-red-500">*</span></label>
                     <div class="relative">
-                        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 font-mono text-[16px] sm:text-sm">
-                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 font-mono text-[16px] sm:text-sm">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                             <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
                         </button>
                     </div>
                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
-                        Lấy API Key miễn phí tại <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-500 hover:underline">Google AI Studio</a>. Key chỉ lưu trong trình duyệt của bạn.
+                        Lấy API Key miễn phí tại <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-400 hover:underline">Google AI Studio</a>. Hệ thống sẽ tự động quét các model dùng được với Key của bạn.
                     </p>
                 </div>
 
                 <!-- System Instruction Input -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Chỉ dẫn hệ thống (System Instruction - Tùy chọn)</label>
-                    <textarea id="systemInstructionInput" rows="3" placeholder="Ví dụ: Bạn là một chuyên gia lập trình thân thiện, luôn trả lời bằng tiếng Việt ngắn gọn và kèm ví dụ thực tế..." class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 text-[16px] sm:text-sm"></textarea>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Định hình vai trò và phong cách trả lời xuyên suốt cuộc trò chuyện.
-                    </p>
+                    <textarea id="systemInstructionInput" rows="3" placeholder="Ví dụ: Bạn là trợ lý AI thân thiện, trả lời ngắn gọn, dễ hiểu bằng tiếng Việt..." class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 text-[16px] sm:text-sm"></textarea>
                 </div>
             </div>
 
             <div class="flex justify-end gap-2.5 mt-6">
-                <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-gemini-darkHover transition-colors">Hủy</button>
-                <button onclick="saveSettings()" class="px-5 py-2 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-colors">Lưu cấu hình</button>
+                <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">Hủy</button>
+                <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm transition-colors">Lưu & Quét Model</button>
             </div>
         </div>
     </div>
 
     <!-- Memory Explanation Modal -->
-    <div id="memoryModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-gemini-darkSidebar w-full max-w-xl rounded-3xl p-6 shadow-2xl border border-gray-200 dark:border-white/10">
+    <div id="memoryModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#181a20] w-full max-w-xl rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/15">
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2.5">
-                    <div class="p-2 rounded-xl bg-purple-500/10 text-purple-500">
+                    <div class="p-2 rounded-xl bg-purple-500/15 text-purple-400">
                         <i data-lucide="brain-circuit" class="w-5 h-5"></i>
                     </div>
-                    <h2 class="text-lg font-semibold">Cách AI nhớ dữ liệu cũ liền mạch</h2>
+                    <h2 class="text-lg font-semibold">Cơ chế nhớ ngữ cảnh liền mạch</h2>
                 </div>
-                <button onclick="closeMemoryModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gemini-darkHover">
+                <button type="button" onclick="closeMemoryModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <div class="space-y-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
                 <p>
-                    Bản chất của Gemini REST API là <strong>không tự lưu trạng thái (Stateless)</strong>. Để AI hiểu được mạch câu chuyện và nhớ các tài liệu/ảnh bạn đã gửi trước đó, ứng dụng này áp dụng kiến trúc <strong>Multi-turn Context Array</strong>:
+                    Mỗi cuộc trò chuyện lưu toàn bộ mảng lịch sử <code class="text-xs bg-white/10 px-1.5 py-0.5 rounded">contents</code> (bao gồm tin nhắn của bạn, câu trả lời của AI, hình ảnh và nội dung tài liệu đã gửi) ngay trên trình duyệt.
                 </p>
-                <div class="p-3.5 rounded-2xl bg-gemini-lightSurface dark:bg-gemini-darkSurface font-mono text-xs overflow-x-auto border border-gray-200 dark:border-white/5">
-                    <div class="text-blue-500 font-semibold mb-1">// Cấu trúc payload gửi lên API mỗi lượt chat:</div>
-                    {<br>
-                    &nbsp;&nbsp;"systemInstruction": { "parts": [{ "text": "..." }] },<br>
-                    &nbsp;&nbsp;"contents": [<br>
-                    &nbsp;&nbsp;&nbsp;&nbsp;{ "role": "user", "parts": [{ "text": "Tài liệu dự án..." }, { "inlineData": ... }] },<br>
-                    &nbsp;&nbsp;&nbsp;&nbsp;{ "role": "model", "parts": [{ "text": "Tôi đã đọc tài liệu..." }] },<br>
-                    &nbsp;&nbsp;&nbsp;&nbsp;{ "role": "user", "parts": [{ "text": "Hãy tóm tắt phần 2 của tài liệu đó" }] }<br>
-                    &nbsp;&nbsp;]<br>
-                    }
-                </div>
-                <ul class="list-disc pl-5 space-y-1.5">
-                    <li><strong>Lưu trữ bền vững:</strong> Toàn bộ lịch sử mảng <code class="text-xs bg-gray-200 dark:bg-white/10 px-1.5 py-0.5 rounded">contents</code> được lưu tự động vào <code class="text-xs bg-gray-200 dark:bg-white/10 px-1.5 py-0.5 rounded">localStorage</code> theo từng phiên chat.</li>
-                    <li><strong>Đa phương thức xuyên suốt:</strong> Ảnh, file PDF hoặc mã nguồn bạn gửi ở lượt 1 vẫn nằm trong mảng ngữ cảnh để bạn hỏi tiếp ở lượt 10.</li>
-                    <li><strong>Tách biệt phiên chat:</strong> Bấm <em>"Cuộc trò chuyện mới"</em> sẽ tạo một mảng ngữ cảnh sạch để tránh nhiễu thông tin giữa các chủ đề khác nhau.</li>
-                </ul>
+                <p>
+                    Khi bạn nhắn tin tiếp theo, ứng dụng gửi kèm toàn bộ ngữ cảnh của phiên chat đó lên API để Gemini nhớ xuyên suốt mọi chi tiết trước đó. Bấm nút <strong>3 gạch</strong> ở góc trên bên trái để xem lại đoạn chat cũ hoặc mở chat mới.
+                </p>
             </div>
 
             <div class="mt-5 pt-4 border-t border-gray-200 dark:border-white/10 flex items-center justify-between">
-                <span id="modalContextDetail" class="text-xs font-medium text-purple-500">Phiên hiện tại: 0 tin nhắn</span>
-                <button onclick="closeMemoryModal()" class="px-5 py-2 rounded-xl text-sm font-medium bg-purple-600 hover:bg-purple-700 text-white">Đã hiểu</button>
+                <span id="modalContextDetail" class="text-xs font-medium text-purple-400">Phiên hiện tại: 0 tin nhắn</span>
+                <button type="button" onclick="closeMemoryModal()" class="px-5 py-2 rounded-xl text-sm font-medium bg-purple-600 hover:bg-purple-700 text-white">Đã hiểu</button>
             </div>
         </div>
     </div>
@@ -530,12 +486,11 @@
             systemInstruction: localStorage.getItem(STORAGE_KEYS.SYS_PROMPT) || '',
             sessions: JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || '[]'),
             activeSessionId: localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || null,
-            pendingAttachments: [], // Files staged before sending
+            pendingAttachments: [],
             isGenerating: false,
             abortController: null
         };
 
-        // Configure Marked.js with Highlight.js
         marked.setOptions({
             breaks: true,
             gfm: true,
@@ -556,12 +511,10 @@
             renderModelList();
             updateModelUI();
 
-            // Tự động quét danh sách model khả dụng nếu đã có API Key
             if (state.apiKey) {
                 fetchAvailableModels(false);
             }
 
-            // Ensure there is at least one active session or welcome state
             if (state.sessions.length > 0 && state.activeSessionId) {
                 const exists = state.sessions.find(s => s.id === state.activeSessionId);
                 if (!exists) state.activeSessionId = state.sessions[0].id;
@@ -579,7 +532,6 @@
             lucide.createIcons();
         });
 
-        // Chặn tuyệt đối thao tác chụm 2 ngón tay (pinch-to-zoom) trên iOS Safari
         function preventPinchZoom() {
             document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
             document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
@@ -588,6 +540,69 @@
 
         function initTheme() {
             const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+            applyTheme(savedTheme);
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const nextTheme = isDark ? 'light' : 'dark';
+            localStorage.setItem(STORAGE_KEYS.THEME, nextTheme);
+            applyTheme(nextTheme);
+        }
+
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            const text = document.getElementById('themeText');
+            if (theme === 'dark') {
+                html.classList.add('dark');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+                if (text) text.textContent = 'Giao diện Sáng';
+            } else {
+                html.classList.remove('dark');
+                if (icon) icon.setAttribute('data-lucide', 'moon');
+                if (text) text.textContent = 'Giao diện Tối';
+            }
+            lucide.createIcons();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (window.innerWidth < 768) {
+                sidebar.classList.toggle('-translate-x-full');
+                overlay.classList.toggle('hidden');
+            } else {
+                sidebar.classList.toggle('md:hidden');
+            }
+        }
+
+        // ==========================================
+        // 3. SETTINGS, API KEY & AUTO-SCAN MODELS
+        // ==========================================
+        function openSettingsModal() {
+            document.getElementById('apiKeyInput').value = state.apiKey;
+            document.getElementById('systemInstructionInput').value = state.systemInstruction;
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKeyInput');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
         async function saveSettings() {
             const key = document.getElementById('apiKeyInput').value.trim();
             const sys = document.getElementById('systemInstructionInput').value.trim();
@@ -611,9 +626,6 @@
             }
         }
 
-        /**
-         * Tự động gọi Google Gemini API (/v1beta/models) để kiểm tra các model mà API Key hỗ trợ
-         */
         async function fetchAvailableModels(showNotification = false) {
             if (!state.apiKey) {
                 if (showNotification) showToast('Vui lòng nhập API Key trước khi quét model!', 'error');
@@ -632,7 +644,6 @@
                 }
 
                 if (data.models && Array.isArray(data.models)) {
-                    // Chỉ lọc các model Gemini hỗ trợ sinh văn bản/hội thoại (generateContent)
                     const validModels = data.models
                         .filter(m =>
                             m.name &&
@@ -651,7 +662,6 @@
                                 badge: id === 'gemini-2.5-flash' ? 'Khuyên dùng' : (id.includes('pro') ? 'Mạnh mẽ' : '')
                             };
                         })
-                        // Ưu tiên đưa dòng 2.5 và 2.0 lên đầu danh sách
                         .sort((a, b) => {
                             const score = (id) => {
                                 if (id === 'gemini-2.5-flash') return 100;
@@ -667,26 +677,25 @@
                         state.availableModels = validModels;
                         localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(validModels));
 
-                        // Nếu model đang chọn không nằm trong danh sách API hỗ trợ, tự chuyển sang model hợp lệ đầu tiên
                         const isCurrentValid = validModels.some(m => m.id === state.model);
                         if (!isCurrentValid) {
                             state.model = validModels[0].id;
                             localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
                             updateModelUI();
                             if (showNotification) {
-                                showToast(`Model cũ không khả dụng, đã tự chuyển sang ${state.model}`, 'info');
+                                showToast(`Đã tự chọn model khả dụng: ${state.model}`, 'info');
                             }
                         } else if (showNotification) {
-                            showToast(`API hợp lệ! Tìm thấy ${validModels.length} model khả dụng.`, 'success');
+                            showToast(`API hợp lệ! Tìm thấy ${validModels.length} model.`, 'success');
                         }
 
                         renderModelList();
                     }
                 }
             } catch (err) {
-                console.error('Lỗi khi kiểm tra danh sách model:', err);
+                console.error('Lỗi kiểm tra model:', err);
                 if (showNotification) {
-                    showToast(`Lỗi kiểm tra API: ${err.message}`, 'error');
+                    showToast(`Lỗi API: ${err.message}`, 'error');
                 }
             } finally {
                 if (refreshIcon) refreshIcon.classList.remove('animate-spin');
@@ -703,16 +712,16 @@
                     <button type="button" onclick="selectModel('${escapeHtml(m.id)}')" class="w-full flex flex-col items-start px-3 py-2.5 rounded-xl text-left transition-colors ${
                         isSelected
                         ? 'bg-blue-500/15 border border-blue-500/30'
-                        : 'hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover border border-transparent'
+                        : 'hover:bg-gemini-lightHover dark:hover:bg-white/5 border border-transparent'
                     }">
                         <div class="flex items-center justify-between w-full gap-2">
-                            <span class="font-medium text-sm ${isSelected ? 'text-blue-600 dark:text-blue-400' : ''}">${escapeHtml(m.name)}</span>
+                            <span class="font-medium text-sm ${isSelected ? 'text-blue-500 dark:text-blue-400' : ''}">${escapeHtml(m.name)}</span>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                ${m.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-500 font-semibold">${escapeHtml(m.badge)}</span>` : ''}
+                                ${m.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-semibold">${escapeHtml(m.badge)}</span>` : ''}
                                 ${isSelected ? `<i data-lucide="check" class="w-4 h-4 text-blue-500"></i>` : ''}
                             </div>
                         </div>
-                        <span class="text-[11px] font-mono text-gray-400 dark:text-gray-500 mt-0.5">${escapeHtml(m.id)}</span>
+                        <span class="text-[11px] font-mono text-gray-400 mt-0.5">${escapeHtml(m.id)}</span>
                         ${m.desc ? `<span class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">${escapeHtml(m.desc)}</span>` : ''}
                     </button>
                 `;
@@ -724,11 +733,11 @@
             const btn = document.getElementById('apiKeyStatusBtn');
             const text = document.getElementById('apiKeyStatusText');
             if (state.apiKey) {
-                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
-                text.textContent = 'API Sẵn sàng';
+                btn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all active:scale-95 bg-[#28479e] hover:bg-[#3256bd] text-white shadow-sm';
+                text.textContent = 'API OK';
             } else {
-                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 animate-pulse';
-                text.textContent = 'Nhập API Key';
+                btn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all active:scale-95 bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm';
+                text.textContent = 'Nhập API';
             }
         }
 
@@ -742,7 +751,7 @@
             updateModelUI();
             renderModelList();
             document.getElementById('modelDropdown').classList.add('hidden');
-            showToast(`Đã chuyển sang model: ${modelId}`, 'info');
+            showToast(`Đã chọn: ${modelId}`, 'info');
         }
 
         function applyCustomModel() {
@@ -766,11 +775,10 @@
             document.getElementById('currentModelBadge').textContent = state.model;
         }
 
-        // Close dropdown when clicking outside
         window.addEventListener('click', (e) => {
             const dropdown = document.getElementById('modelDropdown');
             const btn = document.getElementById('modelSelectorBtn');
-            if (dropdown && !dropdown.contains(e.target) && !btn.contains(e.target)) {
+            if (dropdown && btn && !dropdown.contains(e.target) && !btn.contains(e.target)) {
                 dropdown.classList.add('hidden');
             }
         });
@@ -798,15 +806,13 @@
                 localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
                 localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId);
             } catch (e) {
-                console.warn('LocalStorage quota exceeded, trimming old binary data...', e);
-                // If storage is full due to large base64 images/PDFs in old sessions, strip binary data from older sessions
                 for (let i = state.sessions.length - 1; i >= 1; i--) {
                     state.sessions[i].messages.forEach(msg => {
                         if (msg.attachments) {
                             msg.attachments.forEach(att => {
                                 if (att.base64) {
                                     att.base64 = null;
-                                    att.strippedNote = '[Dữ liệu file nhị phân đã được giải phóng để tiết kiệm bộ nhớ trình duyệt]';
+                                    att.strippedNote = '[Dữ liệu file đã được giải phóng để tiết kiệm bộ nhớ]';
                                 }
                             });
                         }
@@ -815,7 +821,7 @@
                 try {
                     localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
                 } catch (err) {
-                    showToast('Bộ nhớ trình duyệt đầy, hãy xóa bớt lịch sử chat cũ.', 'error');
+                    showToast('Bộ nhớ đầy, hãy xóa bớt đoạn chat cũ.', 'error');
                 }
             }
         }
@@ -823,13 +829,13 @@
         function createNewChat(shouldRender = true) {
             if (state.isGenerating) stopGeneration();
             
-            // If current session is already empty, just stay on it
             const current = getCurrentSession();
             if (current && current.messages.length === 0) {
                 if (window.innerWidth < 768) {
                     document.getElementById('sidebar').classList.add('-translate-x-full');
                     document.getElementById('sidebarOverlay').classList.add('hidden');
                 }
+                if (shouldRender) showToast('Đang ở cuộc trò chuyện mới', 'info');
                 return;
             }
 
@@ -837,7 +843,7 @@
                 id: 'chat_' + Date.now(),
                 title: 'Cuộc trò chuyện mới',
                 updatedAt: Date.now(),
-                messages: [] // Stores { role: 'user'|'model', text: string, attachments: [] }
+                messages: []
             };
 
             state.sessions.unshift(newSession);
@@ -887,10 +893,10 @@
                 const isActive = session.id === state.activeSessionId;
                 const item = document.createElement('div');
                 item.onclick = () => switchSession(session.id);
-                item.className = `group flex items-center justify-between px-3 py-2.5 rounded-full cursor-pointer text-sm transition-colors ${
+                item.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-sm transition-colors ${
                     isActive 
                     ? 'bg-blue-500/15 text-blue-600 dark:text-blue-300 font-medium' 
-                    : 'hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-gray-700 dark:text-gray-300'
+                    : 'hover:bg-gemini-lightHover dark:hover:bg-white/5 text-gray-700 dark:text-gray-300'
                 }`;
 
                 item.innerHTML = `
@@ -898,7 +904,7 @@
                         <i data-lucide="message-square" class="w-4 h-4 shrink-0 opacity-75"></i>
                         <span class="truncate">${escapeHtml(session.title)}</span>
                     </div>
-                    <button onclick="deleteSession(event, '${session.id}')" class="opacity-0 group-hover:opacity-100 p-1 rounded-full hover:bg-red-500/20 hover:text-red-500 transition-opacity" title="Xóa đoạn chat">
+                    <button type="button" onclick="deleteSession(event, '${session.id}')" class="p-1.5 rounded-full text-gray-400 hover:bg-red-500/20 hover:text-red-400 transition-colors" title="Xóa đoạn chat">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     </button>
                 `;
@@ -911,24 +917,11 @@
             const session = getCurrentSession();
             const statsEl = document.getElementById('contextStats');
             if (!session || session.messages.length === 0) {
-                statsEl.textContent = 'Bộ nhớ: 0 lượt (~0 tokens)';
+                statsEl.textContent = 'Chat liền mạch • Sẵn sàng';
                 return;
             }
             const turns = Math.ceil(session.messages.length / 2);
-            // Rough estimation: 1 token ~ 3.5 chars in Vietnamese/code
-            let totalChars = (state.systemInstruction || '').length;
-            session.messages.forEach(m => {
-                totalChars += (m.text || '').length;
-                if (m.attachments) {
-                    m.attachments.forEach(a => {
-                        if (a.textContent) totalChars += a.textContent.length;
-                        if (a.type === 'image') totalChars += 1000; // ~258 tokens per image
-                        if (a.type === 'pdf') totalChars += 4000;
-                    });
-                }
-            });
-            const estTokens = Math.round(totalChars / 3.5);
-            statsEl.textContent = `Bộ nhớ: ${turns} lượt (~${estTokens.toLocaleString()} tokens)`;
+            statsEl.textContent = `Chat liền mạch • Đang nhớ ${turns} lượt`;
         }
 
         // ==========================================
@@ -976,14 +969,14 @@
         function handleFileSelect(event) {
             if (event.target.files && event.target.files.length > 0) {
                 processFiles(event.target.files);
-                event.target.value = ''; // Reset input
+                event.target.value = '';
             }
         }
 
         async function processFiles(fileList) {
             for (const file of fileList) {
                 if (file.size > 15 * 1024 * 1024) {
-                    showToast(`Tệp "${file.name}" vượt quá giới hạn 15MB.`, 'error');
+                    showToast(`Tệp "${file.name}" vượt quá 15MB.`, 'error');
                     continue;
                 }
 
@@ -991,7 +984,6 @@
                 const isPdf = file.type === 'application/pdf';
 
                 if (isImage || isPdf) {
-                    // Read as Base64 for Gemini native inlineData
                     const base64Data = await readFileAsBase64(file);
                     state.pendingAttachments.push({
                         id: 'att_' + Date.now() + Math.random(),
@@ -1002,7 +994,6 @@
                         previewUrl: isImage ? base64Data : null
                     });
                 } else {
-                    // Read as Text/Code document
                     try {
                         const textData = await readFileAsText(file);
                         state.pendingAttachments.push({
@@ -1013,7 +1004,7 @@
                             textContent: textData
                         });
                     } catch (err) {
-                        showToast(`Không thể đọc định dạng tệp "${file.name}".`, 'error');
+                        showToast(`Không thể đọc tệp "${file.name}".`, 'error');
                     }
                 }
             }
@@ -1059,19 +1050,19 @@
                     return `
                         <div class="relative group w-16 h-16 rounded-xl overflow-hidden border border-gray-300 dark:border-white/15 shrink-0">
                             <img src="${att.previewUrl}" class="w-full h-full object-cover" alt="${escapeHtml(att.name)}">
-                            <button onclick="removePendingAttachment('${att.id}')" class="absolute top-1 right-1 bg-black/70 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button type="button" onclick="removePendingAttachment('${att.id}')" class="absolute top-1 right-1 bg-black/75 text-white rounded-full p-0.5">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     `;
                 } else {
                     const iconName = att.type === 'pdf' ? 'file-type-2' : 'file-code';
-                    const badgeColor = att.type === 'pdf' ? 'text-red-500' : 'text-blue-500';
+                    const badgeColor = att.type === 'pdf' ? 'text-red-400' : 'text-blue-400';
                     return `
-                        <div class="relative group flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-gemini-darkSurface border border-gray-200 dark:border-white/10 max-w-[200px]">
+                        <div class="relative flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 max-w-[200px]">
                             <i data-lucide="${iconName}" class="w-4 h-4 ${badgeColor} shrink-0"></i>
                             <span class="text-xs font-medium truncate">${escapeHtml(att.name)}</span>
-                            <button onclick="removePendingAttachment('${att.id}')" class="ml-1 text-gray-400 hover:text-red-500 shrink-0">
+                            <button type="button" onclick="removePendingAttachment('${att.id}')" class="ml-1 text-gray-400 hover:text-red-400 shrink-0">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
@@ -1114,7 +1105,6 @@
             const msgDiv = document.createElement('div');
 
             if (msg.role === 'user') {
-                // User Message Bubble (Right-aligned Gemini style)
                 let attachmentsHtml = '';
                 if (msg.attachments && msg.attachments.length > 0) {
                     attachmentsHtml = `<div class="flex flex-wrap justify-end gap-2 mb-2">`;
@@ -1123,8 +1113,8 @@
                             attachmentsHtml += `<img src="${att.previewUrl}" class="max-h-48 rounded-2xl border border-gray-200 dark:border-white/10 object-contain" alt="${escapeHtml(att.name)}">`;
                         } else {
                             attachmentsHtml += `
-                                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-200 dark:border-white/10 text-xs">
-                                    <i data-lucide="file-text" class="w-4 h-4 text-blue-500"></i>
+                                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gemini-lightSurface dark:bg-white/10 border border-gray-200 dark:border-white/10 text-xs">
+                                    <i data-lucide="file-text" class="w-4 h-4 text-blue-400"></i>
                                     <span class="font-medium max-w-[180px] truncate">${escapeHtml(att.name)}</span>
                                 </div>
                             `;
@@ -1137,25 +1127,25 @@
                 msgDiv.innerHTML = `
                     ${attachmentsHtml}
                     ${msg.text ? `
-                        <div class="px-4 py-3 rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-gemini-darkSurface text-gray-800 dark:text-gray-100 text-[15px] leading-relaxed whitespace-pre-wrap shadow-2xs">
+                        <div class="px-4 py-3 rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-[#222634] text-gray-800 dark:text-gray-100 text-[15px] leading-relaxed whitespace-pre-wrap shadow-2xs">
                             ${escapeHtml(msg.text)}
                         </div>
                     ` : ''}
                 `;
             } else {
-                // AI Model Message (Left-aligned with Gemini Sparkle Icon)
-                msgDiv.className = 'flex items-start gap-3.5 w-full';
+                msgDiv.className = 'flex items-start gap-3 w-full';
                 const renderedHtml = renderMarkdownWithCopyButtons(msg.text || '');
                 
                 msgDiv.innerHTML = `
-                    <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-gradient-to-tr from-blue-500/20 via-purple-500/20 to-pink-500/20 border border-purple-500/20">
-                        <svg class="w-5 h-5 ${isStreaming ? 'sparkle-generating' : ''}" viewBox="0 0 24 24" fill="none">
-                            <path d="M12 2C12.3 7.5 16.5 11.7 22 12C16.5 12.3 12.3 16.5 12 22C11.7 16.5 7.5 12.3 2 12C7.5 11.7 11.7 7.5 12 2Z" fill="url(#geminiGrad)"/>
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-white/5 border border-white/10">
+                        <svg class="w-5 h-5 ${isStreaming ? 'sparkle-generating' : ''}" viewBox="0 0 28 28" fill="none">
+                            <path d="M14 0C14.4 9.2 18.8 13.6 28 14C18.8 14.4 14.4 18.8 14 28C13.6 18.8 9.2 14.4 0 14C9.2 13.6 13.6 9.2 14 0Z" fill="url(#geminiMsgGrad)"/>
                             <defs>
-                                <linearGradient id="geminiGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                                    <stop stop-color="#4285F4"/>
-                                    <stop offset="0.5" stop-color="#9B72CB"/>
-                                    <stop offset="1" stop-color="#D96570"/>
+                                <linearGradient id="geminiMsgGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#EA4335"/>
+                                    <stop offset="35%" stop-color="#FBBC05"/>
+                                    <stop offset="68%" stop-color="#34A853"/>
+                                    <stop offset="100%" stop-color="#4285F4"/>
                                 </linearGradient>
                             </defs>
                         </svg>
@@ -1166,7 +1156,7 @@
                         </div>
                         ${!isStreaming && msg.text ? `
                             <div class="flex items-center gap-1 mt-2">
-                                <button onclick="copyFullResponse(this, \`${encodeURIComponent(msg.text)}\`)" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors" title="Sao chép toàn bộ câu trả lời">
+                                <button type="button" onclick="copyFullResponse(this, \`${encodeURIComponent(msg.text)}\`)" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
                                     <i data-lucide="copy" class="w-4 h-4"></i>
                                 </button>
                             </div>
@@ -1186,7 +1176,6 @@
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = rawHtml;
 
-            // Enhance every <pre> code block with a header & copy button
             tempDiv.querySelectorAll('pre').forEach((pre) => {
                 const codeEl = pre.querySelector('code');
                 let lang = 'code';
@@ -1196,10 +1185,10 @@
                 }
 
                 const wrapper = document.createElement('div');
-                wrapper.className = 'my-3 rounded-xl overflow-hidden border border-gray-200 dark:border-white/10 bg-[#1e1e20]';
+                wrapper.className = 'my-3 rounded-xl overflow-hidden border border-gray-200 dark:border-white/10 bg-[#16181d]';
 
                 const header = document.createElement('div');
-                header.className = 'flex items-center justify-between px-4 py-2 bg-[#282a2c] text-gray-300 text-xs font-mono border-b border-white/5';
+                header.className = 'flex items-center justify-between px-3.5 py-2 bg-[#20232b] text-gray-300 text-xs font-mono border-b border-white/5';
                 header.innerHTML = `
                     <span>${lang}</span>
                     <button type="button" onclick="copyCodeBlock(this)" class="flex items-center gap-1.5 hover:text-white transition-colors">
@@ -1207,10 +1196,6 @@
                         <span>Sao chép</span>
                     </button>
                 `;
-
-                pre.style.margin = '0';
-                pre.style.border = 'none';
-                pre.style.borderRadius = '0';
 
                 wrapper.appendChild(header);
                 wrapper.appendChild(pre.cloneNode(true));
@@ -1225,7 +1210,7 @@
         // ==========================================
         function autoResizeTextarea(el) {
             el.style.height = 'auto';
-            el.style.height = Math.min(el.scrollHeight, 192) + 'px';
+            el.style.height = Math.min(el.scrollHeight, 144) + 'px';
         }
 
         function handleInputKeydown(e) {
@@ -1266,26 +1251,21 @@
             const btn = document.getElementById('sendBtn');
             const icon = document.getElementById('sendIcon');
             if (state.isGenerating) {
-                btn.className = 'p-2.5 rounded-full bg-red-500 hover:bg-red-600 text-white transition-all shrink-0 shadow-xs';
+                btn.className = 'w-10 h-10 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm';
                 btn.title = 'Dừng tạo phản hồi';
                 icon.setAttribute('data-lucide', 'square');
             } else {
-                btn.className = 'p-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white transition-all shrink-0 shadow-xs';
+                btn.className = 'w-10 h-10 rounded-full bg-[#3b66f5] hover:bg-blue-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm';
                 btn.title = 'Gửi tin nhắn';
-                icon.setAttribute('data-lucide', 'send-horizontal');
+                icon.setAttribute('data-lucide', 'arrow-up');
             }
             lucide.createIcons();
         }
 
-        /**
-         * Builds the complete multi-turn `contents` array from the active session.
-         * This is the core mechanism ensuring Gemini remembers all previous turns, images, and documents!
-         */
         function buildGeminiContentsPayload(session) {
             return session.messages.map(msg => {
                 const parts = [];
 
-                // Add attachments (images, PDFs, or text documents)
                 if (msg.attachments && msg.attachments.length > 0) {
                     msg.attachments.forEach(att => {
                         if ((att.type === 'image' || att.type === 'pdf') && att.base64) {
@@ -1305,18 +1285,16 @@
                     });
                 }
 
-                // Add text message
                 if (msg.text) {
                     parts.push({ text: msg.text });
                 }
 
-                // Ensure at least one valid part exists
                 if (parts.length === 0) {
                     parts.push({ text: ' ' });
                 }
 
                 return {
-                    role: msg.role, // 'user' or 'model'
+                    role: msg.role,
                     parts: parts
                 };
             });
@@ -1330,7 +1308,7 @@
             if (!text && attachments.length === 0) return;
 
             if (!state.apiKey) {
-                showToast('Vui lòng nhập Google Gemini API Key trước khi chat!', 'error');
+                showToast('Vui lòng nhập API Key trước khi chat!', 'error');
                 openSettingsModal();
                 return;
             }
@@ -1338,12 +1316,10 @@
             const session = getCurrentSession();
             if (!session) return;
 
-            // Auto-title the session on the first message
             if (session.messages.length === 0) {
-                session.title = text ? (text.slice(0, 38) + (text.length > 38 ? '...' : '')) : `Tệp: ${attachments[0].name}`;
+                session.title = text ? (text.slice(0, 36) + (text.length > 36 ? '...' : '')) : `Tệp: ${attachments[0].name}`;
             }
 
-            // 1. Append User Message to Session History
             session.messages.push({
                 role: 'user',
                 text: text,
@@ -1351,13 +1327,11 @@
             });
             session.updatedAt = Date.now();
 
-            // Clear input & staged files
             inputEl.value = '';
             inputEl.style.height = 'auto';
             state.pendingAttachments = [];
             renderAttachmentsPreview();
 
-            // 2. Append Placeholder Model Message for Streaming
             const modelMessageObj = {
                 role: 'model',
                 text: ''
@@ -1369,7 +1343,6 @@
             renderSidebarHistory();
             renderActiveSession();
 
-            // Build the full multi-turn conversation payload (excluding the empty placeholder at the end)
             const historySession = {
                 messages: session.messages.slice(0, -1)
             };
@@ -1406,7 +1379,6 @@
                     throw new Error(errData.error?.message || `Lỗi HTTP ${response.status}`);
                 }
 
-                // Read Server-Sent Events (SSE) stream
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder('utf-8');
                 let buffer = '';
@@ -1437,9 +1409,7 @@
                                     lucide.createIcons();
                                     scrollToBottom();
                                 }
-                            } catch (e) {
-                                // Ignore partial JSON chunks
-                            }
+                            } catch (e) {}
                         }
                     }
                 }
@@ -1449,7 +1419,7 @@
                     modelMessageObj.text += '\n\n*[Đã dừng tạo phản hồi]*';
                 } else {
                     console.error('Gemini API Error:', error);
-                    modelMessageObj.text = `⚠️ **Đã xảy ra lỗi khi gọi Gemini API:**\n\n\`${error.message}\`\n\nVui lòng kiểm tra lại API Key hoặc tên Model trong phần Cài đặt.`;
+                    modelMessageObj.text = `⚠️ **Đã xảy ra lỗi khi gọi Gemini API:**\n\n\`${error.message}\`\n\nBạn có thể bấm vào tên Model ở góc trên bên trái và chọn **"Quét API"** để tự động chọn model phù hợp với Key của bạn.`;
                 }
             } finally {
                 state.isGenerating = false;
@@ -1487,9 +1457,9 @@
             textarea.select();
             try {
                 document.execCommand('copy');
-                showToast('Đã sao chép vào bộ nhớ tạm!', 'success');
+                showToast('Đã sao chép!', 'success');
             } catch (err) {
-                showToast('Không thể sao chép văn bản.', 'error');
+                showToast('Không thể sao chép.', 'error');
             }
             document.body.removeChild(textarea);
         }
@@ -1515,17 +1485,17 @@
             const colors = {
                 success: 'bg-emerald-600 text-white',
                 error: 'bg-red-600 text-white',
-                info: 'bg-gray-800 dark:bg-gemini-darkSurface text-white border border-white/10'
+                info: 'bg-[#222634] text-white border border-white/15'
             };
 
-            toast.className = `px-4 py-2.5 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2 transform transition-all duration-300 translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+            toast.className = `px-4 py-2 rounded-full shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
             toast.textContent = message;
 
             container.appendChild(toast);
             setTimeout(() => {
                 toast.classList.add('opacity-0', '-translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, 2800);
         }
     </script>
 </body>
