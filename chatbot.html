@@ -98,8 +98,11 @@
         /* Markdown Typography Styles */
         .markdown-body {
             line-height: 1.65;
-            font-size: 0.96rem;
+            font-size: var(--chat-font-size, 0.96rem);
             word-wrap: break-word;
+        }
+        .user-msg-bubble {
+            font-size: var(--chat-font-size, 0.96rem);
         }
         .markdown-body p { margin-bottom: 0.85rem; }
         .markdown-body p:last-child { margin-bottom: 0; }
@@ -205,6 +208,23 @@
 
         <!-- Bottom Sidebar Controls -->
         <div class="p-3 border-t border-gray-200/70 dark:border-white/10 flex flex-col gap-1">
+            <!-- Chỉnh cỡ chữ (Font Size) -->
+            <div class="px-3 py-2 rounded-xl bg-gray-200/40 dark:bg-white/5 mb-1">
+                <div class="flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 mb-2">
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <i data-lucide="type" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Cỡ chữ hiển thị</span>
+                    </span>
+                    <span id="fontSizeLabel" class="font-semibold text-blue-500">Chuẩn</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1 bg-gray-200/70 dark:bg-black/30 p-1 rounded-lg">
+                    <button type="button" onclick="setFontSize('small')" id="fontBtn-small" class="font-size-btn py-1 text-xs rounded-md transition-all">Nhỏ</button>
+                    <button type="button" onclick="setFontSize('normal')" id="fontBtn-normal" class="font-size-btn py-1 text-xs rounded-md transition-all">Chuẩn</button>
+                    <button type="button" onclick="setFontSize('large')" id="fontBtn-large" class="font-size-btn py-1 text-xs rounded-md transition-all">Lớn</button>
+                    <button type="button" onclick="setFontSize('xlarge')" id="fontBtn-xlarge" class="font-size-btn py-1 text-xs rounded-md transition-all">Rất lớn</button>
+                </div>
+            </div>
+
             <button type="button" onclick="openMemoryModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
                 <i data-lucide="brain-circuit" class="w-4 h-4 text-purple-400"></i>
                 <span>Cơ chế nhớ ngữ cảnh</span>
@@ -461,7 +481,7 @@
 
     <script>
         // ==========================================
-        // 1. STATE MANAGEMENT & LOCAL STORAGE
+        // 1. STATE MANAGEMENT & INDEXEDDB (CHỐNG ĐẦY BỘ NHỚ)
         // ==========================================
         const STORAGE_KEYS = {
             API_KEY: 'gemini_clone_api_key',
@@ -470,7 +490,60 @@
             SYS_PROMPT: 'gemini_clone_sys_prompt',
             SESSIONS: 'gemini_clone_sessions',
             ACTIVE_SESSION: 'gemini_clone_active_session',
-            THEME: 'gemini_clone_theme'
+            THEME: 'gemini_clone_theme',
+            FONT_SIZE: 'gemini_clone_font_size'
+        };
+
+        const FONT_SIZES = {
+            small: { label: 'Nhỏ', value: '0.85rem' },
+            normal: { label: 'Chuẩn', value: '0.96rem' },
+            large: { label: 'Lớn', value: '1.1rem' },
+            xlarge: { label: 'Rất lớn', value: '1.25rem' }
+        };
+
+        // IndexedDB Helper để lưu dữ liệu chat & ảnh dung lượng lớn (không bị giới hạn 5MB như localStorage)
+        const ChatDB = {
+            dbName: 'GeminiCloneDB',
+            storeName: 'sessionsStore',
+            open() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(this.dbName, 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(this.storeName)) {
+                            db.createObjectStore(this.storeName);
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            },
+            async get(key) {
+                try {
+                    const db = await this.open();
+                    return new Promise((resolve, reject) => {
+                        const tx = db.transaction(this.storeName, 'readonly');
+                        const req = tx.objectStore(this.storeName).get(key);
+                        req.onsuccess = () => resolve(req.result);
+                        req.onerror = () => reject(req.error);
+                    });
+                } catch (e) {
+                    return null;
+                }
+            },
+            async set(key, val) {
+                try {
+                    const db = await this.open();
+                    return new Promise((resolve, reject) => {
+                        const tx = db.transaction(this.storeName, 'readwrite');
+                        const req = tx.objectStore(this.storeName).put(val, key);
+                        req.onsuccess = () => resolve();
+                        req.onerror = () => reject(req.error);
+                    });
+                } catch (e) {
+                    console.error('IndexedDB Save Error:', e);
+                }
+            }
         };
 
         const DEFAULT_MODELS = [
@@ -484,8 +557,9 @@
             model: localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-2.5-flash',
             availableModels: JSON.parse(localStorage.getItem(STORAGE_KEYS.AVAILABLE_MODELS) || 'null') || DEFAULT_MODELS,
             systemInstruction: localStorage.getItem(STORAGE_KEYS.SYS_PROMPT) || '',
-            sessions: JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || '[]'),
+            sessions: [],
             activeSessionId: localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || null,
+            fontSize: localStorage.getItem(STORAGE_KEYS.FONT_SIZE) || 'normal',
             pendingAttachments: [],
             isGenerating: false,
             abortController: null
@@ -503,13 +577,78 @@
         });
 
         // ==========================================
-        // 2. INITIALIZATION & THEME
+        // 2. INITIALIZATION, THEME & FONT SIZE
         // ==========================================
-        window.addEventListener('DOMContentLoaded', () => {
+        function initTheme() {
+            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            const text = document.getElementById('themeText');
+
+            if (savedTheme === 'light') {
+                html.classList.remove('dark');
+                if (icon) icon.setAttribute('data-lucide', 'moon');
+                if (text) text.textContent = 'Giao diện Tối';
+            } else {
+                html.classList.add('dark');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+                if (text) text.textContent = 'Giao diện Sáng';
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.contains('dark');
+            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'light' : 'dark');
             initTheme();
+            lucide.createIcons();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (!sidebar || !overlay) return;
+
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function preventPinchZoom() {
+            document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+            document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+            document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            initTheme();
+            applyFontSize(state.fontSize);
             updateApiKeyUI();
             renderModelList();
             updateModelUI();
+
+            // Tải lịch sử chat từ IndexedDB (hoặc di chuyển dữ liệu cũ từ localStorage sang IndexedDB)
+            let dbSessions = await ChatDB.get(STORAGE_KEYS.SESSIONS);
+            if (!dbSessions) {
+                const legacyRaw = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+                if (legacyRaw) {
+                    try {
+                        dbSessions = JSON.parse(legacyRaw);
+                        await ChatDB.set(STORAGE_KEYS.SESSIONS, dbSessions);
+                        localStorage.removeItem(STORAGE_KEYS.SESSIONS); // Giải phóng localStorage
+                    } catch (e) {
+                        dbSessions = [];
+                    }
+                } else {
+                    dbSessions = [];
+                }
+            }
+            state.sessions = dbSessions;
 
             if (state.apiKey) {
                 fetchAvailableModels(false);
@@ -532,48 +671,24 @@
             lucide.createIcons();
         });
 
-        function preventPinchZoom() {
-            document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
-            document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
-            document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+        function setFontSize(sizeKey) {
+            state.fontSize = sizeKey;
+            localStorage.setItem(STORAGE_KEYS.FONT_SIZE, sizeKey);
+            applyFontSize(sizeKey);
         }
 
-        function initTheme() {
-            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
-            applyTheme(savedTheme);
-        }
+        function applyFontSize(sizeKey) {
+            const config = FONT_SIZES[sizeKey] || FONT_SIZES.normal;
+            document.documentElement.style.setProperty('--chat-font-size', config.value);
+            const label = document.getElementById('fontSizeLabel');
+            if (label) label.textContent = config.label;
 
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.contains('dark');
-            const nextTheme = isDark ? 'light' : 'dark';
-            localStorage.setItem(STORAGE_KEYS.THEME, nextTheme);
-            applyTheme(nextTheme);
-        }
-
-        function applyTheme(theme) {
-            const html = document.documentElement;
-            const icon = document.getElementById('themeIcon');
-            const text = document.getElementById('themeText');
-            if (theme === 'dark') {
-                html.classList.add('dark');
-                if (icon) icon.setAttribute('data-lucide', 'sun');
-                if (text) text.textContent = 'Giao diện Sáng';
-            } else {
-                html.classList.remove('dark');
-                if (icon) icon.setAttribute('data-lucide', 'moon');
-                if (text) text.textContent = 'Giao diện Tối';
-            }
-            lucide.createIcons();
-        }
-
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            if (window.innerWidth < 768) {
-                sidebar.classList.toggle('-translate-x-full');
-                overlay.classList.toggle('hidden');
-            } else {
-                sidebar.classList.toggle('md:hidden');
+            document.querySelectorAll('.font-size-btn').forEach(btn => {
+                btn.className = 'font-size-btn py-1 text-xs rounded-md transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
+            });
+            const activeBtn = document.getElementById(`fontBtn-${sizeKey}`);
+            if (activeBtn) {
+                activeBtn.className = 'font-size-btn py-1 text-xs rounded-md transition-all bg-white dark:bg-[#3b66f5] text-blue-600 dark:text-white font-semibold shadow-xs';
             }
         }
 
@@ -801,28 +916,13 @@
             return state.sessions.find(s => s.id === state.activeSessionId);
         }
 
-        function saveSessionsToStorage() {
+        async function saveSessionsToStorage() {
             try {
-                localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
                 localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId);
+                await ChatDB.set(STORAGE_KEYS.SESSIONS, state.sessions);
             } catch (e) {
-                for (let i = state.sessions.length - 1; i >= 1; i--) {
-                    state.sessions[i].messages.forEach(msg => {
-                        if (msg.attachments) {
-                            msg.attachments.forEach(att => {
-                                if (att.base64) {
-                                    att.base64 = null;
-                                    att.strippedNote = '[Dữ liệu file đã được giải phóng để tiết kiệm bộ nhớ]';
-                                }
-                            });
-                        }
-                    });
-                }
-                try {
-                    localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
-                } catch (err) {
-                    showToast('Bộ nhớ đầy, hãy xóa bớt đoạn chat cũ.', 'error');
-                }
+                console.error('Lỗi lưu trữ IndexedDB:', e);
+                showToast('Có lỗi khi lưu lịch sử trò chuyện.', 'error');
             }
         }
 
@@ -1127,7 +1227,7 @@
                 msgDiv.innerHTML = `
                     ${attachmentsHtml}
                     ${msg.text ? `
-                        <div class="px-4 py-3 rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-[#222634] text-gray-800 dark:text-gray-100 text-[15px] leading-relaxed whitespace-pre-wrap shadow-2xs">
+                        <div class="user-msg-bubble px-4 py-3 rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-[#222634] text-gray-800 dark:text-gray-100 leading-relaxed whitespace-pre-wrap shadow-2xs">
                             ${escapeHtml(msg.text)}
                         </div>
                     ` : ''}
@@ -1155,10 +1255,17 @@
                             ${renderedHtml || '<span class="inline-block w-2 h-4 bg-blue-500 animate-pulse rounded-xs"></span>'}
                         </div>
                         ${!isStreaming && msg.text ? `
-                            <div class="flex items-center gap-1 mt-2">
-                                <button type="button" onclick="copyFullResponse(this, \`${encodeURIComponent(msg.text)}\`)" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
-                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                            <div class="flex flex-wrap items-center gap-2 mt-2">
+                                <button type="button" onclick="copyFullResponse(this, \`${encodeURIComponent(msg.text)}\`)" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Sao chép</span>
                                 </button>
+                                ${msg.isTruncated ? `
+                                    <button type="button" onclick="continueGeneration()" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 border border-blue-500/30 transition-colors">
+                                        <i data-lucide="play" class="w-3 h-3"></i>
+                                        <span>Viết tiếp phần còn lại</span>
+                                    </button>
+                                ` : ''}
                             </div>
                         ` : ''}
                     </div>
@@ -1227,6 +1334,13 @@
             input.value = text;
             autoResizeTextarea(input);
             input.focus();
+        }
+
+        function continueGeneration() {
+            if (state.isGenerating) return;
+            const input = document.getElementById('promptInput');
+            input.value = 'Hãy viết tiếp chính xác từ chỗ bạn vừa dừng lại (không lặp lại phần đã viết).';
+            sendMessage();
         }
 
         function handleSendOrStop() {
@@ -1334,7 +1448,8 @@
 
             const modelMessageObj = {
                 role: 'model',
-                text: ''
+                text: '',
+                isTruncated: false
             };
             session.messages.push(modelMessageObj);
 
@@ -1352,7 +1467,7 @@
                 contents: contentsPayload,
                 generationConfig: {
                     temperature: 0.7,
-                    maxOutputTokens: 8192
+                    maxOutputTokens: 65536
                 }
             };
 
@@ -1387,30 +1502,47 @@
                 const lastMsgContainer = messagesList.lastElementChild;
                 const markdownContainer = lastMsgContainer.querySelector('.markdown-body');
 
+                const processSSELine = (line) => {
+                    const trimmed = line.trim();
+                    if (!trimmed.startsWith('data: ')) return;
+                    const jsonStr = trimmed.slice(6);
+                    if (jsonStr === '[DONE]') return;
+                    try {
+                        const parsed = JSON.parse(jsonStr);
+                        const candidate = parsed.candidates?.[0];
+                        if (candidate) {
+                            const parts = candidate.content?.parts || [];
+                            for (const part of parts) {
+                                if (part.text) {
+                                    modelMessageObj.text += part.text;
+                                }
+                            }
+                            if (candidate.finishReason === 'MAX_TOKENS') {
+                                modelMessageObj.isTruncated = true;
+                            }
+                            markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
+                            lucide.createIcons();
+                            scrollToBottom();
+                        }
+                    } catch (e) {}
+                };
+
                 while (true) {
                     const { done, value } = await reader.read();
-                    if (done) break;
+                    if (done) {
+                        // Xử lý nốt phần dữ liệu cuối cùng còn nằm trong buffer
+                        if (buffer.trim()) {
+                            buffer.split('\n').forEach(processSSELine);
+                        }
+                        break;
+                    }
 
                     buffer += decoder.decode(value, { stream: true });
                     const lines = buffer.split('\n');
                     buffer = lines.pop() || '';
 
                     for (const line of lines) {
-                        const trimmed = line.trim();
-                        if (trimmed.startsWith('data: ')) {
-                            const jsonStr = trimmed.slice(6);
-                            if (jsonStr === '[DONE]') continue;
-                            try {
-                                const parsed = JSON.parse(jsonStr);
-                                const chunkText = parsed.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                                if (chunkText) {
-                                    modelMessageObj.text += chunkText;
-                                    markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
-                                    lucide.createIcons();
-                                    scrollToBottom();
-                                }
-                            } catch (e) {}
-                        }
+                        processSSELine(line);
                     }
                 }
 
@@ -1424,7 +1556,7 @@
             } finally {
                 state.isGenerating = false;
                 state.abortController = null;
-                saveSessionsToStorage();
+                await saveSessionsToStorage();
                 updateSendButtonUI();
                 renderActiveSession();
             }
