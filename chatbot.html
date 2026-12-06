@@ -372,6 +372,95 @@
                         <span id="contextStats">Chat liền mạch • 0 lượt nhớ</span>
                     </button>
                 </div>
+
+                <!-- Editing Banner -->
+                <div id="editingBanner" class="hidden items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs">
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Đang chỉnh sửa tin nhắn cũ — gửi sẽ tạo nhánh mới từ đây</span>
+                    </span>
+                    <button type="button" onclick="cancelEditMessage()" class="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-white">Hủy</button>
+                </div>
+
+                <!-- Input Box Wrapper -->
+                <div id="inputBoxWrapper" class="relative rounded-[28px] bg-gemini-lightSidebar dark:bg-[#1b2238]/90 border border-gray-300/80 dark:border-blue-400/20 focus-within:border-blue-500/60 shadow-lg backdrop-blur-md transition-all">
+
+                    <!-- Attachment Previews -->
+                    <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-4 pt-3 pb-1"></div>
+
+                    <div class="flex items-end gap-1.5 p-2 pl-2.5">
+                        <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.md,.json,.csv,.js,.py,.html,.css,.c,.cpp,.h,.ino,.xml,.yaml,.yml,.sql,.log" class="hidden" onchange="handleFileSelect(event)">
+
+                        <button type="button" onclick="document.getElementById('fileInput').click()" class="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-200 transition-colors shrink-0" title="Thêm ảnh hoặc tài liệu">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+
+                        <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ tạo & chỉnh sửa ảnh AI">
+                            <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i>
+                            <span class="hidden sm:inline">Tạo ảnh</span>
+                        </button>
+
+                        <button type="button" id="silentCodeBtn" onclick="toggleSilentCodeMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Viết code ngầm trong nền, chỉ hiển thị khi hoàn thành">
+                            <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="hidden sm:inline">Gom code</span>
+                        </button>
+
+                        <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-36 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
+
+                        <button type="button" id="sendBtn" onclick="handleSendOrStop()" class="w-10 h-10 rounded-full bg-[#3b66f5] hover:bg-blue-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm active:scale-95" title="Gửi tin nhắn">
+                            <i id="sendIcon" data-lucide="arrow-up" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-max max-w-[90vw]"></div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#181a20] w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/15 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-blue-500/15 text-blue-500">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </div>
+                    <h2 class="text-lg font-semibold">Cấu hình API Key &amp; Trợ lý</h2>
+                </div>
+                <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Google Gemini API Key (để trống nếu dùng môi trường sẵn)</label>
+                    <div class="relative">
+                        <input type="password" id="apiKeyInput" placeholder="AIzaSy... (hoặc để trống)" class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 font-mono text-[16px] sm:text-sm">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                            <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
+                        Lấy API Key tại <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-400 hover:underline">Google AI Studio</a>. Khi có Key riêng, hệ thống sẽ tự động quét danh sách model khả dụng.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Chỉ dẫn hệ thống (System Instruction - Tùy chọn)</label>
+                    <textarea id="systemInstructionInput" rows="3" placeholder="Ví dụ: Bạn là trợ lý AI thân thiện, trả lời ngắn gọn, dễ hiểu bằng tiếng Việt..." class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 text-[16px] sm:text-sm"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5 mt-6">
+                <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">Hủy</button>
+                <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm transition-colors">Lưu &amp; Quét Model</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODEL & QUOTA MANAGER Modal (Phase 1 & 2) -->
     <div id="quotaManagerModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-2 sm:p-4">
         <div class="bg-white dark:bg-[#14161d] w-full max-w-4xl max-h-[92dvh] rounded-3xl shadow-2xl border border-gray-200 dark:border-white/15 flex flex-col overflow-hidden">
@@ -1728,7 +1817,11 @@
         }
 
         async function saveSessionsToStorage() {
-            await ChatDB.set(STORAGE_KEYS.SESSIONS, state.sessions);
+            const snapshot = JSON.parse(JSON.stringify(state.sessions));
+            await ChatDB.set(STORAGE_KEYS.SESSIONS, snapshot);
+            try {
+                localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(snapshot));
+            } catch (e) {}
             localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId || '');
             updateContextStats();
         }
@@ -1737,7 +1830,7 @@
             return state.sessions.find(s => s.id === state.activeSessionId) || null;
         }
 
-        function createNewChat(shouldRender = true) {
+        async function createNewChat(shouldRender = true) {
             const newSession = {
                 id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 title: 'Cuộc trò chuyện mới',
@@ -1751,7 +1844,7 @@
             state.editingIndex = null;
             updateEditingBannerUI();
             renderAttachmentsPreview();
-            saveSessionsToStorage();
+            await saveSessionsToStorage();
 
             if (shouldRender) {
                 renderSidebarHistory();
@@ -1763,14 +1856,14 @@
             }
         }
 
-        function switchSession(sessionId) {
+        async function switchSession(sessionId) {
             if (state.isGenerating) return;
             state.activeSessionId = sessionId;
             state.pendingAttachments = [];
             state.editingIndex = null;
             updateEditingBannerUI();
             renderAttachmentsPreview();
-            saveSessionsToStorage();
+            await saveSessionsToStorage();
             renderSidebarHistory();
             renderActiveSession();
             if (window.innerWidth < 768) {
@@ -1778,16 +1871,18 @@
             }
         }
 
-        function deleteSession(e, sessionId) {
+        async function deleteSession(e, sessionId) {
             e.stopPropagation();
             if (state.isGenerating) return;
             state.sessions = state.sessions.filter(s => s.id !== sessionId);
             if (state.sessions.length === 0) {
-                createNewChat(false);
-            } else if (state.activeSessionId === sessionId) {
-                state.activeSessionId = state.sessions[0].id;
+                await createNewChat(false);
+            } else {
+                if (state.activeSessionId === sessionId) {
+                    state.activeSessionId = state.sessions[0].id;
+                }
+                await saveSessionsToStorage();
             }
-            saveSessionsToStorage();
             renderSidebarHistory();
             renderActiveSession();
             showToast('Đã xóa đoạn chat', 'info');
