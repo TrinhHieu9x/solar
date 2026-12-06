@@ -1658,6 +1658,13 @@
                     try {
                         const parsed = JSON.parse(jsonStr);
                         const candidate = parsed.candidates?.[0];
+                        if (candidate?.finishReason) {
+                            console.log('Gemini Finish Reason:', candidate.finishReason);
+                        }
+                        
+                        if (parsed.usageMetadata) {
+                            console.log('Gemini Token Usage:', parsed.usageMetadata);
+                        }
                         if (candidate) {
                             const parts = candidate.content?.parts || [];
                             for (const part of parts) {
