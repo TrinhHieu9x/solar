@@ -169,7 +169,7 @@
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
         }
         .code-scroll-viewport {
-            max-height: 720px; /* Gấp đôi chiều cao cũ (360px -> 720px) */
+            max-height: 720px;
             overflow: auto;
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
@@ -397,19 +397,16 @@
                             <i data-lucide="plus" class="w-5 h-5"></i>
                         </button>
 
-                        <!-- Nút bật/tắt chế độ Tạo ảnh AI -->
                         <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ tạo & chỉnh sửa ảnh AI">
                             <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i>
                             <span class="hidden md:inline">Tạo ảnh</span>
                         </button>
 
-                        <!-- Nút bật/tắt chế độ Tạo video Veo -->
                         <button type="button" id="videoModeBtn" onclick="toggleVideoGenMode()" class="h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ tạo video AI (Veo)">
                             <i data-lucide="video" class="w-4 h-4 text-rose-400"></i>
                             <span class="hidden md:inline">Tạo video</span>
                         </button>
 
-                        <!-- Nút bật/tắt Gom code ngầm -->
                         <button type="button" id="silentCodeBtn" onclick="toggleSilentCodeMode()" class="h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Viết code ngầm trong nền, chỉ hiển thị khi hoàn thành">
                             <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i>
                             <span class="hidden md:inline">Gom code</span>
@@ -1310,17 +1307,44 @@
             showToast('Đã sao chép nội dung để chia sẻ!', 'success');
         }
 
-        async function shareGeneratedImage(mimeType, base64Data, index) {
+        function getStoredImageItem(msgIndex, imgIndex) {
+            const session = getCurrentSession();
+            return session?.messages?.[msgIndex]?.generatedImages?.[imgIndex] || null;
+        }
+
+        function getStoredVideoItem(msgIndex, vidIndex) {
+            const session = getCurrentSession();
+            return session?.messages?.[msgIndex]?.generatedVideos?.[vidIndex] || null;
+        }
+
+        function downloadImageByIndex(msgIndex, imgIndex) {
+            const img = getStoredImageItem(msgIndex, imgIndex);
+            if (!img || !img.base64) return;
+            const mimeType = img.mimeType || 'image/png';
+            const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png';
+            const link = document.createElement('a');
+            link.href = `data:${mimeType};base64,${img.base64}`;
+            link.download = `gemini-ai-image-${Date.now()}-${imgIndex + 1}.${ext}`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Đang tải ảnh xuống...', 'success');
+        }
+
+        async function shareImageByIndex(msgIndex, imgIndex) {
+            const img = getStoredImageItem(msgIndex, imgIndex);
+            if (!img || !img.base64) return;
             try {
+                const mimeType = img.mimeType || 'image/png';
                 const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png';
-                const byteString = atob(base64Data);
+                const byteString = atob(img.base64);
                 const ab = new ArrayBuffer(byteString.length);
                 const ia = new Uint8Array(ab);
                 for (let i = 0; i < byteString.length; i++) {
                     ia[i] = byteString.charCodeAt(i);
                 }
                 const blob = new Blob([ab], { type: mimeType });
-                const file = new File([blob], `gemini-image-${index + 1}.${ext}`, { type: mimeType });
+                const file = new File([blob], `gemini-image-${imgIndex + 1}.${ext}`, { type: mimeType });
 
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     await navigator.share({ files: [file], title: 'Ảnh tạo bởi Gemini AI' });
@@ -1329,32 +1353,40 @@
             } catch (err) {
                 if (err.name === 'AbortError') return;
             }
-            downloadGeneratedImage(mimeType, base64Data, index);
+            downloadImageByIndex(msgIndex, imgIndex);
         }
 
-        function downloadGeneratedVideo(videoSrc, index) {
+        function getVideoSrcFromItem(vid) {
+            if (!vid) return '';
+            return vid.base64 ? `data:${vid.mimeType || 'video/mp4'};base64,${vid.base64}` : (vid.url || '');
+        }
+
+        function downloadVideoByIndex(msgIndex, vidIndex) {
+            const vid = getStoredVideoItem(msgIndex, vidIndex);
+            const vidSrc = getVideoSrcFromItem(vid);
+            if (!vidSrc) return;
             const link = document.createElement('a');
-            link.href = videoSrc;
-            link.download = `gemini-veo-video-${Date.now()}-${index + 1}.mp4`;
+            link.href = vidSrc;
+            link.download = `gemini-veo-video-${Date.now()}-${vidIndex + 1}.mp4`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             showToast('Đang tải video xuống...', 'success');
         }
 
-        async function shareGeneratedVideo(videoSrc, index) {
+        async function shareVideoByIndex(msgIndex, vidIndex) {
+            const vid = getStoredVideoItem(msgIndex, vidIndex);
+            const vidSrc = getVideoSrcFromItem(vid);
+            if (!vidSrc) return;
             if (navigator.share) {
                 try {
-                    await navigator.share({
-                        title: 'Video tạo bởi Gemini Veo',
-                        url: videoSrc
-                    });
+                    await navigator.share({ title: 'Video tạo bởi Gemini Veo', url: vidSrc });
                     return;
                 } catch (err) {
                     if (err.name === 'AbortError') return;
                 }
             }
-            copyTextToClipboard(videoSrc);
+            copyTextToClipboard(vidSrc);
             showToast('Đã sao chép liên kết video!', 'success');
         }
 
@@ -1435,16 +1467,16 @@
                                     <div class="relative rounded-2xl overflow-hidden border border-gray-200 dark:border-white/15 bg-black/30 max-w-full sm:max-w-md shadow-xl">
                                         <div class="relative">
                                             <img src="data:${img.mimeType};base64,${img.base64}" class="w-full h-auto max-h-[440px] object-contain block mx-auto" alt="Ảnh AI tạo">
-                                            <button type="button" onclick="downloadGeneratedImage('${img.mimeType}', '${img.base64}', ${idx})" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition-all active:scale-90" title="Lưu ảnh về máy">
+                                            <button type="button" onclick="downloadImageByIndex(${msgIndex}, ${idx})" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-md transition-all active:scale-90" title="Lưu ảnh về máy">
                                                 <i data-lucide="download" class="w-4 h-4"></i>
                                             </button>
                                         </div>
                                         <div class="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#161821] border-t border-white/10 text-xs text-gray-200">
-                                            <button type="button" onclick="downloadGeneratedImage('${img.mimeType}', '${img.base64}', ${idx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 font-medium transition-colors">
+                                            <button type="button" onclick="downloadImageByIndex(${msgIndex}, ${idx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 font-medium transition-colors">
                                                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                                                 <span>Lưu ảnh</span>
                                             </button>
-                                            <button type="button" onclick="shareGeneratedImage('${img.mimeType}', '${img.base64}', ${idx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-200 font-medium transition-colors">
+                                            <button type="button" onclick="shareImageByIndex(${msgIndex}, ${idx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-200 font-medium transition-colors">
                                                 <i data-lucide="share" class="w-3.5 h-3.5"></i>
                                                 <span>Chia sẻ</span>
                                             </button>
@@ -1461,16 +1493,16 @@
                         ${hasVideos ? `
                             <div class="mt-3 flex flex-col gap-3">
                                 ${msg.generatedVideos.map((vid, idx) => {
-                                    const vidSrc = vid.base64 ? `data:${vid.mimeType || 'video/mp4'};base64,${vid.base64}` : vid.url;
+                                    const vidSrc = getVideoSrcFromItem(vid);
                                     return `
                                         <div class="relative rounded-2xl overflow-hidden border border-gray-200 dark:border-white/15 bg-black/40 max-w-full sm:max-w-md shadow-xl">
-                                            <video src="${vidSrc}" controls playsinline loop class="w-full h-auto max-h-[440px] object-contain block mx-auto bg-black"></video>
+                                            <video src="${escapeHtml(vidSrc)}" controls playsinline loop class="w-full h-auto max-h-[440px] object-contain block mx-auto bg-black"></video>
                                             <div class="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#161821] border-t border-white/10 text-xs text-gray-200">
-                                                <button type="button" onclick="downloadGeneratedVideo('${vidSrc}', ${idx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 font-medium transition-colors">
+                                                <button type="button" onclick="downloadVideoByIndex(${msgIndex}, ${idx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 font-medium transition-colors">
                                                     <i data-lucide="download" class="w-3.5 h-3.5"></i>
                                                     <span>Lưu video</span>
                                                 </button>
-                                                <button type="button" onclick="shareGeneratedVideo('${vidSrc}', ${idx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-200 font-medium transition-colors">
+                                                <button type="button" onclick="shareVideoByIndex(${msgIndex}, ${idx})" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-200 font-medium transition-colors">
                                                     <i data-lucide="share" class="w-3.5 h-3.5"></i>
                                                     <span>Chia sẻ</span>
                                                 </button>
@@ -1605,7 +1637,7 @@
             const codeEl = pre.querySelector('code');
             let lang = customLang || 'code';
             if (!customLang && codeEl && codeEl.className) {
-                const match = codeEl.className.match(/language-(\w+)/);
+                const match = codeEl.className.match(/language-([a-zA-Z0-9_-]+)/);
                 if (match) lang = match[1];
             }
 
@@ -1729,30 +1761,26 @@
             return matches ? matches.length % 2 !== 0 : false;
         }
 
-        function downloadGeneratedImage(mimeType, base64Data, index) {
-            const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png';
-            const link = document.createElement('a');
-            link.href = `data:${mimeType};base64,${base64Data}`;
-            link.download = `gemini-ai-image-${Date.now()}-${index + 1}.${ext}`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            showToast('Đang tải ảnh xuống...', 'success');
-        }
-
+        // Kiểm tra ý định tạo video an toàn, không dùng regex phức tạp gây lỗi pattern trên iOS
         function isVideoGenerationIntent(text) {
             if (state.videoGenMode) return true;
-            if (state.model.includes('veo')) return true;
+            if (String(state.model || '').includes('veo')) return true;
             if (!text) return false;
-            return /(tạo|làm|sinh|render|generate|create)\s+(giúp\s+mình\s+|cho\s+tôi\s+|một\s+)?(video|clip|thước\s+phim|phim\s+ngắn)/i.test(text.toLowerCase());
+            const lower = text.toLowerCase();
+            const hasMediaWord = lower.includes('video') || lower.includes('clip') || lower.includes('thước phim') || lower.includes('phim ngắn');
+            const hasActionWord = lower.includes('tạo') || lower.includes('làm') || lower.includes('sinh') || lower.includes('render') || lower.includes('generate') || lower.includes('create');
+            return hasMediaWord && hasActionWord;
         }
 
         function isImageGenerationIntent(text) {
             if (state.imageGenMode) return true;
-            if (state.model.includes('image') || state.model.includes('imagen')) return true;
+            const m = String(state.model || '');
+            if (m.includes('image') || m.includes('imagen')) return true;
             if (!text) return false;
             const lower = text.toLowerCase();
-            return /(tạo|vẽ|sinh|render|generate|create|draw)\s+(giúp\s+mình\s+|cho\s+tôi\s+|một\s+|bức\s+)?(ảnh|hình\s+ảnh|tranh|bức\s+tranh|image|picture|photo|illustration|logo|poster)/i.test(lower);
+            const hasMediaWord = lower.includes('ảnh') || lower.includes('hình ảnh') || lower.includes('tranh') || lower.includes('image') || lower.includes('photo') || lower.includes('logo');
+            const hasActionWord = lower.includes('tạo') || lower.includes('vẽ') || lower.includes('sinh') || lower.includes('render') || lower.includes('generate') || lower.includes('create') || lower.includes('draw');
+            return hasMediaWord && hasActionWord;
         }
 
         function getBestImageModel() {
@@ -1771,7 +1799,7 @@
 
         function getBestVideoModel() {
             const availableIds = state.availableModels.map(m => m.id);
-            if (state.model.includes('veo')) return state.model;
+            if (String(state.model || '').includes('veo')) return state.model;
             const veoMatch = availableIds.find(id => id.includes('veo'));
             return veoMatch || 'veo-2.0-generate-001';
         }
@@ -1849,7 +1877,6 @@
             });
         }
 
-        // Luồng tạo video bằng Gemini Veo API (predictLongRunning + poll operation)
         async function generateVideoResponse(modelMessageObj, promptText, attachments) {
             const videoModel = getBestVideoModel();
             const messagesList = document.getElementById('messagesList');
@@ -1894,12 +1921,11 @@
                 throw new Error(startData.error?.message || `Lỗi khởi tạo video HTTP ${startRes.status}`);
             }
 
-            let operationName = startData.name;
+            const operationName = startData.name;
             if (!operationName) {
                 throw new Error('API không trả về mã tác vụ (operation name) cho video.');
             }
 
-            // Thăm dò trạng thái render video tối đa ~3 phút (mỗi 5 giây)
             let attempts = 0;
             const maxAttempts = 36;
             let opResult = startData;
@@ -1915,7 +1941,8 @@
                     }, { once: true });
                 });
 
-                const pollUrl = `[https://generativelanguage.googleapis.com/v1beta/$](https://generativelanguage.googleapis.com/v1beta/$){operationName}?key=${encodeURIComponent(state.apiKey)}`;
+                const cleanOpName = String(operationName).replace(/^\/+/, '');
+                const pollUrl = `[https://generativelanguage.googleapis.com/v1beta/$](https://generativelanguage.googleapis.com/v1beta/$){cleanOpName}?key=${encodeURIComponent(state.apiKey)}`;
                 const pollRes = await fetch(pollUrl, { signal: state.abortController.signal });
                 opResult = await pollRes.json();
                 if (!pollRes.ok) {
@@ -2218,7 +2245,8 @@
                     modelMessageObj.text += '\n\n*[Đã dừng tạo phản hồi]*';
                 } else {
                     console.error('Gemini API Error:', error);
-                    modelMessageObj.text = `⚠️ **Đã xảy ra lỗi khi gọi Gemini API:**\n\n\`${error.message}\``;
+                    const safeErr = String(error?.message || error || 'Lỗi không xác định');
+                    modelMessageObj.text = `⚠️ **Đã xảy ra lỗi khi gọi Gemini API:**\n\n\`${safeErr}\``;
                 }
             } finally {
                 state.isGenerating = false;
@@ -2231,7 +2259,7 @@
 
         function escapeHtml(str) {
             if (!str) return '';
-            return str
+            return String(str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
