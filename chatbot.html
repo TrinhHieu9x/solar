@@ -394,6 +394,12 @@
                             <span class="hidden sm:inline">Tạo ảnh</span>
                         </button>
 
+                        <!-- Nút bật/tắt Gom code ngầm (chỉ hiện toàn bộ đoạn code khi hoàn tất) -->
+                        <button type="button" id="silentCodeBtn" onclick="toggleSilentCodeMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Viết code ngầm trong nền, chỉ hiển thị khi hoàn thành">
+                            <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="hidden sm:inline">Gom code</span>
+                        </button>
+
                         <!-- Auto-resizing Textarea (16px chống tự động zoom trên iPhone) -->
                         <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-36 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
 
@@ -567,6 +573,7 @@
             activeSessionId: localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || null,
             fontSize: localStorage.getItem(STORAGE_KEYS.FONT_SIZE) || 'normal',
             imageGenMode: false,
+            silentCodeMode: false,
             pendingAttachments: [],
             isGenerating: false,
             abortController: null
@@ -1318,9 +1325,35 @@
                 showToast('Đã bật chế độ Tạo & Sửa ảnh AI', 'info');
             } else {
                 btn.className = 'h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent';
-                input.placeholder = 'Hỏi Gemini';
+                input.placeholder = state.silentCodeMode ? 'Yêu cầu viết code (gom ngầm đến khi xong)...' : 'Hỏi Gemini';
                 showToast('Đã chuyển về chế độ Chat thông thường', 'info');
             }
+        }
+
+        function toggleSilentCodeMode() {
+            state.silentCodeMode = !state.silentCodeMode;
+            const btn = document.getElementById('silentCodeBtn');
+            const input = document.getElementById('promptInput');
+
+            if (state.silentCodeMode) {
+                btn.className = 'h-10 px-3 rounded-full bg-emerald-600/25 text-emerald-300 border border-emerald-400/50 flex items-center gap-1.5 transition-all shrink-0 text-xs font-semibold shadow-xs';
+                if (!state.imageGenMode) {
+                    input.placeholder = 'Yêu cầu viết code (gom ngầm đến khi xong)...';
+                }
+                showToast('Đã bật Gom code ngầm: chỉ hiện khi viết xong', 'info');
+            } else {
+                btn.className = 'h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent';
+                if (!state.imageGenMode) {
+                    input.placeholder = 'Hỏi Gemini';
+                }
+                showToast('Đã tắt Gom code ngầm (hiển thị theo luồng)', 'info');
+            }
+        }
+
+        function hasUnclosedCodeFence(text) {
+            if (!text) return false;
+            const matches = text.match(/```/g);
+            return matches ? matches.length % 2 !== 0 : false;
         }
 
         function downloadGeneratedImage(mimeType, base64Data, index) {
@@ -1604,6 +1637,18 @@
                 const messagesList = document.getElementById('messagesList');
                 const lastMsgContainer = messagesList.lastElementChild;
                 const markdownContainer = lastMsgContainer.querySelector('.markdown-body');
+                let silentCharCount = 0;
+
+                const renderSilentProgress = () => {
+                    const kb = (new Blob([modelMessageObj.text]).size / 1024).toFixed(1);
+                    markdownContainer.innerHTML = `
+                        <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm text-emerald-300">
+                            <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+                            <span>Đang viết code ngầm trong nền... (<b>${silentCharCount.toLocaleString()}</b> ký tự • <b>${kb} KB</b>) — Sẽ hiển thị toàn bộ khi hoàn tất.</span>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                };
 
                 const processSSELine = (line) => {
                     const trimmed = line.trim();
@@ -1618,13 +1663,18 @@
                             for (const part of parts) {
                                 if (part.text) {
                                     modelMessageObj.text += part.text;
+                                    silentCharCount += part.text.length;
                                 }
                             }
                             if (candidate.finishReason === 'MAX_TOKENS') {
                                 modelMessageObj.isTruncated = true;
                             }
-                            markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
-                            lucide.createIcons();
+                            if (state.silentCodeMode) {
+                                renderSilentProgress();
+                            } else {
+                                markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
+                                lucide.createIcons();
+                            }
                             scrollToBottom();
                         }
                     } catch (e) {}
@@ -1647,6 +1697,11 @@
                     for (const line of lines) {
                         processSSELine(line);
                     }
+                }
+
+                // Tự động đánh dấu bị đứt đoạn nếu dừng ở giữa khối code ```
+                if (hasUnclosedCodeFence(modelMessageObj.text)) {
+                    modelMessageObj.isTruncated = true;
                 }
 
             } catch (error) {
