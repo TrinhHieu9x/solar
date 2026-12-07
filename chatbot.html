@@ -110,6 +110,7 @@
         body {
             font-size: calc(1rem * var(--ui-font-scale, 1));
         }
+        #currentModelBadge,
         header button,
         header span,
         aside button,
@@ -133,7 +134,7 @@
         #quotaManagerModal select,
         #quotaManagerModal td,
         #quotaManagerModal th {
-            font-size: calc(1em * var(--ui-font-scale, 1));
+            font-size: calc(14px * var(--ui-font-scale, 1)) !important;
         }
         svg,
         [data-lucide] {
@@ -1036,10 +1037,89 @@
         function updateContextStats() {
             const activeSession = state.sessions.find((s) => s.id === state.activeSessionId);
             const count = activeSession?.messages?.length || 0;
+            const summaryCount = activeSession?.summaryNote ? 1 : 0;
             const pill = document.getElementById('contextStats');
             const detail = document.getElementById('modalContextDetail');
-            if (pill) pill.textContent = `Chat liền mạch • ${count} tin nhắn`;
-            if (detail) detail.textContent = `Phiên hiện tại: ${count} tin nhắn trong bộ nhớ ngữ cảnh`;
+            if (pill) {
+                pill.textContent = summaryCount
+                    ? `Chat liền mạch • ${count} tin nhắn • Có tóm tắt ngữ cảnh`
+                    : `Chat liền mạch • ${count} tin nhắn`;
+            }
+            if (detail) {
+                detail.textContent = `Phiên hiện tại: ${count} tin nhắn trong bộ nhớ ngữ cảnh${summaryCount ? ' (đã có bản tóm tắt ngữ cảnh trước/sau)' : ''}`;
+            }
+        }
+
+        function persistSessions() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions || []));
+                if (state.activeSessionId) {
+                    localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId);
+                }
+            } catch (err) {
+                console.warn('Không thể lưu toàn bộ sessions vào localStorage:', err);
+            }
+        }
+
+        function loadPersistedSessions() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+                const parsed = raw ? JSON.parse(raw) : [];
+                if (Array.isArray(parsed) && parsed.length) {
+                    state.sessions = parsed.map((s) => ({
+                        id: s.id || ('chat-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                        title: s.title || 'Cuộc trò chuyện mới',
+                        summaryNote: s.summaryNote || '',
+                        messages: Array.isArray(s.messages)
+                            ? s.messages.map((m) => ({ ...m, generating: false }))
+                            : []
+                    }));
+                }
+                const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+                if (savedActive && state.sessions.some((s) => s.id === savedActive)) {
+                    state.activeSessionId = savedActive;
+                } else if (state.sessions.length) {
+                    state.activeSessionId = state.sessions[0].id;
+                }
+            } catch (_) {
+                state.sessions = [];
+            }
+        }
+
+        function buildRollingContextWithSummary(session, targetIndex) {
+            const allPrior = (session?.messages || []).slice(0, targetIndex).filter((m) => !m.generating && String(m.text || '').trim());
+            const recentWindow = allPrior.slice(-12);
+            const olderMessages = allPrior.slice(0, -12);
+
+            if (!olderMessages.length) {
+                return recentWindow.map((m) => ({
+                    role: m.role === 'user' ? 'user' : 'model',
+                    parts: [{ text: m.text || '' }]
+                }));
+            }
+
+            // Tóm tắt các lượt trao đổi trước đó để giữ ngữ cảnh trước/sau gọn gàng
+            const compactBullets = olderMessages.slice(-24).map((m) => {
+                const roleLabel = m.role === 'user' ? 'Người dùng' : 'AI';
+                const cleanLine = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+                return `- ${roleLabel}: ${cleanLine}`;
+            });
+            session.summaryNote = compactBullets.join('\n');
+
+            return [
+                {
+                    role: 'user',
+                    parts: [{ text: `[Tóm tắt ngữ cảnh các tin nhắn trước đó]\n${session.summaryNote}` }]
+                },
+                {
+                    role: 'model',
+                    parts: [{ text: 'Đã nắm rõ bối cảnh các tin nhắn trước đó và tiếp tục nối mạch hội thoại sau.' }]
+                },
+                ...recentWindow.map((m) => ({
+                    role: m.role === 'user' ? 'user' : 'model',
+                    parts: [{ text: m.text || '' }]
+                }))
+            ];
         }
 
         function renderChatHistory() {
@@ -1064,11 +1144,12 @@
 
         function createNewChat() {
             const newId = 'chat-' + Date.now();
-            const newSession = { id: newId, title: 'Cuộc trò chuyện mới', messages: [] };
+            const newSession = { id: newId, title: 'Cuộc trò chuyện mới', summaryNote: '', messages: [] };
             state.sessions.unshift(newSession);
             state.activeSessionId = newId;
             state.editingMessageIndex = null;
             document.getElementById('editingBanner')?.classList.add('hidden');
+            persistSessions();
             renderChatHistory();
             renderMessages();
             updateContextStats();
@@ -1083,6 +1164,7 @@
             state.activeSessionId = sessionId;
             state.editingMessageIndex = null;
             document.getElementById('editingBanner')?.classList.add('hidden');
+            persistSessions();
             renderChatHistory();
             renderMessages();
             updateContextStats();
@@ -1098,6 +1180,7 @@
             if (state.activeSessionId === sessionId) {
                 state.activeSessionId = state.sessions[0].id;
             }
+            persistSessions();
             renderChatHistory();
             renderMessages();
             updateContextStats();
@@ -1261,6 +1344,7 @@
 
             session.messages.push({ role: 'user', text: fullUserText });
             const aiMsgIndex = session.messages.push({ role: 'model', text: '', generating: true }) - 1;
+            persistSessions();
 
             if (input) {
                 input.value = '';
@@ -1284,16 +1368,12 @@
                         text: `Chưa có **Google Gemini API Key** riêng.\n\nBạn hãy bấm vào nút **API Sẵn sàng / Cài đặt API Key & Vai trò** ở góc trên để nhập API Key (từ Google AI Studio), sau đó gửi lại tin nhắn nhé.`,
                         generating: false
                     };
+                    persistSessions();
                     renderMessages();
                     return;
                 }
 
-                const contents = session.messages
-                    .slice(0, aiMsgIndex)
-                    .map((m) => ({
-                        role: m.role === 'user' ? 'user' : 'model',
-                        parts: [{ text: m.text || '' }]
-                    }));
+                const contents = buildRollingContextWithSummary(session, aiMsgIndex);
 
                 const bodyPayload = { contents };
                 if (state.systemInstruction) {
@@ -1325,6 +1405,7 @@
                     .join('') || '(Không có nội dung phản hồi)';
 
                 session.messages[aiMsgIndex] = { role: 'model', text: replyText, generating: false };
+                persistSessions();
                 renderMessages();
             } catch (err) {
                 const isTimeout = timeoutCtrl.didTimeout();
@@ -1336,6 +1417,7 @@
                         : `Lỗi khi gọi Gemini API: ${err.message || err}`;
 
                 session.messages[aiMsgIndex] = { role: 'model', text: messageText, generating: false };
+                persistSessions();
                 renderMessages();
                 if (!isAbort) showToast(messageText, 'error');
             } finally {
@@ -1959,6 +2041,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             syncMobileViewport();
+            loadPersistedSessions();
             ensureQuotaStateInitialized();
             applyTheme();
             setFontSize(state.fontSize);
