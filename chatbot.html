@@ -575,6 +575,14 @@
                             <option value="Other">Khác</option>
                         </select>
                     </div>
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                        <button type="button" onclick="setAllQuotaModelsEnabled(true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 transition-colors">
+                            Chọn tất cả
+                        </button>
+                        <button type="button" onclick="setAllQuotaModelsEnabled(false)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-500/15 hover:bg-gray-500/25 text-gray-600 dark:text-gray-300 border border-gray-500/25 transition-colors">
+                            Bỏ chọn tất cả
+                        </button>
+                    </div>
 
                     <!-- Models Table -->
                     <div class="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
@@ -1586,12 +1594,34 @@
             scrollToBottom();
         }
 
-        function continueGeneration() {
+        async function continueGeneration() {
             if (state.isGenerating) return;
-            const input = document.getElementById('promptInput');
-            if (!input) return;
-            input.value = 'Hãy tiếp tục viết chính xác phần còn lại ngay tại chỗ bị dừng, không lặp lại nội dung đã viết.';
-            sendMessage();
+            const session = getCurrentSession();
+            if (!session) return;
+
+            // Tiếp tục ngay trong message model đang dở, không tạo user message/tab mới.
+            let modelMsgIndex = -1;
+            for (let i = session.messages.length - 1; i >= 0; i--) {
+                const msg = session.messages[i];
+                if (msg.role === 'model' && (msg.isTruncated || msg.text)) {
+                    modelMsgIndex = i;
+                    break;
+                }
+            }
+            if (modelMsgIndex < 0) {
+                showToast('Không tìm thấy câu trả lời đang viết dở.', 'error');
+                return;
+            }
+
+            const target = session.messages[modelMsgIndex];
+            if (!target.retryConfig) {
+                target.retryConfig = {
+                    model: String(state.model || '').replace(/^models\//, '').trim(),
+                    systemInstruction: state.systemInstruction,
+                    imageGenMode: state.imageGenMode || String(state.model).includes('image')
+                };
+            }
+            await executeAssistantTurn(session, modelMsgIndex, target.retryConfig, true);
         }
 
         function appendMessageElement(msg, msgIndex, isStreaming = false) {
@@ -2270,6 +2300,30 @@
                     </tr>
                 `;
             }).join('');
+        }
+
+        async function setAllQuotaModelsEnabled(isEnabled) {
+            const models = Array.isArray(state.availableModels) ? state.availableModels : [];
+            if (!models.length) {
+                showToast('Chưa có danh sách model để cập nhật.', 'info');
+                return;
+            }
+
+            for (const model of models) {
+                const cfg = getModelQuotaConfig(model.id);
+                cfg.enabled = isEnabled;
+                cfg.updatedAt = Date.now();
+                state.quotaConfigs[model.id] = cfg;
+                model.enabled = isEnabled;
+                await ChatDB.set(cfg.key, cfg, ChatDB.stores.MODEL_CONFIGS);
+            }
+
+            localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
+            renderQuotaManagerModelsTable();
+            renderModelDropdownList();
+            showToast(isEnabled
+                ? `Đã bật ${models.length} model.`
+                : `Đã bỏ chọn ${models.length} model.`, 'success');
         }
 
         async function toggleModelEnabledInQuota(modelId, isEnabled) {
@@ -3223,7 +3277,7 @@
             }
         }
 
-        async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null) {
+        async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null, isContinuation = false) {
             const modelMessageObj = session.messages[modelMessageIndex];
             if (!modelMessageObj) return;
 
@@ -3252,8 +3306,11 @@
                 return;
             }
 
-            modelMessageObj.text = '';
-            modelMessageObj.generatedImages = [];
+            const previousResponseText = isContinuation ? (modelMessageObj.text || '') : '';
+            if (!isContinuation) {
+                modelMessageObj.text = '';
+                modelMessageObj.generatedImages = [];
+            }
             modelMessageObj.isTruncated = false;
             modelMessageObj.canRetry = false;
             modelMessageObj.retryConfig = {
@@ -3268,9 +3325,19 @@
             renderSidebarHistory();
             renderActiveSession();
 
-            const historySession = {
-                messages: session.messages.slice(0, modelMessageIndex)
-            };
+            let historyMessages = session.messages.slice(0, modelMessageIndex);
+            if (isContinuation) {
+                // Đưa phần đã sinh vào history với role=model rồi yêu cầu nối tiếp.
+                // Không thêm message hiển thị vào session; chỉ thêm vào payload gửi API.
+                historyMessages = historyMessages.concat([
+                    { role: 'model', text: previousResponseText },
+                    {
+                        role: 'user',
+                        text: 'Hãy tiếp tục chính xác từ điểm kết thúc của câu trả lời ngay trước. Không lặp lại bất kỳ nội dung nào đã có. Nếu đang viết mã nguồn, hãy tiếp tục cùng một tệp, giữ nguyên tên biến, cấu trúc, quy ước và định dạng; không tạo phiên bản khác và không mở đầu bằng một câu trả lời mới.'
+                    }
+                ]);
+            }
+            const historySession = { messages: historyMessages };
             const contentsPayload = buildGeminiContentsPayload(historySession);
 
             state.abortController = new AbortController();
