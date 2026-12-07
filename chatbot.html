@@ -1083,6 +1083,7 @@
             const container = document.getElementById('modelListContainer');
             if (!container) return;
 
+            // ĐÃ SỬA: Lọc chính xác các model được tích Bật (`enabled: true` hoặc mặc định chưa lưu cấu hình là true)
             const enabledModels = state.availableModels.filter(m => isModelEnabledInProject(m.id));
             const displayList = enabledModels.length > 0 ? enabledModels : state.availableModels;
 
@@ -1214,7 +1215,7 @@
             const val = (input?.value || '').replace(/^models\//, '').trim();
             if (!val) return;
             if (!state.availableModels.some(m => m.id === val)) {
-                state.availableModels.unshift({ id: val, name: val, desc: 'Model tùy chỉnh' });
+                state.availableModels.unshift({ id: val, name: val, desc: 'Model tùy chỉnh', enabled: true });
                 localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
             }
             input.value = '';
@@ -1306,7 +1307,6 @@
         }
 
         function createEmptyQuotaLimit() {
-            // Distinguishes null (unconfigured), 0 (disabled/zero quota), and { unlimited: true }
             return {
                 rpm: null,
                 tpm: null,
@@ -1336,7 +1336,6 @@
                 localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, state.activeProjectId);
             }
 
-            // Auto-switch to project bound to the current API key fingerprint if found
             if (state.apiKey) {
                 const fp = await computeKeyFingerprint(state.apiKey);
                 const matched = projects.find(p => Array.isArray(p.keyFingerprints) && p.keyFingerprints.includes(fp));
@@ -3106,7 +3105,6 @@
                         try {
                             const parsed = JSON.parse(jsonStr);
                             if (parsed.usageMetadata) {
-                                // Keep only the latest cumulative usageMetadata from SSE stream (never double count)
                                 latestUsageMetadata = parsed.usageMetadata;
                                 debugEntry.response.rawBody = { usageMetadata: parsed.usageMetadata };
                             }
@@ -3198,7 +3196,6 @@
                         });
                     }
 
-                    // If stream already emitted partial content, NEVER auto-retry & duplicate output
                     if (hasReceivedPartialContent) {
                         err.hasReceivedPartialContent = true;
                         err.classified = classified;
@@ -3241,7 +3238,6 @@
 
             const selectedModelClean = String(targetModel || '').replace(/^models\//, '').trim();
 
-            // Run Request Gate before dispatching
             const gate = checkQuotaRequestGate(selectedModelClean);
             if (!gate.allowed) {
                 modelMessageObj.text = `⛔ **Request Gate đã chặn yêu cầu trước khi gửi:**\n\n- **Model:** \`${selectedModelClean}\`\n- **Lý do:** ${gate.reason}`;
@@ -3310,7 +3306,6 @@
                 const lastMsgContainer = messagesList?.lastElementChild;
                 const markdownContainer = lastMsgContainer?.querySelector('.markdown-body');
 
-                // Strict single-model execution: NEVER auto-switch models
                 await executeChatStreamWithModel(selectedModelClean, requestBody, modelMessageObj, markdownContainer);
 
                 modelMessageObj.canRetry = false;
@@ -3323,7 +3318,6 @@
                     modelMessageObj.text += '\n\n*[Đã dừng tạo phản hồi]*';
                     modelMessageObj.canRetry = true;
                 } else if (error.hasReceivedPartialContent) {
-                    // Preserve partial streamed content without duplicating; allow manual retry or continue
                     modelMessageObj.text += `\n\n---\n⚠️ **Phản hồi bị gián đoạn giữa chừng** (\`${error.message || 'Mất kết nối luồng SSE'}\`). Nội dung đã nhận được giữ nguyên bên trên. Bạn có thể bấm **Viết tiếp phần còn lại** hoặc **Thử lại** từ đầu.`;
                     modelMessageObj.isTruncated = true;
                     modelMessageObj.canRetry = true;
@@ -3369,7 +3363,6 @@
             const session = getCurrentSession();
             if (!session || !session.messages[modelMsgIndex] || session.messages[modelMsgIndex].role !== 'model') return;
 
-            // Keep user message & conversation history intact; replace only the failed assistant slot and start a fresh retry cycle
             const targetMsg = session.messages[modelMsgIndex];
             const retrySnapshot = targetMsg.retryConfig || {
                 model: state.model,
