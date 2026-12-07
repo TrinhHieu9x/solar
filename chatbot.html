@@ -57,7 +57,8 @@
             position: fixed;
             inset: 0;
             width: 100%;
-            height: 100dvh;
+            height: 100%;
+            max-height: 100dvh;
             overflow: hidden;
             overscroll-behavior: none;
             touch-action: pan-x pan-y;
@@ -198,10 +199,21 @@
             overflow-wrap: anywhere;
             word-break: break-word;
         }
+
+        /* Keep header pinned cleanly when mobile keyboard pushes layout */
+        .app-fixed-header {
+            position: relative;
+            top: 0;
+            z-index: 30;
+            flex-shrink: 0;
+            padding-top: env(safe-area-inset-top, 0px);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+        }
     </style>
 </head>
-<body class="bg-gemini-lightBg dark:bg-gemini-darkBg text-gray-800 dark:text-gray-100 fixed inset-0 w-full h-[100dvh] flex overflow-hidden overscroll-none selection:bg-blue-500/30 transition-colors duration-200">
-
+<body class="bg-gemini-lightBg dark:bg-gemini-darkBg text-gray-800 dark:text-gray-100 fixed inset-0 w-full h-full max-h-[100dvh] flex overflow-hidden overscroll-none selection:bg-blue-500/30 transition-colors duration-200">
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden backdrop-blur-xs transition-opacity"></div>
 
@@ -268,25 +280,26 @@
     </aside>
 
     <!-- Main Chat Area -->
-    <main class="flex-1 flex flex-col h-full relative min-w-0 gemini-app-glow">
+    <main class="flex-1 flex flex-col h-full max-h-full overflow-hidden relative min-w-0 gemini-app-glow">
 
         <!-- Top Header Bar -->
-        <header class="h-16 px-3.5 sm:px-5 flex items-center justify-between shrink-0 z-20">
-            <div class="flex items-center gap-2 min-w-0">
-                <button type="button" onclick="toggleSidebar()" class="md:hidden w-10 h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center shrink-0 transition-colors active:scale-95" title="Mở lịch sử chat">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
+        <header class="app-fixed-header h-14 px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-30 bg-gemini-lightBg/95 dark:bg-[#0e1017]/95 border-b border-gray-200/70 dark:border-white/10">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+                <button type="button" onclick="toggleSidebar()" class="md:hidden w-9 h-9 rounded-full bg-gray-200/70 dark:bg-white/[0.08] hover:bg-gray-300 dark:hover:bg-white/[0.14] flex items-center justify-center shrink-0 transition-colors active:scale-95" title="Mở lịch sử chat">
+                    <i data-lucide="menu" class="w-4 h-4"></i>
                 </button>
 
                 <!-- Model Selector Dropdown -->
-                <div class="relative min-w-0">
-                    <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-gray-200/60 dark:hover:bg-white/10 transition-colors max-w-[180px] sm:max-w-xs">
-                        <span id="currentModelBadge" class="text-sm sm:text-base font-medium truncate text-gray-800 dark:text-gray-200">
+                <div id="modelSelectorWrapper" class="relative min-w-0">
+                    <button type="button" id="modelSelectorBtn" onclick="event.stopPropagation(); toggleModelDropdown()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-200/60 dark:bg-white/[0.07] hover:bg-gray-200 dark:hover:bg-white/[0.12] border border-transparent dark:border-white/10 transition-all max-w-[165px] sm:max-w-xs active:scale-95">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                        <span id="currentModelBadge" class="text-xs sm:text-sm font-medium truncate text-gray-800 dark:text-gray-100">
                             gemini-3-flash-preview
                         </span>
-                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 shrink-0"></i>
                     </button>
 
-                    <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-80 rounded-2xl bg-white dark:bg-[#1a1c23] shadow-2xl border border-gray-200 dark:border-white/15 z-50 flex flex-col max-h-[70dvh] overflow-hidden">
+                    <div id="modelDropdown" onclick="event.stopPropagation()" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-80 rounded-2xl bg-white dark:bg-[#181b24] shadow-2xl border border-gray-200 dark:border-white/15 z-50 flex flex-col max-h-[70dvh] overflow-hidden">
                         <div class="px-3.5 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between shrink-0">
                             <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chọn Model AI</span>
                             <button type="button" onclick="fetchAvailableModels(true)" id="refreshModelsBtn" class="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-blue-500/10 transition-colors" title="Kiểm tra danh sách model từ API Key">
@@ -308,16 +321,12 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="createNewChat()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center transition-colors active:scale-95" title="Cuộc trò chuyện mới">
-                    <i data-lucide="square-pen" class="w-4 h-4"></i>
-                </button>
-
-                <button type="button" onclick="openSettingsModal()" id="apiKeyStatusBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all active:scale-95 shadow-sm">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" onclick="openSettingsModal()" id="apiKeyStatusBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all active:scale-95 shadow-xs">
                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                     <span id="apiKeyStatusText">API Sẵn sàng</span>
                 </button>
-                <button type="button" onclick="openQuotaManagerModal()" id="purpleBrainQuotaBtn" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all" title="Model & Quota Manager">
+                <button type="button" onclick="openQuotaManagerModal()" id="purpleBrainQuotaBtn" class="relative w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all" title="Model & Quota Manager">
                     <i data-lucide="brain-circuit" class="w-4 h-4"></i>
                     <span id="quotaStatusDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0b0c10]"></span>
                 </button>
@@ -581,7 +590,7 @@
                         <table class="w-full text-left border-collapse text-xs sm:text-sm">
                             <thead>
                                 <tr class="bg-gray-100/80 dark:bg-[#1d202b] text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-white/10">
-                                    <th class="py-2.5 px-3 font-semibold">Bật</th>
+                                    <th class="py-2.5 px-3 font-semibold">Chọn dùng</th>
                                     <th class="py-2.5 px-3 font-semibold">Model &amp; ID</th>
                                     <th class="py-2.5 px-3 font-semibold">Loại</th>
                                     <th class="py-2.5 px-3 font-semibold">Context / Out</th>
@@ -752,2748 +761,1176 @@
             ACTIVE_SESSION: 'gemini_clone_active_session',
             THEME: 'gemini_clone_theme',
             FONT_SIZE: 'gemini_clone_font_size',
-            ACTIVE_PROJECT: 'gemini_clone_active_project'
+            ACTIVE_PROJECT: 'gemini_clone_active_project',
+            REQUEST_TIMEOUT_SEC: 'gemini_clone_request_timeout_sec'
         };
 
-        const FONT_SIZES = {
-            small: { label: 'Nhỏ', value: '0.85rem' },
-            normal: { label: 'Chuẩn', value: '0.96rem' },
-            large: { label: 'Lớn', value: '1.1rem' },
-            xlarge: { label: 'Rất lớn', value: '1.25rem' }
-        };
-
-        const DEFAULT_MODELS = [
-            { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', desc: 'Tốc độ nhanh, đa phương thức & lập trình', badge: 'Khuyên dùng', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null },
-            { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: 'Model ổn định, phản hồi nhanh', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null },
-            { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Suy luận & phân tích chuyên sâu', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null }
+        const DEFAULT_REQUEST_TIMEOUT_SEC = 180;
+        const FLASH_REQUEST_TIMEOUT_SEC = 90;
+        const DEFAULT_FALLBACK_MODELS = [
+            'gemini-3-flash-preview',
+            'gemini-2.5-flash',
+            'gemini-2.5-pro',
+            'gemini-2.5-flash-lite'
         ];
 
-        const ChatDB = {
-            dbName: 'GeminiCloneDB',
-            dbVersion: 2,
-            storeName: 'sessionsStore',
-            stores: {
-                SESSIONS: 'sessionsStore',
-                PROJECTS: 'quota_projects',
-                MODEL_CONFIGS: 'quota_model_configs',
-                RESERVATIONS: 'quota_reservations',
-                USAGE_LOGS: 'quota_usage_logs'
-            },
-            open() {
-                return new Promise((resolve, reject) => {
-                    try {
-                        const req = indexedDB.open(this.dbName, this.dbVersion);
-                        req.onupgradeneeded = (e) => {
-                            const db = e.target.result;
-                            if (!db.objectStoreNames.contains('sessionsStore')) {
-                                db.createObjectStore('sessionsStore');
-                            }
-                            if (!db.objectStoreNames.contains('quota_projects')) {
-                                db.createObjectStore('quota_projects', { keyPath: 'id' });
-                            }
-                            if (!db.objectStoreNames.contains('quota_model_configs')) {
-                                const cfgStore = db.createObjectStore('quota_model_configs', { keyPath: 'key' });
-                                cfgStore.createIndex('projectId', 'projectId', { unique: false });
-                            }
-                            if (!db.objectStoreNames.contains('quota_reservations')) {
-                                const resStore = db.createObjectStore('quota_reservations', { keyPath: 'id' });
-                                resStore.createIndex('projectId', 'projectId', { unique: false });
-                            }
-                            if (!db.objectStoreNames.contains('quota_usage_logs')) {
-                                const logStore = db.createObjectStore('quota_usage_logs', { keyPath: 'id' });
-                                logStore.createIndex('projectId', 'projectId', { unique: false });
-                            }
-                        };
-                        req.onsuccess = () => resolve(req.result);
-                        req.onerror = () => reject(req.error);
-                    } catch (err) {
-                        reject(err);
-                    }
-                });
-            },
-            async get(key, store = 'sessionsStore') {
-                try {
-                    const db = await this.open();
-                    return await new Promise((resolve, reject) => {
-                        const tx = db.transaction(store, 'readonly');
-                        const req = tx.objectStore(store).get(key);
-                        req.onsuccess = () => resolve(req.result);
-                        req.onerror = () => reject(req.error);
-                    });
-                } catch (e) {
-                    return null;
-                }
-            },
-            async set(key, val, store = 'sessionsStore') {
-                try {
-                    const db = await this.open();
-                    await new Promise((resolve, reject) => {
-                        const tx = db.transaction(store, 'readwrite');
-                        const objStore = tx.objectStore(store);
-                        const req = objStore.keyPath ? objStore.put(val) : objStore.put(val, key);
-                        req.onsuccess = () => resolve();
-                        req.onerror = () => reject(req.error);
-                    });
-                } catch (e) {
-                    console.error('IndexedDB Save Error:', e);
-                }
-            },
-            async getAll(store) {
-                try {
-                    const db = await this.open();
-                    return await new Promise((resolve, reject) => {
-                        const tx = db.transaction(store, 'readonly');
-                        const req = tx.objectStore(store).getAll();
-                        req.onsuccess = () => resolve(req.result || []);
-                        req.onerror = () => reject(req.error);
-                    });
-                } catch (e) {
-                    return [];
-                }
-            }
-        };
-
-        let state = {
+        const state = {
             apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '',
             model: localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-3-flash-preview',
-            availableModels: JSON.parse(localStorage.getItem(STORAGE_KEYS.AVAILABLE_MODELS) || 'null') || DEFAULT_MODELS,
+            availableModels: [],
+            customModels: [],
             systemInstruction: localStorage.getItem(STORAGE_KEYS.SYS_PROMPT) || '',
             sessions: [],
-            activeSessionId: localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || null,
+            activeSessionId: null,
+            theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'dark',
             fontSize: localStorage.getItem(STORAGE_KEYS.FONT_SIZE) || 'normal',
+            activeProjectId: localStorage.getItem(STORAGE_KEYS.ACTIVE_PROJECT) || 'default-project',
+            requestTimeoutSec: DEFAULT_REQUEST_TIMEOUT_SEC,
+            isGenerating: false,
+            abortController: null,
+            attachments: [],
             imageGenMode: false,
             silentCodeMode: false,
-            pendingAttachments: [],
-            editingIndex: null,
-            isGenerating: false,
+            editingMessageIndex: null,
             userScrolledUp: false,
-            abortController: null,
-            // Quota Manager State (Phase 1 & 2)
-            quotaProjects: [],
-            activeProjectId: localStorage.getItem(STORAGE_KEYS.ACTIVE_PROJECT) || 'default_project',
-            quotaConfigs: {},
             qmActiveTab: 'models',
-            qmEditingModelId: null,
-            debugRequestLogs: []
+            qmProjects: [],
+            qmModelsByProject: {},
+            debugLogs: []
         };
 
+        function getTimeoutSecForModel(modelId) {
+            const normalized = String(modelId || '').toLowerCase();
+            return normalized.includes('flash') ? FLASH_REQUEST_TIMEOUT_SEC : DEFAULT_REQUEST_TIMEOUT_SEC;
+        }
+
+        function createRequestTimeoutController(parentSignal, timeoutMs) {
+            const controller = new AbortController();
+            let timedOut = false;
+
+            const onParentAbort = () => controller.abort(parentSignal?.reason || new DOMException('Aborted', 'AbortError'));
+            if (parentSignal) {
+                if (parentSignal.aborted) {
+                    onParentAbort();
+                } else {
+                    parentSignal.addEventListener('abort', onParentAbort, { once: true });
+                }
+            }
+
+            const timerId = setTimeout(() => {
+                timedOut = true;
+                controller.abort(new DOMException('Request timeout', 'TimeoutError'));
+            }, timeoutMs);
+
+            return {
+                signal: controller.signal,
+                didTimeout: () => timedOut,
+                cleanup: () => {
+                    clearTimeout(timerId);
+                    if (parentSignal) parentSignal.removeEventListener('abort', onParentAbort);
+                }
+            };
+        }
+
         // ==========================================
-        // 2. INITIALIZATION & UI CONTROLS
+        // 2. CORE UI, SIDEBAR, THEME & FONT CONTROLS
         // ==========================================
-        window.addEventListener('DOMContentLoaded', async () => {
-            try {
-                if (window.marked && typeof window.marked.setOptions === 'function') {
-                    window.marked.setOptions({
-                        breaks: true,
-                        gfm: true
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (!sidebar) return;
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('-translate-x-full');
+                if (overlay) overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                if (overlay) overlay.classList.add('hidden');
+            }
+        }
+
+        function applyTheme() {
+            const root = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            const text = document.getElementById('themeText');
+            if (state.theme === 'dark') {
+                root.classList.add('dark');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+                if (text) text.textContent = 'Giao diện Sáng';
+            } else {
+                root.classList.remove('dark');
+                if (icon) icon.setAttribute('data-lucide', 'moon');
+                if (text) text.textContent = 'Giao diện Tối';
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            localStorage.setItem(STORAGE_KEYS.THEME, state.theme);
+            applyTheme();
+        }
+
+        function setFontSize(sizeKey) {
+            const map = {
+                small: { px: '0.86rem', label: 'Nhỏ' },
+                normal: { px: '0.96rem', label: 'Chuẩn' },
+                large: { px: '1.08rem', label: 'Lớn' },
+                xlarge: { px: '1.2rem', label: 'Rất lớn' }
+            };
+            const cfg = map[sizeKey] || map.normal;
+            state.fontSize = sizeKey in map ? sizeKey : 'normal';
+            localStorage.setItem(STORAGE_KEYS.FONT_SIZE, state.fontSize);
+            document.documentElement.style.setProperty('--chat-font-size', cfg.px);
+
+            const labelEl = document.getElementById('fontSizeLabel');
+            if (labelEl) labelEl.textContent = cfg.label;
+
+            document.querySelectorAll('.font-size-btn').forEach((btn) => {
+                btn.classList.remove('bg-blue-600', 'text-white', 'font-semibold');
+            });
+            const activeBtn = document.getElementById(`fontBtn-${state.fontSize}`);
+            if (activeBtn) activeBtn.classList.add('bg-blue-600', 'text-white', 'font-semibold');
+        }
+
+        function autoResizeTextarea(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 144) + 'px';
+        }
+
+        function handleInputKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) {
+                e.preventDefault();
+                handleSendOrStop();
+            }
+        }
+
+        function usePromptSuggestion(promptText) {
+            const input = document.getElementById('promptInput');
+            if (!input) return;
+            input.value = promptText;
+            autoResizeTextarea(input);
+            input.focus();
+        }
+
+        function toggleImageGenMode() {
+            state.imageGenMode = !state.imageGenMode;
+            const btn = document.getElementById('imageModeBtn');
+            if (btn) {
+                btn.classList.toggle('bg-purple-500/20', state.imageGenMode);
+                btn.classList.toggle('border-purple-400/40', state.imageGenMode);
+                btn.classList.toggle('text-purple-300', state.imageGenMode);
+            }
+            showToast(state.imageGenMode ? 'Đã bật chế độ Tạo & Chỉnh sửa ảnh' : 'Đã tắt chế độ Tạo ảnh', 'info');
+        }
+
+        function toggleSilentCodeMode() {
+            state.silentCodeMode = !state.silentCodeMode;
+            const btn = document.getElementById('silentCodeBtn');
+            if (btn) {
+                btn.classList.toggle('bg-emerald-500/20', state.silentCodeMode);
+                btn.classList.toggle('border-emerald-400/40', state.silentCodeMode);
+                btn.classList.toggle('text-emerald-300', state.silentCodeMode);
+            }
+            showToast(state.silentCodeMode ? 'Đã bật chế độ Gom code ngầm' : 'Đã tắt chế độ Gom code ngầm', 'info');
+        }
+
+        function handleFileSelect(event) {
+            const files = Array.from(event.target?.files || []);
+            if (!files.length) return;
+            files.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    state.attachments.push({
+                        name: file.name,
+                        mimeType: file.type || 'text/plain',
+                        dataUrl: String(reader.result || '')
                     });
-                }
-                refreshIcons();
-                preventPinchZoom();
-                setupLeftSwipeScroll();
-                initTheme();
-                applyFontSizeUI();
-                await initQuotaManagerStore();
-                updateApiKeyStatusUI();
-                updateModelBadgeUI();
-                renderModelDropdownList();
-                await loadSessionsFromStorage();
-                renderSidebarHistory();
-                renderActiveSession();
-                updateContextStats();
-
-                document.addEventListener('click', (e) => {
-                    const dropdown = document.getElementById('modelDropdown');
-                    const btn = document.getElementById('modelSelectorBtn');
-                    if (dropdown && !dropdown.classList.contains('hidden')) {
-                        if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
-                            dropdown.classList.add('hidden');
-                        }
-                    }
-                });
-
-                if (state.apiKey) {
-                    fetchAvailableModels(false);
-                }
-            } catch (err) {
-                console.error('Init Error:', err);
-            }
-        });
-
-        function refreshIcons() {
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                window.lucide.createIcons();
-            }
+                    renderAttachmentsPreview();
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
         }
 
-        function preventPinchZoom() {
-            document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
-            let lastTouchEnd = 0;
-            document.addEventListener('touchend', (e) => {
-                const now = Date.now();
-                if (now - lastTouchEnd <= 280) {
-                    const target = e.target;
-                    if (!target.closest('pre') && !target.closest('#modelListContainer')) {
-                        e.preventDefault();
-                    }
-                }
-                lastTouchEnd = now;
-            }, { passive: false });
+        function removeAttachment(idx) {
+            state.attachments.splice(idx, 1);
+            renderAttachmentsPreview();
         }
 
-        // Allow swiping along the left edge or outside <pre> to scroll the main chat smoothly
-        function setupLeftSwipeScroll() {
-            const chatContainer = document.getElementById('chatContainer');
-            if (!chatContainer) return;
-
-            let lastY = 0;
-            let forceChatScroll = false;
-
-            chatContainer.addEventListener('touchstart', (e) => {
-                if (!e.touches || e.touches.length !== 1) return;
-                const touch = e.touches[0];
-                lastY = touch.clientY;
-                const insideCodePre = e.target.closest('pre');
-                forceChatScroll = !insideCodePre || touch.clientX <= window.innerWidth * 0.14;
-            }, { passive: true });
-
-            chatContainer.addEventListener('touchmove', (e) => {
-                if (!e.touches || e.touches.length !== 1) return;
-                const touch = e.touches[0];
-                const deltaY = lastY - touch.clientY;
-                lastY = touch.clientY;
-
-                if (forceChatScroll && e.target.closest('pre')) {
-                    chatContainer.scrollTop += deltaY;
-                }
-            }, { passive: true });
+        function renderAttachmentsPreview() {
+            const box = document.getElementById('attachmentsPreview');
+            if (!box) return;
+            if (!state.attachments.length) {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+                box.innerHTML = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            box.innerHTML = state.attachments.map((att, idx) => `
+                <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/10 dark:bg-white/10 text-xs max-w-[200px]">
+                    <span class="truncate font-medium">${escapeHtml(att.name)}</span>
+                    <button type="button" onclick="removeAttachment(${idx})" class="text-red-400 hover:text-red-300 font-bold">×</button>
+                </div>
+            `).join('');
         }
 
         function handleChatScroll() {
             const container = document.getElementById('chatContainer');
             const btn = document.getElementById('scrollToBottomBtn');
             if (!container || !btn) return;
-
             const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
-            const isFarFromBottom = distanceFromBottom > 120;
-
-            state.userScrolledUp = isFarFromBottom;
-            if (isFarFromBottom && container.scrollHeight > container.clientHeight + 60) {
-                btn.classList.remove('hidden');
-            } else {
-                btn.classList.add('hidden');
-            }
+            state.userScrolledUp = distanceFromBottom > 120;
+            btn.classList.toggle('hidden', !state.userScrolledUp);
         }
 
         function scrollToBottom(force = false) {
             const container = document.getElementById('chatContainer');
             if (!container) return;
-            if (force) {
-                state.userScrolledUp = false;
-            }
-            if (!state.userScrolledUp || force) {
+            if (force || !state.userScrolledUp) {
                 container.scrollTop = container.scrollHeight;
+                state.userScrolledUp = false;
+                const btn = document.getElementById('scrollToBottomBtn');
+                if (btn) btn.classList.add('hidden');
             }
-            handleChatScroll();
-        }
-
-        function initTheme() {
-            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
-            const isDark = savedTheme ? savedTheme === 'dark' : true;
-            setTheme(isDark, false);
-        }
-
-        function toggleTheme() {
-            const isCurrentlyDark = document.documentElement.classList.contains('dark');
-            setTheme(!isCurrentlyDark, true);
-        }
-
-        function setTheme(isDark, save = true) {
-            const html = document.documentElement;
-            const icon = document.getElementById('themeIcon');
-            const text = document.getElementById('themeText');
-
-            if (isDark) {
-                html.classList.add('dark');
-                if (icon) icon.setAttribute('data-lucide', 'sun');
-                if (text) text.textContent = 'Giao diện Sáng';
-            } else {
-                html.classList.remove('dark');
-                if (icon) icon.setAttribute('data-lucide', 'moon');
-                if (text) text.textContent = 'Giao diện Tối';
-            }
-
-            if (save) localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
-            refreshIcons();
-        }
-
-        function setFontSize(sizeKey) {
-            if (!FONT_SIZES[sizeKey]) return;
-            state.fontSize = sizeKey;
-            localStorage.setItem(STORAGE_KEYS.FONT_SIZE, sizeKey);
-            applyFontSizeUI();
-            showToast(`Đã đổi cỡ chữ: ${FONT_SIZES[sizeKey].label}`, 'info');
-        }
-
-        function applyFontSizeUI() {
-            const cfg = FONT_SIZES[state.fontSize] || FONT_SIZES.normal;
-            document.documentElement.style.setProperty('--chat-font-size', cfg.value);
-            const labelEl = document.getElementById('fontSizeLabel');
-            if (labelEl) labelEl.textContent = cfg.label;
-
-            document.querySelectorAll('.font-size-btn').forEach(btn => {
-                btn.className = 'font-size-btn py-1 text-xs rounded-md transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
-            });
-            const activeBtn = document.getElementById(`fontBtn-${state.fontSize}`);
-            if (activeBtn) {
-                activeBtn.className = 'font-size-btn py-1 text-xs rounded-md transition-all bg-blue-600 text-white font-semibold shadow-xs';
-            }
-        }
-
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            if (!sidebar || !overlay) return;
-            const isClosed = sidebar.classList.contains('-translate-x-full');
-            if (isClosed) {
-                sidebar.classList.remove('-translate-x-full');
-                overlay.classList.remove('hidden');
-            } else {
-                sidebar.classList.add('-translate-x-full');
-                overlay.classList.add('hidden');
-            }
-        }
-
-        function toggleModelDropdown() {
-            const dropdown = document.getElementById('modelDropdown');
-            if (!dropdown) return;
-            const isHidden = dropdown.classList.contains('hidden');
-            if (isHidden) {
-                renderModelDropdownList();
-                dropdown.classList.remove('hidden');
-                if (state.apiKey) {
-                    fetchAvailableModels(false);
-                }
-            } else {
-                dropdown.classList.add('hidden');
-            }
-        }
-
-        function renderModelDropdownList() {
-            const container = document.getElementById('modelListContainer');
-            if (!container) return;
-
-            const enabledModels = state.availableModels.filter(m => isModelEnabledInProject(m.id));
-            const displayList = enabledModels.length > 0 ? enabledModels : state.availableModels;
-
-            container.innerHTML = displayList.map(m => {
-                const isSelected = state.model === m.id;
-                const qBadge = getModelQuotaSummaryBadge(m.id);
-                return `
-                    <button type="button" onclick="selectModel('${escapeHtml(m.id)}')" class="w-full text-left px-3 py-2.5 rounded-xl flex items-start justify-between gap-2 transition-colors ${isSelected ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/5'}">
-                        <div class="min-w-0">
-                            <div class="text-sm font-medium flex items-center gap-1.5 flex-wrap">
-                                <span class="truncate">${escapeHtml(m.name || m.id)}</span>
-                                ${m.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400">${escapeHtml(m.badge)}</span>` : ''}
-                                ${qBadge}
-                            </div>
-                            <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(m.desc || m.id)}</div>
-                        </div>
-                        ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0 mt-1"></i>' : ''}
-                    </button>
-                `;
-            }).join('');
-            refreshIcons();
-        }
-
-        function detectGeminiModelType(modelObj) {
-            const id = String(modelObj.name || modelObj.id || '').toLowerCase();
-            const methods = Array.isArray(modelObj.supportedGenerationMethods) ? modelObj.supportedGenerationMethods : [];
-            if (methods.includes('bidiGenerateContent') || id.includes('live') || id.includes('native-audio')) {
-                return 'Live';
-            }
-            if (id.includes('image') || id.includes('imagen')) {
-                return 'Image';
-            }
-            if (methods.includes('generateContent')) {
-                return 'Text';
-            }
-            return 'Other';
-        }
-
-        async function fetchAvailableModels(showFeedback = true) {
-            if (!state.apiKey) {
-                if (showFeedback) showToast('Đang dùng môi trường mặc định (nhập Key riêng nếu muốn quét danh sách).', 'info');
-                return;
-            }
-
-            const icon = document.getElementById('refreshModelsIcon');
-            if (icon) icon.classList.add('animate-spin');
-
-            try {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.apiKey)}`;
-                const res = await fetch(url);
-                const data = await res.json();
-
-                if (!res.ok) {
-                    throw new Error(data.error?.message || `Lỗi HTTP ${res.status}`);
-                }
-
-                const rawModels = Array.isArray(data.models) ? data.models : [];
-                const supported = rawModels
-                    .filter(m => {
-                        const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
-                        return methods.includes('generateContent') || methods.includes('bidiGenerateContent');
-                    })
-                    .map(m => {
-                        const id = (m.name || '').replace(/^models\//, '');
-                        const modelType = detectGeminiModelType(m);
-                        let badge = '';
-                        if (id === 'gemini-3-flash-preview' || id === 'gemini-2.5-flash') badge = 'Khuyên dùng';
-                        else if (modelType === 'Image') badge = 'Tạo ảnh';
-                        else if (modelType === 'Live') badge = 'Live';
-
-                        const existing = state.availableModels.find(x => x.id === id);
-                        return {
-                            id,
-                            name: m.displayName || id,
-                            desc: m.description ? m.description.split('.')[0] : id,
-                            badge,
-                            modelType,
-                            enabled: existing ? existing.enabled !== false : true,
-                            apiInputTokenLimit: typeof m.inputTokenLimit === 'number' ? m.inputTokenLimit : null,
-                            apiOutputTokenLimit: typeof m.outputTokenLimit === 'number' ? m.outputTokenLimit : null
-                        };
-                    })
-                    .filter(m => m.id);
-
-                if (supported.length > 0) {
-                    supported.sort((a, b) => {
-                        if (a.id === 'gemini-3-flash-preview') return -1;
-                        if (b.id === 'gemini-3-flash-preview') return 1;
-                        if (a.id === 'gemini-2.5-flash') return -1;
-                        if (b.id === 'gemini-2.5-flash') return 1;
-                        return a.id.localeCompare(b.id);
-                    });
-
-                    state.availableModels = supported;
-                    localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(supported));
-
-                    const exists = supported.some(m => m.id === state.model);
-                    if (!exists) {
-                        showToast(`Cảnh báo: Model đang chọn (${state.model}) không nằm trong danh sách API trả về.`, 'info');
-                    }
-
-                    renderModelDropdownList();
-                    if (!document.getElementById('quotaManagerModal')?.classList.contains('hidden')) {
-                        renderQuotaManagerModelsTable();
-                        populateQuotaEditorModelSelect();
-                    }
-                    if (showFeedback) showToast(`Đã tìm thấy ${supported.length} model khả dụng!`, 'success');
-                }
-            } catch (err) {
-                console.error('Fetch Models Error:', err);
-                if (showFeedback) showToast(`Không quét được model: ${err.message}`, 'error');
-            } finally {
-                if (icon) icon.classList.remove('animate-spin');
-            }
-        }
-
-        function selectModel(modelId) {
-            const cleanId = String(modelId || '').replace(/^models\//, '').trim();
-            state.model = cleanId;
-            localStorage.setItem(STORAGE_KEYS.MODEL, cleanId);
-            updateModelBadgeUI();
-            renderModelDropdownList();
-            document.getElementById('modelDropdown')?.classList.add('hidden');
-            showToast(`Đã chọn model: ${cleanId}`, 'success');
-        }
-
-        function applyCustomModel() {
-            const input = document.getElementById('customModelInput');
-            const val = (input?.value || '').replace(/^models\//, '').trim();
-            if (!val) return;
-            if (!state.availableModels.some(m => m.id === val)) {
-                state.availableModels.unshift({ id: val, name: val, desc: 'Model tùy chỉnh' });
-                localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
-            }
-            input.value = '';
-            selectModel(val);
-        }
-
-        function updateModelBadgeUI() {
-            const badge = document.getElementById('currentModelBadge');
-            if (badge) badge.textContent = state.model;
-        }
-
-        function openSettingsModal() {
-            const modal = document.getElementById('settingsModal');
-            if (!modal) return;
-            document.getElementById('apiKeyInput').value = state.apiKey;
-            document.getElementById('systemInstructionInput').value = state.systemInstruction;
-            modal.classList.remove('hidden');
-            refreshIcons();
-        }
-
-        function closeSettingsModal() {
-            document.getElementById('settingsModal')?.classList.add('hidden');
-        }
-
-        function toggleApiKeyVisibility() {
-            const input = document.getElementById('apiKeyInput');
-            const icon = document.getElementById('eyeIcon');
-            if (!input || !icon) return;
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.setAttribute('data-lucide', 'eye-off');
-            } else {
-                input.type = 'password';
-                icon.setAttribute('data-lucide', 'eye');
-            }
-            refreshIcons();
-        }
-
-        async function saveSettings() {
-            const keyVal = (document.getElementById('apiKeyInput')?.value || '').trim();
-            const sysVal = (document.getElementById('systemInstructionInput')?.value || '').trim();
-
-            state.apiKey = keyVal;
-            state.systemInstruction = sysVal;
-
-            localStorage.setItem(STORAGE_KEYS.API_KEY, keyVal);
-            localStorage.setItem(STORAGE_KEYS.SYS_PROMPT, sysVal);
-
-            updateApiKeyStatusUI();
-            closeSettingsModal();
-            showToast('Đã lưu cấu hình!', 'success');
-
-            if (state.apiKey) {
-                await fetchAvailableModels(true);
-            }
-        }
-
-        function updateApiKeyStatusUI() {
-            const btn = document.getElementById('apiKeyStatusBtn');
-            const text = document.getElementById('apiKeyStatusText');
-            if (!btn || !text) return;
-
-            btn.className = 'flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 transition-all active:scale-95';
-            text.textContent = state.apiKey ? 'API Key riêng' : 'API Sẵn sàng';
-        }
-
-        function openMemoryModal() {
-            openQuotaManagerModal('context');
-        }
-
-        function closeMemoryModal() {
-            closeQuotaManagerModal();
-        }
-
-        // ==========================================
-        // 2B. MODEL & QUOTA MANAGER (PHASE 1 & 2)
-        // ==========================================
-        async function computeKeyFingerprint(apiKey) {
-            if (!apiKey) return 'env_default';
-            try {
-                if (window.crypto && window.crypto.subtle) {
-                    const msgUint8 = new TextEncoder().encode(apiKey);
-                    const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
-                    const hashArray = Array.from(new Uint8Array(hashBuffer));
-                    return 'key_' + hashArray.slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
-                }
-            } catch (e) {}
-            return 'key_' + apiKey.length + '_' + apiKey.slice(-4);
-        }
-
-        function createEmptyQuotaLimit() {
-            // Distinguishes null (unconfigured), 0 (disabled/zero quota), and { unlimited: true }
-            return {
-                rpm: null,
-                tpm: null,
-                rpd: null,
-                contextWindow: null,
-                outputTokenLimit: null,
-                resetTimezone: 'America/Los_Angeles'
-            };
-        }
-
-        async function initQuotaManagerStore() {
-            let projects = await ChatDB.getAll(ChatDB.stores.PROJECTS);
-            if (!Array.isArray(projects) || projects.length === 0) {
-                const defaultProj = {
-                    id: 'default_project',
-                    name: 'Default Google Cloud Project',
-                    keyFingerprints: [],
-                    createdAt: Date.now()
-                };
-                await ChatDB.set(defaultProj.id, defaultProj, ChatDB.stores.PROJECTS);
-                projects = [defaultProj];
-            }
-            state.quotaProjects = projects;
-
-            if (!projects.some(p => p.id === state.activeProjectId)) {
-                state.activeProjectId = projects[0].id;
-                localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, state.activeProjectId);
-            }
-
-            // Auto-switch to project bound to the current API key fingerprint if found
-            if (state.apiKey) {
-                const fp = await computeKeyFingerprint(state.apiKey);
-                const matched = projects.find(p => Array.isArray(p.keyFingerprints) && p.keyFingerprints.includes(fp));
-                if (matched) {
-                    state.activeProjectId = matched.id;
-                    localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, matched.id);
-                }
-            }
-
-            await loadQuotaConfigsForActiveProject();
-        }
-
-        async function loadQuotaConfigsForActiveProject() {
-            const allConfigs = await ChatDB.getAll(ChatDB.stores.MODEL_CONFIGS);
-            const map = {};
-            allConfigs.forEach(item => {
-                if (item.projectId === state.activeProjectId) {
-                    map[item.modelId] = item;
-                }
-            });
-            state.quotaConfigs = map;
-        }
-
-        function getModelQuotaConfig(modelId) {
-            return state.quotaConfigs[modelId] || {
-                key: `${state.activeProjectId}::${modelId}`,
-                projectId: state.activeProjectId,
-                modelId: modelId,
-                enabled: true,
-                limits: createEmptyQuotaLimit(),
-                updatedAt: null
-            };
-        }
-
-        function isModelEnabledInProject(modelId) {
-            const cfg = state.quotaConfigs[modelId];
-            if (cfg && typeof cfg.enabled === 'boolean') return cfg.enabled;
-            const m = state.availableModels.find(x => x.id === modelId);
-            return m ? m.enabled !== false : true;
-        }
-
-        function formatQuotaMetricValue(val) {
-            if (val === null || val === undefined) return 'Chưa cấu hình';
-            if (val === 'Unlimited' || (typeof val === 'object' && val.unlimited === true)) return 'Unlimited';
-            if (val === 0) return '0 (Khóa)';
-            return Number(val).toLocaleString();
-        }
-
-        function getModelQuotaSummaryBadge(modelId) {
-            const cfg = state.quotaConfigs[modelId];
-            if (!cfg || !cfg.limits) {
-                return `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-500/20 text-gray-400">Chưa cấu hình</span>`;
-            }
-            const { rpm, tpm, rpd } = cfg.limits;
-            if (rpm === 0 || tpm === 0 || rpd === 0) {
-                return `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400">Quota = 0</span>`;
-            }
-            if (rpm === null && tpm === null && rpd === null) {
-                return `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-500/20 text-gray-400">Chưa cấu hình</span>`;
-            }
-            return `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">Đã cấu hình</span>`;
-        }
-
-        async function openQuotaManagerModal(defaultTab = 'models') {
-            const modal = document.getElementById('quotaManagerModal');
-            if (!modal) return;
-
-            const detail = document.getElementById('modalContextDetail');
-            const session = getCurrentSession();
-            const count = session ? session.messages.length : 0;
-            if (detail) detail.textContent = `Phiên hiện tại: ${count} tin nhắn trong bộ nhớ ngữ cảnh`;
-
-            await renderQmProjectSelector();
-            renderQuotaManagerModelsTable();
-            populateQuotaEditorModelSelect();
-            switchQmTab(defaultTab);
-
-            modal.classList.remove('hidden');
-            refreshIcons();
-        }
-
-        function closeQuotaManagerModal() {
-            document.getElementById('quotaManagerModal')?.classList.add('hidden');
-        }
-
-        function switchQmTab(tabKey) {
-            state.qmActiveTab = tabKey;
-            ['models', 'editor', 'debug', 'context'].forEach(key => {
-                const panel = document.getElementById(`qmTabPanel-${key}`);
-                const btn = document.getElementById(`qmTabBtn-${key}`);
-                if (!panel || !btn) return;
-                if (key === tabKey) {
-                    panel.classList.remove('hidden');
-                    btn.className = 'qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-blue-500 whitespace-nowrap';
-                } else {
-                    panel.classList.add('hidden');
-                    btn.className = 'qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap';
-                }
-            });
-            if (tabKey === 'debug') {
-                renderDebugLogsPanel();
-            }
-            refreshIcons();
-        }
-
-        function copyMessageByIndex(msgIndex) {
-            const session = getCurrentSession();
-            if (!session || !session.messages[msgIndex]) return;
-            const text = session.messages[msgIndex].text || '';
-            if (!text) return;
-            copyTextToClipboard(text);
-        }
-
-        // ==========================================
-        // 5. FILE ATTACHMENTS
-        // ==========================================
-        async function handleFileSelect(event) {
-            const files = Array.from(event.target.files || []);
-            if (files.length === 0) return;
-            for (const file of files) {
-                await processAndAttachFile(file);
-            }
-            event.target.value = '';
-        }
-
-        async function processAndAttachFile(file) {
-            const maxBytes = 15 * 1024 * 1024;
-            if (file.size > maxBytes) {
-                showToast(`Tệp "${file.name}" vượt quá giới hạn 15MB.`, 'error');
-                return;
-            }
-
-            const isImage = file.type.startsWith('image/');
-            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-
-            if (isImage || isPdf) {
-                const base64 = await readFileAsBase64(file);
-                state.pendingAttachments.push({
-                    name: file.name,
-                    mimeType: file.type || (isPdf ? 'application/pdf' : 'image/jpeg'),
-                    type: isImage ? 'image' : 'pdf',
-                    base64: base64,
-                    size: file.size
-                });
-            } else {
-                const textContent = await readFileAsText(file);
-                state.pendingAttachments.push({
-                    name: file.name,
-                    mimeType: file.type || 'text/plain',
-                    type: 'document',
-                    textContent: textContent.slice(0, 120000),
-                    size: file.size
-                });
-            }
-
-            renderAttachmentsPreview();
-            showToast(`Đã đính kèm: ${file.name}`, 'success');
-        }
-
-        function readFileAsBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const result = String(reader.result || '');
-                    const base64 = result.split(',')[1] || '';
-                    resolve(base64);
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function readFileAsText(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(String(reader.result || ''));
-                reader.onerror = reject;
-                reader.readAsText(file, 'UTF-8');
-            });
-        }
-
-        function removeAttachment(index) {
-            state.pendingAttachments.splice(index, 1);
-            renderAttachmentsPreview();
-        }
-
-        function renderAttachmentsPreview() {
-            const container = document.getElementById('attachmentsPreview');
-            if (!container) return;
-
-            if (state.pendingAttachments.length === 0) {
-                container.classList.add('hidden');
-                container.innerHTML = '';
-                return;
-            }
-
-            container.classList.remove('hidden');
-            container.classList.add('flex');
-            container.innerHTML = state.pendingAttachments.map((att, idx) => {
-                if (att.type === 'image' && att.base64) {
-                    return `
-                        <div class="relative group rounded-xl overflow-hidden border border-white/15 w-16 h-16 bg-black/30 shrink-0">
-                            <img src="data:${att.mimeType};base64,${att.base64}" class="w-full h-full object-cover" alt="${escapeHtml(att.name)}">
-                            <button type="button" onclick="removeAttachment(${idx})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white flex items-center justify-center text-xs">×</button>
-                        </div>
-                    `;
-                }
-                return `
-                    <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs max-w-[200px]">
-                        <i data-lucide="file-text" class="w-4 h-4 text-blue-400 shrink-0"></i>
-                        <span class="truncate">${escapeHtml(att.name)}</span>
-                        <button type="button" onclick="removeAttachment(${idx})" class="text-gray-400 hover:text-white ml-1">×</button>
-                    </div>
-                `;
-            }).join('');
-            refreshIcons();
-        }
-
-        // ==========================================
-        // 6. RENDERING MESSAGES & MARKDOWN
-        // ==========================================
-        function renderActiveSession() {
-            const session = getCurrentSession();
-            const welcomeScreen = document.getElementById('welcomeScreen');
-            const messagesList = document.getElementById('messagesList');
-            if (!welcomeScreen || !messagesList) return;
-
-            if (!session || session.messages.length === 0) {
-                welcomeScreen.classList.remove('hidden');
-                messagesList.classList.add('hidden');
-                messagesList.innerHTML = '';
-                document.getElementById('scrollToBottomBtn')?.classList.add('hidden');
-                updateContextStats();
-                return;
-            }
-
-            welcomeScreen.classList.add('hidden');
-            messagesList.classList.remove('hidden');
-            messagesList.innerHTML = '';
-
-            session.messages.forEach((msg, idx) => {
-                const isLast = idx === session.messages.length - 1;
-                const isStreaming = state.isGenerating && isLast && msg.role === 'model';
-                appendMessageElement(msg, idx, isStreaming);
-            });
-
-            updateContextStats();
-            scrollToBottom();
-        }
-
-        function continueGeneration() {
-            if (state.isGenerating) return;
-            const input = document.getElementById('promptInput');
-            if (!input) return;
-            input.value = 'Hãy tiếp tục viết chính xác phần còn lại ngay tại chỗ bị dừng, không lặp lại nội dung đã viết.';
-            sendMessage();
-        }
-
-        function appendMessageElement(msg, msgIndex, isStreaming = false) {
-            const messagesList = document.getElementById('messagesList');
-            if (!messagesList) return;
-
-            const msgDiv = document.createElement('div');
-
-            if (msg.role === 'user') {
-                msgDiv.className = 'w-full min-w-0 flex flex-col items-end';
-                const attHtml = (msg.attachments && msg.attachments.length > 0)
-                    ? `<div class="flex flex-wrap gap-2 justify-end mb-2 max-w-[90%]">
-                        ${msg.attachments.map(att => {
-                            if (att.type === 'image' && att.base64) {
-                                return `<img src="data:${att.mimeType};base64,${att.base64}" class="max-h-52 rounded-2xl border border-white/15 object-contain" alt="${escapeHtml(att.name)}">`;
-                            }
-                            return `<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs"><i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i><span>${escapeHtml(att.name)}</span></div>`;
-                        }).join('')}
-                       </div>`
-                    : '';
-
-                const userContentHtml = formatUserMessageContent(msg.text || '');
-
-                msgDiv.innerHTML = `
-                    <div class="w-[90%] sm:w-[80%] min-w-0 flex flex-col items-end">
-                        ${attHtml}
-                        ${userContentHtml}
-                        <div class="flex items-center gap-1.5 mt-1.5 pr-1">
-                            ${msg.text ? `
-                                <button type="button" onclick="copyMessageByIndex(${msgIndex})" class="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép tin nhắn">
-                                    <i data-lucide="copy" class="w-3 h-3"></i>
-                                    <span>Sao chép</span>
-                                </button>
-                            ` : ''}
-                            <button type="button" onclick="editUserMessage(${msgIndex})" class="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] text-gray-400 hover:text-blue-400 hover:bg-blue-500/10 transition-colors" title="Chỉnh sửa tin nhắn">
-                                <i data-lucide="pencil" class="w-3 h-3"></i>
-                                <span>Sửa</span>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            } else {
-                msgDiv.className = 'w-full min-w-0 flex items-start gap-2 sm:gap-3';
-                const renderedHtml = renderMarkdownWithCopyButtons(msg.text || '');
-
-                msgDiv.innerHTML = `
-                    <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center shrink-0 mt-1 ${isStreaming ? 'sparkle-generating' : ''}">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 28 28" fill="none">
-                            <path d="M14 0C14.4 9.2 18.8 13.6 28 14C18.8 14.4 14.4 18.8 14 28C13.6 18.8 9.2 14.4 0 14C9.2 13.6 13.6 9.2 14 0Z" fill="url(#msgGeminiSparkle)"/>
-                            <defs>
-                                <linearGradient id="msgGeminiSparkle" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#EA4335"/>
-                                    <stop offset="35%" stop-color="#FBBC05"/>
-                                    <stop offset="68%" stop-color="#34A853"/>
-                                    <stop offset="100%" stop-color="#4285F4"/>
-                                </linearGradient>
-                            </defs>
-                        </svg>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="markdown-body">${renderedHtml || (isStreaming ? '<span class="text-sm text-gray-400">Đang suy nghĩ...</span>' : '')}</div>
-                        ${msg.generatedImages && msg.generatedImages.length > 0 ? `
-                            <div class="mt-3 flex flex-wrap gap-3">
-                                ${msg.generatedImages.map((img, idx) => `
-                                    <div class="relative group rounded-2xl overflow-hidden border border-gray-200 dark:border-white/15 bg-black/20 max-w-full sm:max-w-md shadow-lg">
-                                        <img src="data:${img.mimeType};base64,${img.base64}" class="w-full h-auto max-h-[420px] object-contain block" alt="Ảnh AI tạo">
-                                        <div class="flex items-center justify-between px-3 py-2 bg-black/75 backdrop-blur-md text-white text-xs">
-                                            <span class="opacity-80">Ảnh AI #${idx + 1}</span>
-                                            <button type="button" onclick="downloadGeneratedImage('${img.mimeType}', '${img.base64}', ${idx})" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 font-medium transition-colors">
-                                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                                <span>Tải ảnh</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        ` : ''}
-                        ${!isStreaming && (msg.text || (msg.generatedImages && msg.generatedImages.length > 0)) ? `
-                            <div class="flex flex-wrap items-center justify-end gap-2 mt-2">
-                                ${msg.text ? `
-                                    <button type="button" onclick="copyMessageByIndex(${msgIndex})" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
-                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                        <span>Sao chép</span>
-                                    </button>
-                                ` : ''}
-                                ${msg.canRetry ? `
-                                    <button type="button" onclick="retryModelMessage(${msgIndex})" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 transition-colors" title="Gửi lại request gốc với cùng model và cấu hình">
-                                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
-                                        <span>Thử lại</span>
-                                    </button>
-                                ` : ''}
-                                ${msg.isTruncated ? `
-                                    <button type="button" onclick="continueGeneration()" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 border border-blue-500/30 transition-colors">
-                                        <i data-lucide="play" class="w-3 h-3"></i>
-                                        <span>Viết tiếp phần còn lại</span>
-                                    </button>
-                                ` : ''}
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-            }
-
-            messagesList.appendChild(msgDiv);
-            refreshIcons();
-            return msgDiv;
-        }
-
-        function renderMarkdownWithCopyButtons(markdownText) {
-            if (!markdownText) return '';
-            const rawHtml = (window.marked && typeof window.marked.parse === 'function')
-                ? window.marked.parse(markdownText)
-                : escapeHtml(markdownText).replace(/\n/g, '<br>');
-
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = rawHtml;
-
-            tempDiv.querySelectorAll('pre').forEach((pre) => {
-                const codeEl = pre.querySelector('code');
-                let lang = 'code';
-                if (codeEl && codeEl.className) {
-                    const match = codeEl.className.match(/language-(\w+)/);
-                    if (match) lang = match[1];
-                }
-                if (codeEl && window.hljs && typeof window.hljs.highlightElement === 'function') {
-                    try {
-                        window.hljs.highlightElement(codeEl);
-                    } catch (e) {}
-                }
-
-                const wrapper = document.createElement('div');
-                wrapper.className = 'code-block-wrapper my-3 rounded-xl border border-gray-200 dark:border-white/10 bg-[#16181d]';
-
-                const header = document.createElement('div');
-                header.className = 'flex items-center justify-between px-3.5 py-2 bg-[#20232b] text-gray-300 text-xs font-mono border-b border-white/5 shrink-0';
-                header.innerHTML = `
-                    <span>${escapeHtml(lang)}</span>
-                    <button type="button" onclick="copyCodeBlock(this)" class="flex items-center gap-1.5 hover:text-white transition-colors">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        <span>Sao chép</span>
-                    </button>
-                `;
-
-                wrapper.appendChild(header);
-                wrapper.appendChild(pre.cloneNode(true));
-                pre.replaceWith(wrapper);
-            });
-
-            return tempDiv.innerHTML;
-        }
-
-        function formatUserMessageContent(text) {
-            if (!text) return '';
-            const lines = text.split('\n');
-            const looksLikeCode = lines.length >= 6 && (
-                text.includes('```') ||
-                /[{};<>]/.test(text) ||
-                /^\s*(function|const|let|var|import|export|class|def|public|private|#include|<!DOCTYPE|<html)/m.test(text)
-            );
-
-            if (!looksLikeCode) {
-                return `<div class="user-msg-bubble px-4 py-2.5 rounded-3xl rounded-br-md bg-gemini-lightSurface dark:bg-[#262936] text-gray-900 dark:text-gray-100 whitespace-pre-wrap leading-relaxed">${escapeHtml(text)}</div>`;
-            }
-
-            const cleanedCode = text.replace(/^```[\w-]*\n?/, '').replace(/\n?```$/, '');
-            return `
-                <div class="w-full max-w-full min-w-0 max-h-[80dvh] rounded-2xl border border-gray-200 dark:border-white/15 bg-[#16181d] flex flex-col overflow-hidden shadow-sm">
-                    <div class="flex items-center justify-between px-3.5 py-2 bg-[#20232b] text-gray-300 text-xs font-mono border-b border-white/5 shrink-0">
-                        <span>code (${lines.length} dòng) • lướt ngang</span>
-                        <button type="button" onclick="copyUserCodeBlock(this)" class="flex items-center gap-1.5 hover:text-white transition-colors">
-                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                            <span>Sao chép</span>
-                        </button>
-                    </div>
-                    <pre class="user-code-pre"><code class="text-gray-100">${escapeHtml(cleanedCode)}</code></pre>
-                </div>
-            `;
-        }
-
-        function copyUserCodeBlock(btn) {
-            const box = btn.closest('div')?.parentElement;
-            const codeEl = box?.querySelector('code');
-            if (!codeEl) return;
-            copyTextToClipboard(codeEl.innerText);
-        }
-
-        function handleInputKeydown(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                if (!state.isGenerating) {
-                    sendMessage();
-                }
-            }
-        }
-
-        function usePromptSuggestion(text) {
-            const input = document.getElementById('promptInput');
-            if (!input) return;
-            input.value = text;
-            autoResizeTextarea(input);
-            input.focus();
         }
 
         function updateContextStats() {
-            const el = document.getElementById('contextStats');
-            const session = getCurrentSession();
-            const turns = session ? Math.floor(session.messages.length / 2) : 0;
-            if (el) el.textContent = `Chat liền mạch • ${turns} lượt nhớ`;
+            const activeSession = state.sessions.find((s) => s.id === state.activeSessionId);
+            const count = activeSession?.messages?.length || 0;
+            const pill = document.getElementById('contextStats');
+            const detail = document.getElementById('modalContextDetail');
+            if (pill) pill.textContent = `Chat liền mạch • ${count} tin nhắn`;
+            if (detail) detail.textContent = `Phiên hiện tại: ${count} tin nhắn trong bộ nhớ ngữ cảnh`;
         }
 
-        // ==========================================
-        // 3. CHAT SESSIONS & STORAGE MANAGEMENT
-        // ==========================================
-        async function loadSessionsFromStorage() {
-            let sessions = await ChatDB.get(STORAGE_KEYS.SESSIONS);
-            if (!Array.isArray(sessions)) {
-                try {
-                    const legacy = localStorage.getItem(STORAGE_KEYS.SESSIONS);
-                    if (legacy) {
-                        sessions = JSON.parse(legacy);
-                        await ChatDB.set(STORAGE_KEYS.SESSIONS, sessions);
-                        localStorage.removeItem(STORAGE_KEYS.SESSIONS);
-                    }
-                } catch (e) {
-                    sessions = [];
-                }
+        function renderChatHistory() {
+            const listEl = document.getElementById('chatHistoryList');
+            if (!listEl) return;
+            if (!state.sessions.length) {
+                listEl.innerHTML = `<div class="px-3 py-4 text-xs text-gray-400 text-center">Chưa có cuộc trò chuyện nào</div>`;
+                return;
             }
-
-            state.sessions = Array.isArray(sessions) ? sessions : [];
-
-            if (state.sessions.length === 0) {
-                await createNewChat(false);
-            } else {
-                const exists = state.sessions.some(s => s.id === state.activeSessionId);
-                if (!exists) {
-                    state.activeSessionId = state.sessions[0].id;
-                }
-            }
+            listEl.innerHTML = state.sessions.map((s) => {
+                const isActive = s.id === state.activeSessionId;
+                return `
+                    <div class="group flex items-center justify-between gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm cursor-pointer transition-colors ${
+                        isActive ? 'bg-blue-500/15 text-blue-500 dark:text-blue-300 font-semibold' : 'hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-gray-700 dark:text-gray-300'
+                    }" onclick="switchSession('${escapeHtml(s.id)}')">
+                        <span class="truncate flex-1">${escapeHtml(s.title || 'Cuộc trò chuyện mới')}</span>
+                        <button type="button" onclick="event.stopPropagation(); deleteSession('${escapeHtml(s.id)}')" class="opacity-70 hover:text-red-400 px-1" title="Xóa đoạn chat">×</button>
+                    </div>
+                `;
+            }).join('');
         }
 
-        async function saveSessionsToStorage() {
-            await ChatDB.set(STORAGE_KEYS.SESSIONS, state.sessions);
-            localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId || '');
-            updateContextStats();
-        }
-
-        function getCurrentSession() {
-            return state.sessions.find(s => s.id === state.activeSessionId) || null;
-        }
-
-        async function createNewChat(shouldRender = true) {
-            const newSession = {
-                id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                title: 'Cuộc trò chuyện mới',
-                createdAt: Date.now(),
-                updatedAt: Date.now(),
-                messages: []
-            };
+        function createNewChat() {
+            const newId = 'chat-' + Date.now();
+            const newSession = { id: newId, title: 'Cuộc trò chuyện mới', messages: [] };
             state.sessions.unshift(newSession);
-            state.activeSessionId = newSession.id;
-            state.pendingAttachments = [];
-            state.editingIndex = null;
-            updateEditingBannerUI();
-            renderAttachmentsPreview();
-            await saveSessionsToStorage();
-
-            if (shouldRender) {
-                renderSidebarHistory();
-                renderActiveSession();
-                const sidebar = document.getElementById('sidebar');
-                if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
-                    toggleSidebar();
-                }
-            }
-        }
-
-        async function switchSession(sessionId) {
-            if (state.isGenerating) return;
-            state.activeSessionId = sessionId;
-            state.pendingAttachments = [];
-            state.editingIndex = null;
-            updateEditingBannerUI();
-            renderAttachmentsPreview();
-            await saveSessionsToStorage();
-            renderSidebarHistory();
-            renderActiveSession();
-            if (window.innerWidth < 768) {
+            state.activeSessionId = newId;
+            state.editingMessageIndex = null;
+            document.getElementById('editingBanner')?.classList.add('hidden');
+            renderChatHistory();
+            renderMessages();
+            updateContextStats();
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && window.innerWidth < 768 && !sidebar.classList.contains('-translate-x-full')) {
                 toggleSidebar();
             }
         }
 
-        async function deleteSession(e, sessionId) {
-            e.stopPropagation();
-            if (state.isGenerating) return;
-            state.sessions = state.sessions.filter(s => s.id !== sessionId);
-            if (state.sessions.length === 0) {
-                await createNewChat(false);
-            } else if (state.activeSessionId === sessionId) {
+        function switchSession(sessionId) {
+            if (!state.sessions.some((s) => s.id === sessionId)) return;
+            state.activeSessionId = sessionId;
+            state.editingMessageIndex = null;
+            document.getElementById('editingBanner')?.classList.add('hidden');
+            renderChatHistory();
+            renderMessages();
+            updateContextStats();
+            if (window.innerWidth < 768) toggleSidebar();
+        }
+
+        function deleteSession(sessionId) {
+            state.sessions = state.sessions.filter((s) => s.id !== sessionId);
+            if (!state.sessions.length) {
+                createNewChat();
+                return;
+            }
+            if (state.activeSessionId === sessionId) {
                 state.activeSessionId = state.sessions[0].id;
             }
-            await saveSessionsToStorage();
-            renderSidebarHistory();
-            renderActiveSession();
-            showToast('Đã xóa đoạn chat', 'info');
-        }
-
-        function renderSidebarHistory() {
-            const listEl = document.getElementById('chatHistoryList');
-            if (!listEl) return;
-
-            if (state.sessions.length === 0) {
-                listEl.innerHTML = `<div class="text-xs text-gray-400 px-3 py-4 text-center">Chưa có lịch sử trò chuyện</div>`;
-                return;
-            }
-
-            listEl.innerHTML = state.sessions.map(session => {
-                const isActive = session.id === state.activeSessionId;
-                return `
-                    <div onclick="switchSession('${session.id}')" class="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${isActive ? 'bg-blue-500/15 text-blue-600 dark:text-blue-300 font-medium' : 'hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-gray-700 dark:text-gray-300'}">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <i data-lucide="message-square" class="w-4 h-4 shrink-0 opacity-70"></i>
-                            <span class="text-sm truncate">${escapeHtml(session.title || 'Cuộc trò chuyện mới')}</span>
-                        </div>
-                        <button type="button" onclick="deleteSession(event, '${session.id}')" class="opacity-70 md:opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-red-500/20 hover:text-red-400 transition-opacity" title="Xóa đoạn chat">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                `;
-            }).join('');
-            refreshIcons();
-        }
-
-        // ==========================================
-        // 4. EDIT & COPY MESSAGE ACTIONS
-        // ==========================================
-        function editUserMessage(msgIndex) {
-            if (state.isGenerating) {
-                showToast('Hãy dừng hoặc chờ phản hồi hiện tại xong trước khi sửa.', 'info');
-                return;
-            }
-            const session = getCurrentSession();
-            if (!session || !session.messages[msgIndex] || session.messages[msgIndex].role !== 'user') return;
-
-            const targetMsg = session.messages[msgIndex];
-            state.editingIndex = msgIndex;
-            state.pendingAttachments = Array.isArray(targetMsg.attachments) ? [...targetMsg.attachments] : [];
-            renderAttachmentsPreview();
-            updateEditingBannerUI();
-
-            const input = document.getElementById('promptInput');
-            input.value = targetMsg.text || '';
-            autoResizeTextarea(input);
-            input.focus();
-            showToast('Đã tải tin nhắn lên khung nhập để sửa', 'info');
+            renderChatHistory();
+            renderMessages();
+            updateContextStats();
         }
 
         function cancelEditMessage() {
-            state.editingIndex = null;
-            state.pendingAttachments = [];
+            state.editingMessageIndex = null;
+            document.getElementById('editingBanner')?.classList.add('hidden');
             const input = document.getElementById('promptInput');
             if (input) {
                 input.value = '';
                 autoResizeTextarea(input);
             }
-            renderAttachmentsPreview();
-            updateEditingBannerUI();
         }
 
-        function updateEditingBannerUI() {
-            const banner = document.getElementById('editingBanner');
-            if (!banner) return;
-            if (state.editingIndex !== null) {
-                banner.classList.remove('hidden');
-                banner.classList.add('flex');
-            } else {
-                banner.classList.add('hidden');
-                banner.classList.remove('flex');
-            }
-            refreshIcons();
-        }
-
-        function autoResizeTextarea(el) {
-            el.style.height = 'auto';
-            el.style.height = Math.min(el.scrollHeight, 144) + 'px';
-        }
-
-        function toggleImageGenMode() {
-            state.imageGenMode = !state.imageGenMode;
-            const btn = document.getElementById('imageModeBtn');
+        function startEditMessage(msgIndex) {
+            const session = state.sessions.find((s) => s.id === state.activeSessionId);
+            const targetMsg = session?.messages?.[msgIndex];
+            if (!targetMsg || targetMsg.role !== 'user') return;
+            state.editingMessageIndex = msgIndex;
+            document.getElementById('editingBanner')?.classList.remove('hidden');
+            document.getElementById('editingBanner')?.classList.add('flex');
             const input = document.getElementById('promptInput');
-
-            if (state.imageGenMode) {
-                btn.className = 'h-10 px-3 rounded-full bg-purple-600/25 text-purple-300 border border-purple-400/50 flex items-center gap-1.5 transition-all shrink-0 text-xs font-semibold shadow-xs';
-                input.placeholder = 'Mô tả ảnh bạn muốn tạo hoặc sửa...';
-                showToast('Đã bật chế độ Tạo & Sửa ảnh AI', 'info');
-            } else {
-                btn.className = 'h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent';
-                input.placeholder = state.silentCodeMode ? 'Yêu cầu viết code (gom ngầm đến khi xong)...' : 'Hỏi Gemini';
-                showToast('Đã chuyển về chế độ Chat thông thường', 'info');
+            if (input) {
+                input.value = targetMsg.text || '';
+                autoResizeTextarea(input);
+                input.focus();
             }
         }
 
-        function toggleSilentCodeMode() {
-            state.silentCodeMode = !state.silentCodeMode;
-            const btn = document.getElementById('silentCodeBtn');
-            const input = document.getElementById('promptInput');
-
-            if (state.silentCodeMode) {
-                btn.className = 'h-10 px-3 rounded-full bg-emerald-600/25 text-emerald-300 border border-emerald-400/50 flex items-center gap-1.5 transition-all shrink-0 text-xs font-semibold shadow-xs';
-                if (!state.imageGenMode) {
-                    input.placeholder = 'Yêu cầu viết code (gom ngầm đến khi xong)...';
-                }
-                showToast('Đã bật Gom code ngầm: chỉ hiện khi viết xong', 'info');
-            } else {
-                btn.className = 'h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent';
-                if (!state.imageGenMode) {
-                    input.placeholder = 'Hỏi Gemini';
-                }
-                showToast('Đã tắt Gom code ngầm (hiển thị theo luồng)', 'info');
-            }
+        function copyMessageText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text || '';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('Đã sao chép nội dung', 'success');
         }
 
-        function hasUnclosedCodeFence(text) {
-            if (!text) return false;
-            const matches = text.match(/```/g);
-            return matches ? matches.length % 2 !== 0 : false;
-        }
-
-        function downloadGeneratedImage(mimeType, base64Data, index) {
-            const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png';
-            const link = document.createElement('a');
-            link.href = `data:${mimeType};base64,${base64Data}`;
-            link.download = `gemini-ai-image-${Date.now()}-${index + 1}.${ext}`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            showToast('Đang tải ảnh xuống...', 'success');
-        }
-
-        function getBestImageModel() {
-            const availableIds = state.availableModels.map(m => m.id);
-            const preferred = [
-                'gemini-3.1-flash-image',
-                'gemini-3.1-flash-lite-image',
-                'gemini-2.5-flash-image'
-            ];
-            for (const candidate of preferred) {
-                if (availableIds.includes(candidate)) return candidate;
-            }
-            const dynamicMatch = availableIds.find(id => id.includes('image'));
-            return dynamicMatch || 'gemini-3.1-flash-lite-image';
-        }
-
-        function handleSendOrStop() {
-            if (state.isGenerating) {
-                stopGeneration();
-            } else {
-                sendMessage();
-            }
-        }
-
-        function stopGeneration() {
-            if (state.abortController) {
-                state.abortController.abort();
-                state.abortController = null;
-            }
-            state.isGenerating = false;
-            updateSendButtonUI();
-            renderActiveSession();
-        }
-
-        function updateSendButtonUI() {
-            const btn = document.getElementById('sendBtn');
-            const icon = document.getElementById('sendIcon');
-            if (!btn || !icon) return;
-            if (state.isGenerating) {
-                btn.className = 'w-10 h-10 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm';
-                btn.title = 'Dừng tạo phản hồi';
-                icon.setAttribute('data-lucide', 'square');
-            } else {
-                btn.className = 'w-10 h-10 rounded-full bg-[#3b66f5] hover:bg-blue-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm';
-                btn.title = 'Gửi tin nhắn';
-                icon.setAttribute('data-lucide', 'arrow-up');
-            }
-            refreshIcons();
-        }
-
-        function buildGeminiContentsPayload(session) {
-            return session.messages.map(msg => {
-                const parts = [];
-
-                if (msg.attachments && msg.attachments.length > 0) {
-                    msg.attachments.forEach(att => {
-                        if ((att.type === 'image' || att.type === 'pdf') && att.base64) {
-                            parts.push({
-                                inlineData: {
-                                    mimeType: att.mimeType,
-                                    data: att.base64
-                                }
-                            });
-                        } else if (att.type === 'document' && att.textContent) {
-                            parts.push({
-                                text: `[Nội dung tệp đính kèm: ${att.name}]\n\`\`\`\n${att.textContent}\n\`\`\``
-                            });
-                        }
-                    });
-                }
-
-                if (msg.generatedImages && msg.generatedImages.length > 0) {
-                    msg.generatedImages.forEach(img => {
-                        if (img.base64) {
-                            parts.push({
-                                inlineData: {
-                                    mimeType: img.mimeType || 'image/png',
-                                    data: img.base64
-                                }
-                            });
-                        }
-                    });
-                }
-
-                if (msg.text) {
-                    parts.push({ text: msg.text });
-                }
-
-                if (parts.length === 0) {
-                    parts.push({ text: ' ' });
-                }
-
-                return {
-                    role: msg.role,
-                    parts: parts
-                };
-            });
-        }
-
-        // ==========================================
-        // QUOTA MANAGER UI HELPERS (PHASE 1 & 2)
-        // ==========================================
-        function checkRateLimitsExternal() {
-            window.open('https://aistudio.google.com/rate-limits', '_blank', 'noopener,noreferrer');
-            showToast('Đã mở Google AI Studio Rate Limits. Hãy đối chiếu thông số và nhập lại tại đây.', 'info');
-        }
-
-        async function renderQmProjectSelector() {
-            const select = document.getElementById('qmProjectSelect');
-            const badge = document.getElementById('qmKeyBindingBadge');
-            if (!select) return;
-
-            select.innerHTML = state.quotaProjects.map(p => {
-                const keyCount = Array.isArray(p.keyFingerprints) ? p.keyFingerprints.length : 0;
-                return `<option value="${escapeHtml(p.id)}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.name)} (${keyCount} key)</option>`;
-            }).join('');
-
-            if (badge) {
-                const fp = await computeKeyFingerprint(state.apiKey);
-                const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
-                const isBound = activeProj && Array.isArray(activeProj.keyFingerprints) && activeProj.keyFingerprints.includes(fp);
-                if (!state.apiKey) {
-                    badge.textContent = 'Đang dùng môi trường mặc định';
-                } else if (isBound) {
-                    badge.textContent = `Key hiện tại (${fp}) đã gắn Project`;
-                    badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400';
-                } else {
-                    badge.textContent = `Key hiện tại (${fp}) chưa gắn Project này`;
-                    badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
-                }
-            }
-        }
-
-        async function handleQmProjectChange(projectId) {
-            state.activeProjectId = projectId;
-            localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, projectId);
-            await loadQuotaConfigsForActiveProject();
-            await renderQmProjectSelector();
-            renderQuotaManagerModelsTable();
-            populateQuotaEditorModelSelect();
-            renderModelDropdownList();
-            showToast('Đã chuyển Project quản lý quota', 'info');
-        }
-
-        async function promptCreateQuotaProject() {
-            const name = window.prompt('Nhập tên Google Cloud Project mới (ví dụ: Gemini Free Tier Project):');
-            if (!name || !name.trim()) return;
-            const newProj = {
-                id: 'proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-                name: name.trim(),
-                keyFingerprints: [],
-                createdAt: Date.now()
-            };
-            await ChatDB.set(newProj.id, newProj, ChatDB.stores.PROJECTS);
-            state.quotaProjects.push(newProj);
-            await handleQmProjectChange(newProj.id);
-            showToast(`Đã tạo Project: ${newProj.name}`, 'success');
-        }
-
-        async function bindCurrentKeyToProject() {
-            const fp = await computeKeyFingerprint(state.apiKey);
-            for (const proj of state.quotaProjects) {
-                if (!Array.isArray(proj.keyFingerprints)) proj.keyFingerprints = [];
-                if (proj.id === state.activeProjectId) {
-                    if (!proj.keyFingerprints.includes(fp)) proj.keyFingerprints.push(fp);
-                } else {
-                    proj.keyFingerprints = proj.keyFingerprints.filter(k => k !== fp);
-                }
-                await ChatDB.set(proj.id, proj, ChatDB.stores.PROJECTS);
-            }
-            await renderQmProjectSelector();
-            showToast(`Đã gắn Key (${fp}) vào Project hiện tại!`, 'success');
-        }
-
-        async function syncModelsForQuotaManager(showFeedback = true) {
-            const icon = document.getElementById('qmSyncIcon');
-            if (icon) icon.classList.add('animate-spin');
+        function renderMarkdownSafe(text) {
             try {
-                await fetchAvailableModels(showFeedback);
-                renderQuotaManagerModelsTable();
-                populateQuotaEditorModelSelect();
-            } finally {
-                if (icon) icon.classList.remove('animate-spin');
-            }
+                if (window.marked) {
+                    return marked.parse(String(text || ''));
+                }
+            } catch (_) {}
+            return `<p>${escapeHtml(text || '').replace(/\n/g, '<br>')}</p>`;
         }
 
-        function renderQuotaManagerModelsTable() {
-            const tbody = document.getElementById('qmModelsTableBody');
-            if (!tbody) return;
+        function renderMessages() {
+            const session = state.sessions.find((s) => s.id === state.activeSessionId);
+            const messages = session?.messages || [];
+            const welcome = document.getElementById('welcomeScreen');
+            const list = document.getElementById('messagesList');
+            if (!welcome || !list) return;
 
-            const search = (document.getElementById('qmSearchInput')?.value || '').trim().toLowerCase();
-            const typeFilter = document.getElementById('qmTypeFilter')?.value || 'ALL';
-
-            const filtered = state.availableModels.filter(m => {
-                const mType = m.modelType || 'Text';
-                if (typeFilter !== 'ALL' && mType !== typeFilter) return false;
-                if (search && !m.id.toLowerCase().includes(search) && !(m.name || '').toLowerCase().includes(search)) return false;
-                return true;
-            });
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-gray-400">Không tìm thấy model phù hợp.</td></tr>`;
+            if (!messages.length) {
+                welcome.classList.remove('hidden');
+                list.classList.add('hidden');
+                list.innerHTML = '';
                 return;
             }
 
-            tbody.innerHTML = filtered.map(m => {
-                const cfg = getModelQuotaConfig(m.id);
-                const enabled = isModelEnabledInProject(m.id);
-                const limits = cfg.limits || createEmptyQuotaLimit();
-                const ctxVal = limits.contextWindow !== null ? formatQuotaMetricValue(limits.contextWindow) : (m.apiInputTokenLimit ? `${m.apiInputTokenLimit.toLocaleString()} (API)` : 'Chưa cấu hình');
-                const outVal = limits.outputTokenLimit !== null ? formatQuotaMetricValue(limits.outputTokenLimit) : (m.apiOutputTokenLimit ? `${m.apiOutputTokenLimit.toLocaleString()} (API)` : 'Chưa cấu hình');
+            welcome.classList.add('hidden');
+            list.classList.remove('hidden');
 
-                return `
-                    <tr class="hover:bg-gray-50/70 dark:hover:bg-white/5 transition-colors">
-                        <td class="py-2.5 px-3">
-                            <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleModelEnabledInQuota('${escapeHtml(m.id)}', this.checked)" class="w-4 h-4 rounded accent-blue-600 cursor-pointer">
-                        </td>
-                        <td class="py-2.5 px-3">
-                            <div class="font-semibold text-gray-900 dark:text-gray-100">${escapeHtml(m.name || m.id)}</div>
-                            <div class="text-[11px] font-mono text-gray-400">${escapeHtml(m.id)}</div>
-                        </td>
-                        <td class="py-2.5 px-3">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-500/15 text-blue-400">${escapeHtml(m.modelType || 'Text')}</span>
-                        </td>
-                        <td class="py-2.5 px-3 text-[11px] text-gray-400">
-                            <div>In: <span class="text-gray-200">${ctxVal}</span></div>
-                            <div>Out: <span class="text-gray-200">${outVal}</span></div>
-                        </td>
-                        <td class="py-2.5 px-3 text-[11px] space-y-0.5">
-                            <div>RPM: <b>${formatQuotaMetricValue(limits.rpm)}</b></div>
-                            <div>TPM: <b>${formatQuotaMetricValue(limits.tpm)}</b></div>
-                            <div>RPD: <b>${formatQuotaMetricValue(limits.rpd)}</b></div>
-                        </td>
-                        <td class="py-2.5 px-3 text-right">
-                            <button type="button" onclick="openQuotaEditorForModel('${escapeHtml(m.id)}')" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 transition-colors">
-                                Cấu hình
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        async function toggleModelEnabledInQuota(modelId, isEnabled) {
-            const cfg = getModelQuotaConfig(modelId);
-            cfg.enabled = isEnabled;
-            cfg.updatedAt = Date.now();
-            state.quotaConfigs[modelId] = cfg;
-            await ChatDB.set(cfg.key, cfg, ChatDB.stores.MODEL_CONFIGS);
-
-            const mObj = state.availableModels.find(x => x.id === modelId);
-            if (mObj) {
-                mObj.enabled = isEnabled;
-                localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
-            }
-            renderModelDropdownList();
-            showToast(`${isEnabled ? 'Đã bật' : 'Đã ẩn'} model ${modelId} trên danh sách chọn`, 'info');
-        }
-
-        function populateQuotaEditorModelSelect() {
-            const select = document.getElementById('qmEditorModelSelect');
-            if (!select) return;
-            const targetId = state.qmEditingModelId || state.model || (state.availableModels[0]?.id || '');
-            select.innerHTML = state.availableModels.map(m =>
-                `<option value="${escapeHtml(m.id)}" ${m.id === targetId ? 'selected' : ''}>${escapeHtml(m.name || m.id)} (${escapeHtml(m.id)})</option>`
-            ).join('');
-            if (select.value) {
-                loadModelIntoQuotaEditor(select.value);
-            }
-        }
-
-        function openQuotaEditorForModel(modelId) {
-            state.qmEditingModelId = modelId;
-            populateQuotaEditorModelSelect();
-            switchQmTab('editor');
-        }
-
-        function setQuotaFieldEditorState(field, rawVal) {
-            const modeEl = document.getElementById(`qmMode-${field}`);
-            const valEl = document.getElementById(`qmVal-${field}`);
-            if (!modeEl || !valEl) return;
-
-            if (rawVal === null || rawVal === undefined) {
-                modeEl.value = 'null';
-                valEl.value = '';
-                valEl.disabled = true;
-            } else if (rawVal === 'Unlimited' || (typeof rawVal === 'object' && rawVal.unlimited === true)) {
-                modeEl.value = 'unlimited';
-                valEl.value = '';
-                valEl.disabled = true;
-            } else if (rawVal === 0) {
-                modeEl.value = 'zero';
-                valEl.value = '0';
-                valEl.disabled = true;
-            } else {
-                modeEl.value = 'number';
-                valEl.value = String(rawVal);
-                valEl.disabled = false;
-            }
-        }
-
-        function toggleQuotaFieldMode(field) {
-            const mode = document.getElementById(`qmMode-${field}`)?.value;
-            const valEl = document.getElementById(`qmVal-${field}`);
-            if (!valEl) return;
-            if (mode === 'number') {
-                valEl.disabled = false;
-                if (valEl.value === '0') valEl.value = '';
-                valEl.focus();
-            } else if (mode === 'zero') {
-                valEl.value = '0';
-                valEl.disabled = true;
-            } else {
-                valEl.value = '';
-                valEl.disabled = true;
-            }
-        }
-
-        function readQuotaFieldEditorState(field) {
-            const mode = document.getElementById(`qmMode-${field}`)?.value || 'null';
-            const rawStr = (document.getElementById(`qmVal-${field}`)?.value || '').trim();
-            if (mode === 'null') return null;
-            if (mode === 'unlimited') return { unlimited: true };
-            if (mode === 'zero') return 0;
-            const num = parseInt(rawStr, 10);
-            if (!Number.isFinite(num) || num <= 0) return null;
-            return num;
-        }
-
-        function loadModelIntoQuotaEditor(modelId) {
-            state.qmEditingModelId = modelId;
-            const cfg = getModelQuotaConfig(modelId);
-            const limits = cfg.limits || createEmptyQuotaLimit();
-
-            setQuotaFieldEditorState('rpm', limits.rpm);
-            setQuotaFieldEditorState('tpm', limits.tpm);
-            setQuotaFieldEditorState('rpd', limits.rpd);
-            setQuotaFieldEditorState('contextWindow', limits.contextWindow);
-            setQuotaFieldEditorState('outputTokenLimit', limits.outputTokenLimit);
-
-            const tzEl = document.getElementById('qmResetTimezone');
-            if (tzEl) tzEl.value = limits.resetTimezone || 'America/Los_Angeles';
-
-            const meta = state.availableModels.find(m => m.id === modelId);
-            const ctxHint = document.getElementById('qmApiContextHint');
-            const outHint = document.getElementById('qmApiOutputHint');
-            if (ctxHint) {
-                ctxHint.textContent = meta?.apiInputTokenLimit
-                    ? `Thông tin từ API: ${meta.apiInputTokenLimit.toLocaleString()} tokens`
-                    : 'Thông tin từ API: chưa có (hãy bấm Đồng bộ Models API)';
-            }
-            if (outHint) {
-                outHint.textContent = meta?.apiOutputTokenLimit
-                    ? `Thông tin từ API: ${meta.apiOutputTokenLimit.toLocaleString()} tokens`
-                    : 'Thông tin từ API: chưa có (hãy bấm Đồng bộ Models API)';
-            }
-        }
-
-        function applyApiMetadataLimitsToEditor() {
-            const modelId = document.getElementById('qmEditorModelSelect')?.value;
-            const meta = state.availableModels.find(m => m.id === modelId);
-            if (!meta || (!meta.apiInputTokenLimit && !meta.apiOutputTokenLimit)) {
-                showToast('Chưa có metadata giới hạn token từ API cho model này. Hãy bấm "Đồng bộ Models API" trước.', 'info');
-                return;
-            }
-            if (meta.apiInputTokenLimit) setQuotaFieldEditorState('contextWindow', meta.apiInputTokenLimit);
-            if (meta.apiOutputTokenLimit) setQuotaFieldEditorState('outputTokenLimit', meta.apiOutputTokenLimit);
-            showToast('Đã điền Context Window & Output Token Limit từ API!', 'success');
-        }
-
-        function resetCurrentModelQuotaToNull() {
-            ['rpm', 'tpm', 'rpd', 'contextWindow', 'outputTokenLimit'].forEach(f => setQuotaFieldEditorState(f, null));
-            showToast('Đã đặt các trường về Chưa cấu hình (null) — bấm Lưu để xác nhận.', 'info');
-        }
-
-        async function saveQuotaEditorForm() {
-            const modelId = document.getElementById('qmEditorModelSelect')?.value;
-            if (!modelId) return;
-
-            const cfg = getModelQuotaConfig(modelId);
-            cfg.limits = {
-                rpm: readQuotaFieldEditorState('rpm'),
-                tpm: readQuotaFieldEditorState('tpm'),
-                rpd: readQuotaFieldEditorState('rpd'),
-                contextWindow: readQuotaFieldEditorState('contextWindow'),
-                outputTokenLimit: readQuotaFieldEditorState('outputTokenLimit'),
-                resetTimezone: document.getElementById('qmResetTimezone')?.value || 'America/Los_Angeles'
-            };
-            cfg.updatedAt = Date.now();
-
-            state.quotaConfigs[modelId] = cfg;
-            await ChatDB.set(cfg.key, cfg, ChatDB.stores.MODEL_CONFIGS);
-
-            renderQuotaManagerModelsTable();
-            renderModelDropdownList();
-            showToast(`Đã lưu cấu hình quota cho ${modelId}!`, 'success');
-        }
-
-        function parseGoogleApiErrorDiagnostics(httpStatus, rawBodyText) {
-            let parsedJson = null;
-            try {
-                parsedJson = JSON.parse(rawBodyText);
-            } catch (e) {}
-
-            const errObj = parsedJson?.error || {};
-            const message = errObj.message || rawBodyText || `HTTP ${httpStatus}`;
-            const statusText = errObj.status || '';
-            const details = Array.isArray(errObj.details) ? errObj.details : [];
-
-            const quotaMetrics = [];
-            let hasZeroLimit = false;
-            let retryDelay = null;
-            let errorReason = null;
-
-            for (const detail of details) {
-                const typeStr = String(detail['@type'] || '');
-                if (typeStr.includes('QuotaFailure') && Array.isArray(detail.violations)) {
-                    for (const v of detail.violations) {
-                        const metric = v.quotaMetric || v.quotaId || 'unknown_metric';
-                        const quotaId = v.quotaId || '';
-                        const limitVal = v.quotaValue !== undefined ? v.quotaValue : null;
-                        if (String(limitVal) === '0' || /limit:\s*0\b/i.test(message)) {
-                            hasZeroLimit = true;
-                        }
-                        quotaMetrics.push({
-                            quotaMetric: metric,
-                            quotaId,
-                            quotaValue: limitVal,
-                            quotaDimensions: v.quotaDimensions || null
-                        });
-                    }
-                }
-                if (typeStr.includes('RetryInfo') && detail.retryDelay) {
-                    retryDelay = detail.retryDelay;
-                }
-                if (typeStr.includes('ErrorInfo') && detail.reason) {
-                    errorReason = detail.reason;
-                }
-            }
-
-            if (quotaMetrics.length === 0) {
-                const metricMatch = message.match(/Quota exceeded for metric:\s*([^\s,]+)/i);
-                const limitMatch = message.match(/limit:\s*(\d+)/i);
-                const retryMatch = message.match(/Please retry in\s*([0-9.]+s)/i);
-                if (metricMatch || limitMatch) {
-                    const extractedLimit = limitMatch ? limitMatch[1] : null;
-                    if (extractedLimit === '0') hasZeroLimit = true;
-                    quotaMetrics.push({
-                        quotaMetric: metricMatch ? metricMatch[1] : 'parsed_from_message',
-                        quotaId: '',
-                        quotaValue: extractedLimit,
-                        quotaDimensions: null
-                    });
-                }
-                if (!retryDelay && retryMatch) {
-                    retryDelay = retryMatch[1];
-                }
-            }
-
-            return {
-                httpStatus,
-                statusText,
-                errorReason,
-                message,
-                quotaMetrics,
-                hasZeroLimit,
-                retryDelay,
-                rawBody: parsedJson || rawBodyText
-            };
-        }
-
-        function sanitizeEndpointUrl(url) {
-            return String(url || '').replace(/([?&]key=)[^&]+/i, '$1[REDACTED]');
-        }
-
-        function renderDebugLogsPanel() {
-            const container = document.getElementById('qmDebugLogsContainer');
-            if (!container) return;
-
-            if (!state.debugRequestLogs || state.debugRequestLogs.length === 0) {
-                container.innerHTML = `<div class="p-4 rounded-2xl bg-black/30 text-gray-400 text-center">Chưa có request nào được gửi trong phiên này.</div>`;
-                return;
-            }
-
-            container.innerHTML = state.debugRequestLogs.map((entry, idx) => {
-                const isErr = entry.response && entry.response.httpStatus >= 400;
-                const badgeClass = !entry.response
-                    ? 'bg-amber-500/20 text-amber-300'
-                    : (isErr ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300');
-
-                return `
-                    <div class="p-3.5 rounded-2xl bg-[#1a1d27] border ${isErr ? 'border-red-500/40' : 'border-white/10'} space-y-2">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-bold text-gray-200">#${state.debugRequestLogs.length - idx} • ${escapeHtml(entry.request.timestampISO)}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">
-                                ${entry.response ? `HTTP ${entry.response.httpStatus}` : 'Đang gửi...'}
-                            </span>
-                        </div>
-                        <div class="text-[11px] text-gray-300 space-y-1">
-                            <div>• <b>requestId:</b> <span class="text-amber-300">${escapeHtml(entry.request.requestId || 'N/A')}</span> | <b>retryAttempt:</b> ${entry.request.retryAttempt ?? 0}/4 | <b>waitMs:</b> ${entry.request.backoffWaitMs ?? 0}ms</div>
-                            <div>• <b>selectedModel:</b> <span class="text-blue-400">${escapeHtml(entry.request.selectedModel)}</span></div>
-                            <div>• <b>actualRequestModel:</b> <span class="text-cyan-400">${escapeHtml(entry.request.actualRequestModel)}</span> (Khớp dropdown: <b>${entry.request.selectedModel === entry.request.actualRequestModel ? 'CÓ' : 'KHÔNG'}</b>)</div>
-                            <div>• <b>endpoint:</b> <span class="text-gray-400 break-all">${escapeHtml(entry.request.endpointSanitized)}</span></div>
-                            <div>• <b>project / keyHash:</b> ${escapeHtml(entry.request.projectName)} (${escapeHtml(entry.request.projectId)}) / <span class="text-purple-300">${escapeHtml(entry.request.keyHash)}</span></div>
-                            <div>• <b>maxOutputTokens:</b> ${entry.request.maxOutputTokens ?? 'null'}</div>
-                        </div>
-                        ${entry.response ? `
-                            <div class="pt-2 border-t border-white/10 text-[11px] space-y-1">
-                                <div>• <b>errorType:</b> <span class="text-pink-300">${escapeHtml(entry.response.errorType || 'NONE')}</span> | <b>latency:</b> ${entry.response.latencyMs ?? 0}ms | <b>streamState:</b> <span class="text-cyan-300">${escapeHtml(entry.response.streamState || 'N/A')}</span> | <b>finalResult:</b> <span class="font-semibold">${escapeHtml(entry.response.finalResult || 'N/A')}</span></div>
-                                <div>• <b>quotaMetrics:</b> <pre class="mt-1 p-2 rounded-lg bg-black/50 text-amber-300 overflow-x-auto">${escapeHtml(JSON.stringify(entry.response.quotaMetrics, null, 2))}</pre></div>
-                                <div>• <b>hasZeroLimit (limit: 0):</b> <span class="${entry.response.hasZeroLimit ? 'text-red-400 font-bold' : 'text-gray-300'}">${entry.response.hasZeroLimit ? 'CÓ (Model/Tier trả limit: 0)' : 'Không'}</span></div>
-                                <div>• <b>retryDelay:</b> <span class="text-amber-400">${escapeHtml(entry.response.retryDelay || 'Không có')}</span></div>
-                                <div>• <b>Raw Response Body:</b><pre class="mt-1 p-2 rounded-lg bg-black/60 text-gray-200 max-h-60 overflow-auto">${escapeHtml(typeof entry.response.rawBody === 'string' ? entry.response.rawBody : JSON.stringify(entry.response.rawBody, null, 2))}</pre></div>
+            list.innerHTML = messages.map((msg, idx) => {
+                if (msg.role === 'user') {
+                    return `
+                        <div class="flex flex-col items-end gap-1.5">
+                            <div class="user-msg-bubble px-4 py-3 rounded-3xl rounded-br-md bg-[#2563eb] text-white shadow-sm max-w-[88%] sm:max-w-[78%]">
+                                <div class="whitespace-pre-wrap leading-relaxed">${escapeHtml(msg.text || '')}</div>
                             </div>
-                        ` : ''}
+                            <div class="flex items-center gap-2 text-[11px] text-gray-400 px-1">
+                                <button type="button" onclick="startEditMessage(${idx})" class="hover:text-blue-400">Sửa</button>
+                                <button type="button" onclick="copyMessageText(${JSON.stringify(msg.text || '')})" class="hover:text-blue-400">Sao chép</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-purple-500 text-white flex items-center justify-center shrink-0 mt-0.5 ${msg.generating ? 'sparkle-generating' : ''}">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="markdown-body text-gray-800 dark:text-gray-100">${renderMarkdownSafe(msg.text || (msg.generating ? 'Đang suy nghĩ...' : ''))}</div>
+                            ${!msg.generating && msg.text ? `
+                                <div class="flex items-center gap-2 mt-1.5 text-[11px] text-gray-400">
+                                    <button type="button" onclick="copyMessageText(${JSON.stringify(msg.text || '')})" class="hover:text-blue-400">Sao chép phản hồi</button>
+                                </div>
+                            ` : ''}
+                        </div>
                     </div>
                 `;
             }).join('');
+
+            if (window.hljs) {
+                list.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+            }
+            if (window.lucide) lucide.createIcons();
+            updateContextStats();
+            scrollToBottom(false);
         }
 
-        function copyLastDebugLog() {
-            if (!state.debugRequestLogs || state.debugRequestLogs.length === 0) {
-                showToast('Chưa có log DEBUG để sao chép', 'info');
-                return;
+        function setGeneratingState(active) {
+            state.isGenerating = Boolean(active);
+            const sendBtn = document.getElementById('sendBtn');
+            const sendIcon = document.getElementById('sendIcon');
+            if (sendBtn) {
+                sendBtn.classList.toggle('bg-red-600', state.isGenerating);
+                sendBtn.classList.toggle('hover:bg-red-700', state.isGenerating);
+                sendBtn.classList.toggle('bg-[#3b66f5]', !state.isGenerating);
+                sendBtn.title = state.isGenerating ? 'Dừng phản hồi' : 'Gửi tin nhắn';
             }
-            copyTextToClipboard(JSON.stringify(state.debugRequestLogs[0], null, 2));
+            if (sendIcon) {
+                sendIcon.setAttribute('data-lucide', state.isGenerating ? 'square' : 'arrow-up');
+            }
+            if (window.lucide) lucide.createIcons();
         }
 
-        function clearDebugLogs() {
-            state.debugRequestLogs = [];
-            renderDebugLogsPanel();
-            showToast('Đã xóa log DEBUG', 'info');
-        }
-
-        // ==========================================
-        // SMART RETRY & REQUEST GATE HELPERS
-        // ==========================================
-        const RETRY_BASE_DELAYS_MS = [2000, 4000, 8000, 15000];
-        const MAX_AUTO_RETRIES = 4;
-
-        function generateRequestId() {
-            return 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-        }
-
-        function parseRetryDurationToMs(retryStr) {
-            if (!retryStr) return null;
-            const str = String(retryStr).trim();
-            const secMatch = str.match(/^([0-9.]+)\s*s$/i);
-            if (secMatch) {
-                const sec = parseFloat(secMatch[1]);
-                return Number.isFinite(sec) ? Math.ceil(sec * 1000) : null;
-            }
-            const num = Number(str);
-            if (Number.isFinite(num) && num >= 0) {
-                return Math.ceil(num * 1000);
-            }
-            const dateMs = Date.parse(str);
-            if (!Number.isNaN(dateMs)) {
-                return Math.max(0, dateMs - Date.now());
-            }
-            return null;
-        }
-
-        function classifyQuota429Type(diag) {
-            const metricsText = JSON.stringify(diag?.quotaMetrics || []).toLowerCase() + ' ' + String(diag?.message || '').toLowerCase();
-            if (diag?.hasZeroLimit || /limit:\s*0\b/.test(metricsText)) {
-                return 'Quota = 0 (Model chưa được cấp hạn mức trên Project/Tier này)';
-            }
-            if (metricsText.includes('per_day') || metricsText.includes('rpd') || metricsText.includes('requestsperday')) {
-                return 'Hết quota ngày (RPD)';
-            }
-            if (metricsText.includes('token') || metricsText.includes('tpm') || metricsText.includes('tokensperminute')) {
-                return 'Hết quota token/phút (TPM)';
-            }
-            if (metricsText.includes('minute') || metricsText.includes('rpm') || metricsText.includes('requestsperminute')) {
-                return 'Hết quota request/phút (RPM)';
-            }
-            return 'HTTP 429 Rate Limit (Không retry tự động)';
-        }
-
-        function classifyApiErrorForRetry(error, httpStatus, diag, hasReceivedPartialContent) {
-            if (error?.name === 'AbortError') {
-                return {
-                    retryable: false,
-                    errorType: 'ABORTED_BY_USER',
-                    label: 'Người dùng đã dừng phản hồi',
-                    isUnknownDelivery: false
-                };
-            }
-
-            if (hasReceivedPartialContent) {
-                return {
-                    retryable: false,
-                    errorType: 'STREAM_INTERRUPTED_PARTIAL',
-                    label: 'Phản hồi bị gián đoạn giữa chừng (đã nhận một phần nội dung)',
-                    isUnknownDelivery: true
-                };
-            }
-
-            if (httpStatus === 429) {
-                const qType = classifyQuota429Type(diag);
-                return {
-                    retryable: false,
-                    errorType: 'HTTP_429_QUOTA',
-                    label: qType,
-                    isUnknownDelivery: false
-                };
-            }
-
-            if (httpStatus === 400 || httpStatus === 401 || httpStatus === 403) {
-                const labels = {
-                    400: 'HTTP 400 Bad Request (Tham số hoặc nội dung không hợp lệ)',
-                    401: 'HTTP 401 Unauthorized (API Key không hợp lệ hoặc thiếu xác thực)',
-                    403: 'HTTP 403 Forbidden (API Key sai, bị khóa quyền hoặc chưa bật API)'
-                };
-                return {
-                    retryable: false,
-                    errorType: `HTTP_${httpStatus}_CLIENT_ERROR`,
-                    label: labels[httpStatus],
-                    isUnknownDelivery: false
-                };
-            }
-
-            const retryableStatuses = [408, 500, 502, 503, 504];
-            if (retryableStatuses.includes(httpStatus)) {
-                const labels = {
-                    408: 'HTTP 408 Request Timeout',
-                    500: 'HTTP 500 Internal Server Error',
-                    502: 'HTTP 502 Bad Gateway',
-                    503: 'HTTP 503 Service Unavailable (Model đang quá tải)',
-                    504: 'HTTP 504 Gateway Timeout'
-                };
-                return {
-                    retryable: true,
-                    errorType: `HTTP_${httpStatus}_TRANSIENT`,
-                    label: labels[httpStatus],
-                    isUnknownDelivery: httpStatus === 408 || httpStatus === 504
-                };
-            }
-
-            const msg = String(error?.message || '').toLowerCase();
-            const isNetworkErr = !httpStatus && (
-                error instanceof TypeError ||
-                msg.includes('failed to fetch') ||
-                msg.includes('networkerror') ||
-                msg.includes('network') ||
-                msg.includes('load failed') ||
-                msg.includes('err_internet_disconnected') ||
-                msg.includes('timeout')
-            );
-
-            if (isNetworkErr) {
-                return {
-                    retryable: true,
-                    errorType: 'NETWORK_ERROR',
-                    label: `Lỗi mạng (${error?.message || 'Failed to fetch'})`,
-                    isUnknownDelivery: true
-                };
-            }
-
-            return {
-                retryable: false,
-                errorType: httpStatus ? `HTTP_${httpStatus}_OTHER` : 'UNKNOWN_ERROR',
-                label: httpStatus ? `HTTP ${httpStatus}` : (error?.message || 'Lỗi không xác định'),
-                isUnknownDelivery: !httpStatus
-            };
-        }
-
-        function computeRetryWaitMs(attemptIndex, diag, retryAfterHeader) {
-            const baseMs = RETRY_BASE_DELAYS_MS[Math.min(attemptIndex, RETRY_BASE_DELAYS_MS.length - 1)];
-            const jitterMs = Math.floor(Math.random() * 600);
-            let waitMs = baseMs + jitterMs;
-
-            const serverDelayMs = parseRetryDurationToMs(retryAfterHeader) || parseRetryDurationToMs(diag?.retryDelay);
-            if (serverDelayMs !== null && serverDelayMs > waitMs) {
-                waitMs = serverDelayMs + Math.floor(Math.random() * 300);
-            }
-            return waitMs;
-        }
-
-        async function recordAttemptQuotaUsage({ requestId, modelId, projectId, status, estimatedInputTokens, actualInputTokens, actualOutputTokens }) {
-            try {
-                const logItem = {
-                    id: requestId,
-                    projectId: projectId || state.activeProjectId,
-                    modelId,
-                    status, // 'success' | 'failed' | 'unknown' | 'blocked'
-                    estimatedInputTokens: estimatedInputTokens || 0,
-                    actualInputTokens: actualInputTokens ?? null,
-                    actualOutputTokens: actualOutputTokens ?? null,
-                    timestamp: Date.now()
-                };
-                await ChatDB.set(logItem.id, logItem, ChatDB.stores.USAGE_LOGS);
-            } catch (e) {
-                console.warn('Quota Usage Log Error:', e);
-            }
-        }
-
-        function checkQuotaRequestGate(modelId) {
-            const cfg = getModelQuotaConfig(modelId);
-            const limits = cfg?.limits;
-            if (!limits) {
-                return { allowed: true };
-            }
-            if (limits.rpm === 0) {
-                return { allowed: false, reason: `Model ${modelId} đang được cấu hình RPM = 0 (không được phép gửi request).` };
-            }
-            if (limits.tpm === 0) {
-                return { allowed: false, reason: `Model ${modelId} đang được cấu hình TPM = 0 (không có ngân sách token).` };
-            }
-            if (limits.rpd === 0) {
-                return { allowed: false, reason: `Model ${modelId} đang được cấu hình RPD = 0 (đã khóa hạn mức ngày).` };
-            }
-            return { allowed: true };
-        }
-
-        async function sleepWithCountdown(waitMs, signal, onTick) {
-            const endTime = Date.now() + waitMs;
-            while (true) {
-                if (signal?.aborted) {
-                    const abortErr = new DOMException('Aborted', 'AbortError');
-                    throw abortErr;
-                }
-                const remainingMs = endTime - Date.now();
-                if (remainingMs <= 0) break;
-                if (typeof onTick === 'function') {
-                    onTick(Math.max(1, Math.ceil(remainingMs / 1000)));
-                }
-                await new Promise((resolve, reject) => {
-                    const step = Math.min(250, remainingMs);
-                    const timer = setTimeout(() => {
-                        signal?.removeEventListener('abort', onAbort);
-                        resolve();
-                    }, step);
-                    function onAbort() {
-                        clearTimeout(timer);
-                        reject(new DOMException('Aborted', 'AbortError'));
-                    }
-                    signal?.addEventListener('abort', onAbort, { once: true });
-                });
-            }
-        }
-
-        function renderRetryCountdownBox(markdownContainer, { errorLabel, modelId, retryAttempt, maxRetries, remainingSec }) {
-            if (!markdownContainer) return;
-            markdownContainer.innerHTML = `
-                <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-xs sm:text-sm text-amber-200 space-y-1.5">
-                    <div class="flex items-center gap-2 font-semibold text-amber-300">
-                        <i data-lucide="refresh-cw" class="w-4 h-4 animate-spin shrink-0"></i>
-                        <span>⚠️ Kết nối không ổn định, đang thử kết nối lại…</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-gray-200 pt-1">
-                        <div>• <b>Lỗi:</b> <span class="text-amber-300">${escapeHtml(errorLabel)}</span></div>
-                        <div>• <b>Model:</b> <span class="font-mono text-cyan-300">${escapeHtml(modelId)}</span></div>
-                        <div>• <b>Lần thử:</b> <span class="font-semibold">${retryAttempt}/${maxRetries}</span></div>
-                        <div>• <b>Đang chờ:</b> <span class="font-semibold text-amber-300">${remainingSec} giây</span></div>
-                    </div>
-                </div>
-            `;
-            refreshIcons();
-        }
-
-        async function generateImageResponse(modelMessageObj, contentsPayload, promptText, customModelId = null) {
-            const targetRawModel = customModelId || state.model;
-            const imageModel = String(targetRawModel || '').includes('image')
-                ? String(targetRawModel).replace(/^models\//, '').trim()
-                : getBestImageModel();
-            const messagesList = document.getElementById('messagesList');
-            const lastMsgContainer = messagesList?.lastElementChild;
-            const markdownContainer = lastMsgContainer?.querySelector('.markdown-body');
-
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imageModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-            const requestBody = {
-                contents: contentsPayload,
-                generationConfig: {
-                    responseModalities: ['TEXT', 'IMAGE']
-                }
-            };
-
-            const keyHash = await computeKeyFingerprint(state.apiKey);
-            const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
-
-            for (let attempt = 0; attempt <= MAX_AUTO_RETRIES; attempt++) {
-                const requestId = generateRequestId();
-                const attemptStart = Date.now();
-                const debugEntry = {
-                    request: {
-                        requestId,
-                        retryAttempt: attempt,
-                        backoffWaitMs: 0,
-                        selectedModel: targetRawModel,
-                        actualRequestModel: imageModel,
-                        endpointSanitized: sanitizeEndpointUrl(endpoint),
-                        projectId: state.activeProjectId,
-                        projectName: activeProj ? activeProj.name : state.activeProjectId,
-                        keyHash,
-                        maxOutputTokens: null,
-                        timestampISO: new Date().toISOString()
-                    },
-                    response: null
-                };
-                state.debugRequestLogs.unshift(debugEntry);
-
-                if (markdownContainer) {
-                    markdownContainer.innerHTML = `<div class="flex items-center gap-2 text-sm text-purple-400"><i data-lucide="sparkles" class="w-4 h-4 animate-spin"></i><span>Đang vẽ hình ảnh bằng <b>${escapeHtml(imageModel)}</b>${attempt > 0 ? ` (lần thử lại ${attempt}/${MAX_AUTO_RETRIES})` : ''}...</span></div>`;
-                    refreshIcons();
-                }
-
-                try {
-                    const response = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(requestBody),
-                        signal: state.abortController.signal
-                    });
-
-                    const rawText = await response.text();
-                    const latencyMs = Date.now() - attemptStart;
-
-                    if (!response.ok) {
-                        const diag = parseGoogleApiErrorDiagnostics(response.status, rawText);
-                        const retryAfterHeader = response.headers.get('Retry-After');
-                        const classified = classifyApiErrorForRetry(null, response.status, diag, false);
-
-                        debugEntry.response = {
-                            ...diag,
-                            errorType: classified.errorType,
-                            latencyMs,
-                            streamState: 'non_stream_error',
-                            finalResult: classified.retryable && attempt < MAX_AUTO_RETRIES ? 'will_retry' : 'failed'
-                        };
-
-                        await recordAttemptQuotaUsage({
-                            requestId,
-                            modelId: imageModel,
-                            projectId: state.activeProjectId,
-                            status: classified.isUnknownDelivery ? 'unknown' : 'failed',
-                            estimatedInputTokens: 0
-                        });
-
-                        if (classified.retryable && attempt < MAX_AUTO_RETRIES) {
-                            const waitMs = computeRetryWaitMs(attempt, diag, retryAfterHeader);
-                            debugEntry.request.backoffWaitMs = waitMs;
-                            await sleepWithCountdown(waitMs, state.abortController.signal, (sec) => {
-                                renderRetryCountdownBox(markdownContainer, {
-                                    errorLabel: classified.label,
-                                    modelId: imageModel,
-                                    retryAttempt: attempt + 1,
-                                    maxRetries: MAX_AUTO_RETRIES,
-                                    remainingSec: sec
-                                });
-                            });
-                            continue;
-                        }
-
-                        const err = new Error(diag.message);
-                        err.status = response.status;
-                        err.diagnostic = diag;
-                        err.classified = classified;
-                        throw err;
-                    }
-
-                    const data = JSON.parse(rawText);
-                    const usage = data.usageMetadata || null;
-                    debugEntry.response = {
-                        httpStatus: response.status,
-                        errorType: 'NONE',
-                        latencyMs,
-                        streamState: 'non_stream_completed',
-                        finalResult: 'success',
-                        quotaMetrics: [],
-                        hasZeroLimit: false,
-                        retryDelay: null,
-                        rawBody: usage ? { usageMetadata: usage } : { ok: true }
-                    };
-
-                    await recordAttemptQuotaUsage({
-                        requestId,
-                        modelId: imageModel,
-                        projectId: state.activeProjectId,
-                        status: 'success',
-                        estimatedInputTokens: usage?.promptTokenCount || 0,
-                        actualInputTokens: usage?.promptTokenCount ?? null,
-                        actualOutputTokens: usage?.candidatesTokenCount ?? null
-                    });
-
-                    const parts = data.candidates?.[0]?.content?.parts || [];
-                    for (const part of parts) {
-                        if (part.text) {
-                            modelMessageObj.text += part.text;
-                        } else if (part.inlineData && part.inlineData.data) {
-                            modelMessageObj.generatedImages.push({
-                                mimeType: part.inlineData.mimeType || 'image/png',
-                                base64: part.inlineData.data
-                            });
-                        }
-                    }
-
-                    if (modelMessageObj.generatedImages.length === 0 && !modelMessageObj.text) {
-                        modelMessageObj.text = `Model không trả về hình ảnh cho yêu cầu "${escapeHtml(promptText)}". Hãy thử mô tả chi tiết hơn.`;
-                    }
-                    return;
-                } catch (err) {
-                    if (err.diagnostic) throw err;
-                    const latencyMs = Date.now() - attemptStart;
-                    const classified = classifyApiErrorForRetry(err, null, null, false);
-
-                    debugEntry.response = {
-                        httpStatus: 0,
-                        errorType: classified.errorType,
-                        latencyMs,
-                        streamState: 'non_stream_network_error',
-                        finalResult: classified.retryable && attempt < MAX_AUTO_RETRIES ? 'will_retry' : 'failed',
-                        quotaMetrics: [],
-                        hasZeroLimit: false,
-                        retryDelay: null,
-                        rawBody: err.message || 'Network Error'
-                    };
-
-                    if (classified.errorType !== 'ABORTED_BY_USER') {
-                        await recordAttemptQuotaUsage({
-                            requestId,
-                            modelId: imageModel,
-                            projectId: state.activeProjectId,
-                            status: classified.isUnknownDelivery ? 'unknown' : 'failed',
-                            estimatedInputTokens: 0
-                        });
-                    }
-
-                    if (classified.retryable && attempt < MAX_AUTO_RETRIES) {
-                        const waitMs = computeRetryWaitMs(attempt, null, null);
-                        debugEntry.request.backoffWaitMs = waitMs;
-                        await sleepWithCountdown(waitMs, state.abortController.signal, (sec) => {
-                            renderRetryCountdownBox(markdownContainer, {
-                                errorLabel: classified.label,
-                                modelId: imageModel,
-                                retryAttempt: attempt + 1,
-                                maxRetries: MAX_AUTO_RETRIES,
-                                remainingSec: sec
-                            });
-                        });
-                        continue;
-                    }
-
-                    err.classified = classified;
-                    throw err;
-                }
-            }
-        }
-
-        async function executeChatStreamWithModel(modelId, requestBody, modelMessageObj, markdownContainer) {
-            const cleanModelId = String(modelId || '').replace(/^models\//, '').trim();
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
-
-            const keyHash = await computeKeyFingerprint(state.apiKey);
-            const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
-
-            for (let attempt = 0; attempt <= MAX_AUTO_RETRIES; attempt++) {
-                const requestId = generateRequestId();
-                const attemptStart = Date.now();
-                let hasReceivedPartialContent = false;
-                let latestUsageMetadata = null;
-
-                const debugEntry = {
-                    request: {
-                        requestId,
-                        retryAttempt: attempt,
-                        backoffWaitMs: 0,
-                        selectedModel: modelId,
-                        actualRequestModel: cleanModelId,
-                        endpointSanitized: sanitizeEndpointUrl(endpoint),
-                        projectId: state.activeProjectId,
-                        projectName: activeProj ? activeProj.name : state.activeProjectId,
-                        keyHash,
-                        maxOutputTokens: requestBody?.generationConfig?.maxOutputTokens ?? null,
-                        timestampISO: new Date().toISOString()
-                    },
-                    response: null
-                };
-                state.debugRequestLogs.unshift(debugEntry);
-
-                try {
-                    const response = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(requestBody),
-                        signal: state.abortController.signal
-                    });
-
-                    const latencyMs = Date.now() - attemptStart;
-
-                    if (!response.ok) {
-                        const rawErrorText = await response.text().catch(() => '');
-                        const diag = parseGoogleApiErrorDiagnostics(response.status, rawErrorText);
-                        const retryAfterHeader = response.headers.get('Retry-After');
-                        const classified = classifyApiErrorForRetry(null, response.status, diag, false);
-
-                        debugEntry.response = {
-                            ...diag,
-                            errorType: classified.errorType,
-                            latencyMs,
-                            streamState: 'failed_before_stream',
-                            finalResult: classified.retryable && attempt < MAX_AUTO_RETRIES ? 'will_retry' : 'failed'
-                        };
-
-                        await recordAttemptQuotaUsage({
-                            requestId,
-                            modelId: cleanModelId,
-                            projectId: state.activeProjectId,
-                            status: classified.isUnknownDelivery ? 'unknown' : 'failed',
-                            estimatedInputTokens: 0
-                        });
-
-                        if (classified.retryable && attempt < MAX_AUTO_RETRIES) {
-                            const waitMs = computeRetryWaitMs(attempt, diag, retryAfterHeader);
-                            debugEntry.request.backoffWaitMs = waitMs;
-                            await sleepWithCountdown(waitMs, state.abortController.signal, (sec) => {
-                                renderRetryCountdownBox(markdownContainer, {
-                                    errorLabel: classified.label,
-                                    modelId: cleanModelId,
-                                    retryAttempt: attempt + 1,
-                                    maxRetries: MAX_AUTO_RETRIES,
-                                    remainingSec: sec
-                                });
-                            });
-                            continue;
-                        }
-
-                        const err = new Error(diag.message);
-                        err.status = response.status;
-                        err.diagnostic = diag;
-                        err.classified = classified;
-                        throw err;
-                    }
-
-                    if (!response.body) {
-                        throw new Error('Trình duyệt không hỗ trợ đọc luồng phản hồi (response.body trống).');
-                    }
-
-                    debugEntry.response = {
-                        httpStatus: response.status,
-                        errorType: 'NONE',
-                        latencyMs,
-                        streamState: 'streaming_open',
-                        finalResult: 'in_progress',
-                        quotaMetrics: [],
-                        hasZeroLimit: false,
-                        retryDelay: null,
-                        rawBody: 'SSE Stream Opened (HTTP 200)'
-                    };
-
-                    const reader = response.body.getReader();
-                    const decoder = new TextDecoder('utf-8');
-                    let buffer = '';
-                    let silentCharCount = 0;
-
-                    const renderSilentProgress = () => {
-                        if (!markdownContainer) return;
-                        const kb = (new Blob([modelMessageObj.text]).size / 1024).toFixed(1);
-                        markdownContainer.innerHTML = `
-                            <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm text-emerald-300">
-                                <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
-                                <span>Đang viết code ngầm trong nền... (<b>${silentCharCount.toLocaleString()}</b> ký tự • <b>${kb} KB</b>) — Sẽ hiển thị toàn bộ khi hoàn tất.</span>
-                            </div>
-                        `;
-                        refreshIcons();
-                    };
-
-                    const processSSELine = (line) => {
-                        const trimmed = line.trim();
-                        if (!trimmed.startsWith('data: ')) return;
-                        const jsonStr = trimmed.slice(6);
-                        if (jsonStr === '[DONE]') return;
-                        try {
-                            const parsed = JSON.parse(jsonStr);
-                            if (parsed.usageMetadata) {
-                                // Keep only the latest cumulative usageMetadata from SSE stream (never double count)
-                                latestUsageMetadata = parsed.usageMetadata;
-                                debugEntry.response.rawBody = { usageMetadata: parsed.usageMetadata };
-                            }
-                            const candidate = parsed.candidates?.[0];
-                            if (candidate) {
-                                const parts = candidate.content?.parts || [];
-                                for (const part of parts) {
-                                    if (part.text) {
-                                        hasReceivedPartialContent = true;
-                                        modelMessageObj.text += part.text;
-                                        silentCharCount += part.text.length;
-                                    }
-                                }
-                                if (candidate.finishReason === 'MAX_TOKENS') {
-                                    modelMessageObj.isTruncated = true;
-                                }
-                                if (markdownContainer) {
-                                    if (state.silentCodeMode) {
-                                        renderSilentProgress();
-                                    } else {
-                                        markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
-                                        refreshIcons();
-                                    }
-                                }
-                                scrollToBottom();
-                            }
-                        } catch (e) {}
-                    };
-
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) {
-                            if (buffer.trim()) {
-                                buffer.split('\n').forEach(processSSELine);
-                            }
-                            break;
-                        }
-
-                        buffer += decoder.decode(value, { stream: true });
-                        const lines = buffer.split('\n');
-                        buffer = lines.pop() || '';
-
-                        for (const line of lines) {
-                            processSSELine(line);
-                        }
-                    }
-
-                    debugEntry.response.streamState = 'completed';
-                    debugEntry.response.finalResult = 'success';
-                    debugEntry.response.latencyMs = Date.now() - attemptStart;
-
-                    await recordAttemptQuotaUsage({
-                        requestId,
-                        modelId: cleanModelId,
-                        projectId: state.activeProjectId,
-                        status: 'success',
-                        estimatedInputTokens: latestUsageMetadata?.promptTokenCount || 0,
-                        actualInputTokens: latestUsageMetadata?.promptTokenCount ?? null,
-                        actualOutputTokens: latestUsageMetadata?.candidatesTokenCount ?? null
-                    });
-
-                    return;
-                } catch (err) {
-                    if (err.diagnostic) throw err;
-                    const latencyMs = Date.now() - attemptStart;
-                    const classified = classifyApiErrorForRetry(err, null, null, hasReceivedPartialContent);
-
-                    debugEntry.response = {
-                        httpStatus: hasReceivedPartialContent ? 200 : 0,
-                        errorType: classified.errorType,
-                        latencyMs,
-                        streamState: hasReceivedPartialContent ? 'interrupted_mid_stream' : 'failed_before_stream',
-                        finalResult: classified.retryable && attempt < MAX_AUTO_RETRIES ? 'will_retry' : 'failed',
-                        quotaMetrics: [],
-                        hasZeroLimit: false,
-                        retryDelay: null,
-                        rawBody: err.message || 'Stream / Network Error'
-                    };
-
-                    if (classified.errorType !== 'ABORTED_BY_USER') {
-                        await recordAttemptQuotaUsage({
-                            requestId,
-                            modelId: cleanModelId,
-                            projectId: state.activeProjectId,
-                            status: 'unknown',
-                            estimatedInputTokens: latestUsageMetadata?.promptTokenCount || 0,
-                            actualInputTokens: latestUsageMetadata?.promptTokenCount ?? null,
-                            actualOutputTokens: latestUsageMetadata?.candidatesTokenCount ?? null
-                        });
-                    }
-
-                    // If stream already emitted partial content, NEVER auto-retry & duplicate output
-                    if (hasReceivedPartialContent) {
-                        err.hasReceivedPartialContent = true;
-                        err.classified = classified;
-                        throw err;
-                    }
-
-                    if (classified.retryable && attempt < MAX_AUTO_RETRIES) {
-                        const waitMs = computeRetryWaitMs(attempt, null, null);
-                        debugEntry.request.backoffWaitMs = waitMs;
-                        await sleepWithCountdown(waitMs, state.abortController.signal, (sec) => {
-                            renderRetryCountdownBox(markdownContainer, {
-                                errorLabel: classified.label,
-                                modelId: cleanModelId,
-                                retryAttempt: attempt + 1,
-                                maxRetries: MAX_AUTO_RETRIES,
-                                remainingSec: sec
-                            });
-                        });
-                        continue;
-                    }
-
-                    err.classified = classified;
-                    throw err;
-                }
-            }
-        }
-
-        async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null) {
-            const modelMessageObj = session.messages[modelMessageIndex];
-            if (!modelMessageObj) return;
-
-            const userMessageObj = session.messages[modelMessageIndex - 1] || {};
-            const targetModel = retrySnapshot?.model || state.model;
-            const targetSystemInstruction = retrySnapshot?.systemInstruction !== undefined
-                ? retrySnapshot.systemInstruction
-                : state.systemInstruction;
-            const targetImageMode = retrySnapshot?.imageGenMode !== undefined
-                ? retrySnapshot.imageGenMode
-                : (state.imageGenMode || String(targetModel).includes('image'));
-
-            const selectedModelClean = String(targetModel || '').replace(/^models\//, '').trim();
-
-            // Run Request Gate before dispatching
-            const gate = checkQuotaRequestGate(selectedModelClean);
-            if (!gate.allowed) {
-                modelMessageObj.text = `⛔ **Request Gate đã chặn yêu cầu trước khi gửi:**\n\n- **Model:** \`${selectedModelClean}\`\n- **Lý do:** ${gate.reason}`;
-                modelMessageObj.canRetry = true;
-                modelMessageObj.retryConfig = {
-                    model: selectedModelClean,
-                    systemInstruction: targetSystemInstruction,
-                    imageGenMode: targetImageMode
-                };
-                await saveSessionsToStorage();
-                renderActiveSession();
-                return;
-            }
-
-            modelMessageObj.text = '';
-            modelMessageObj.generatedImages = [];
-            modelMessageObj.isTruncated = false;
-            modelMessageObj.canRetry = false;
-            modelMessageObj.retryConfig = {
-                model: selectedModelClean,
-                systemInstruction: targetSystemInstruction,
-                imageGenMode: targetImageMode
-            };
-
-            state.isGenerating = true;
-            state.userScrolledUp = false;
-            updateSendButtonUI();
-            renderSidebarHistory();
-            renderActiveSession();
-
-            const historySession = {
-                messages: session.messages.slice(0, modelMessageIndex)
-            };
-            const contentsPayload = buildGeminiContentsPayload(historySession);
-
-            state.abortController = new AbortController();
-
-            try {
-                if (targetImageMode) {
-                    await generateImageResponse(modelMessageObj, contentsPayload, userMessageObj.text || '', selectedModelClean);
-                    modelMessageObj.canRetry = false;
-                    return;
-                }
-
-                const modelMeta = state.availableModels.find(m => m.id === selectedModelClean);
-                const modelQuotaCfg = getModelQuotaConfig(selectedModelClean);
-                const configuredOutLimit = typeof modelQuotaCfg?.limits?.outputTokenLimit === 'number'
-                    ? modelQuotaCfg.limits.outputTokenLimit
-                    : (typeof modelMeta?.apiOutputTokenLimit === 'number' ? modelMeta.apiOutputTokenLimit : 8192);
-
-                const requestBody = {
-                    contents: contentsPayload,
-                    generationConfig: {
-                        temperature: 0.7,
-                        maxOutputTokens: configuredOutLimit
-                    }
-                };
-
-                if (targetSystemInstruction) {
-                    requestBody.systemInstruction = {
-                        parts: [{ text: targetSystemInstruction }]
-                    };
-                }
-
-                const messagesList = document.getElementById('messagesList');
-                const lastMsgContainer = messagesList?.lastElementChild;
-                const markdownContainer = lastMsgContainer?.querySelector('.markdown-body');
-
-                // Strict single-model execution: NEVER auto-switch models
-                await executeChatStreamWithModel(selectedModelClean, requestBody, modelMessageObj, markdownContainer);
-
-                modelMessageObj.canRetry = false;
-                if (hasUnclosedCodeFence(modelMessageObj.text)) {
-                    modelMessageObj.isTruncated = true;
-                }
-
-            } catch (error) {
-                if (error.name === 'AbortError') {
-                    modelMessageObj.text += '\n\n*[Đã dừng tạo phản hồi]*';
-                    modelMessageObj.canRetry = true;
-                } else if (error.hasReceivedPartialContent) {
-                    // Preserve partial streamed content without duplicating; allow manual retry or continue
-                    modelMessageObj.text += `\n\n---\n⚠️ **Phản hồi bị gián đoạn giữa chừng** (\`${error.message || 'Mất kết nối luồng SSE'}\`). Nội dung đã nhận được giữ nguyên bên trên. Bạn có thể bấm **Viết tiếp phần còn lại** hoặc **Thử lại** từ đầu.`;
-                    modelMessageObj.isTruncated = true;
-                    modelMessageObj.canRetry = true;
-                } else {
-                    const lastLog = state.debugRequestLogs[0];
-                    const diag = error.diagnostic || lastLog?.response || null;
-                    const reqInfo = lastLog?.request || {};
-                    const classified = error.classified || {};
-                    const diagPayload = {
-                        requestId: reqInfo.requestId || '',
-                        retryAttemptsExecuted: reqInfo.retryAttempt ?? 0,
-                        errorType: classified.errorType || diag?.errorType || 'ERROR',
-                        selectedModel: reqInfo.selectedModel || selectedModelClean,
-                        actualRequestModel: reqInfo.actualRequestModel || selectedModelClean,
-                        endpoint: reqInfo.endpointSanitized || '',
-                        projectId: reqInfo.projectId || state.activeProjectId,
-                        keyHash: reqInfo.keyHash || '',
-                        maxOutputTokens: reqInfo.maxOutputTokens ?? null,
-                        timestampISO: reqInfo.timestampISO || new Date().toISOString(),
-                        httpStatus: diag?.httpStatus || error.status || 'NETWORK_ERROR',
-                        quotaMetrics: diag?.quotaMetrics || [],
-                        hasZeroLimit: diag?.hasZeroLimit || false,
-                        retryDelay: diag?.retryDelay || null,
-                        rawResponseBody: diag?.rawBody || error.message
-                    };
-                    modelMessageObj.canRetry = true;
-                    modelMessageObj.text = `⚠️ **Không thể hoàn tất phản hồi (${escapeHtml(classified.label || error.message || 'Lỗi kết nối')}):**\n\n- **Model đã chọn:** \`${diagPayload.selectedModel}\`\n- **Số lần đã thử lại tự động:** \`${diagPayload.retryAttemptsExecuted}/${MAX_AUTO_RETRIES}\`\n- **HTTP Status:** \`${diagPayload.httpStatus}\`\n- **Quota trả về limit = 0:** \`${diagPayload.hasZeroLimit ? 'CÓ (Model này đang bị limit: 0 trên Project/Tier hiện tại)' : 'Không'}\`\n- **Retry Delay:** \`${diagPayload.retryDelay || 'Không có'}\`\n\n\`\`\`json\n${JSON.stringify(diagPayload, null, 2)}\n\`\`\``;
-                }
-            } finally {
-                state.isGenerating = false;
-                state.abortController = null;
-                await saveSessionsToStorage();
-                updateSendButtonUI();
-                renderActiveSession();
-            }
-        }
-
-        async function retryModelMessage(modelMsgIndex) {
+        async function handleSendOrStop() {
             if (state.isGenerating) {
-                showToast('Đang xử lý phản hồi hiện tại, vui lòng chờ.', 'info');
+                if (state.abortController) state.abortController.abort();
+                setGeneratingState(false);
                 return;
             }
-            const session = getCurrentSession();
-            if (!session || !session.messages[modelMsgIndex] || session.messages[modelMsgIndex].role !== 'model') return;
 
-            // Keep user message & conversation history intact; replace only the failed assistant slot and start a fresh retry cycle
-            const targetMsg = session.messages[modelMsgIndex];
-            const retrySnapshot = targetMsg.retryConfig || {
-                model: state.model,
-                systemInstruction: state.systemInstruction,
-                imageGenMode: state.imageGenMode || String(state.model).includes('image')
-            };
+            const input = document.getElementById('promptInput');
+            const text = String(input?.value || '').trim();
+            if (!text && !state.attachments.length) {
+                showToast('Hãy nhập nội dung hoặc đính kèm tệp trước khi gửi.', 'info');
+                return;
+            }
 
-            showToast(`Đang thử lại với model ${retrySnapshot.model}...`, 'info');
-            await executeAssistantTurn(session, modelMsgIndex, retrySnapshot);
-        }
-
-        async function sendMessage() {
-            const inputEl = document.getElementById('promptInput');
-            if (!inputEl) return;
-            const text = inputEl.value.trim();
-            const attachments = [...state.pendingAttachments];
-
-            if (!text && attachments.length === 0) return;
-
-            const session = getCurrentSession();
+            if (!state.activeSessionId) createNewChat();
+            const session = state.sessions.find((s) => s.id === state.activeSessionId);
             if (!session) return;
 
-            if (state.editingIndex !== null && state.editingIndex >= 0 && state.editingIndex < session.messages.length) {
-                session.messages = session.messages.slice(0, state.editingIndex);
-                state.editingIndex = null;
-                updateEditingBannerUI();
+            if (state.editingMessageIndex !== null) {
+                session.messages = session.messages.slice(0, state.editingMessageIndex);
+                state.editingMessageIndex = null;
+                document.getElementById('editingBanner')?.classList.add('hidden');
             }
+
+            const attachedNames = state.attachments.map((a) => a.name);
+            const fullUserText = attachedNames.length
+                ? `${text}\n\n[Đính kèm: ${attachedNames.join(', ')}]`.trim()
+                : text;
 
             if (session.messages.length === 0) {
-                session.title = text ? (text.slice(0, 36) + (text.length > 36 ? '...' : '')) : `Tệp: ${attachments[0].name}`;
+                session.title = text.slice(0, 36) || attachedNames[0] || 'Cuộc trò chuyện mới';
             }
 
-            session.messages.push({
-                role: 'user',
-                text: text,
-                attachments: attachments
-            });
-            session.updatedAt = Date.now();
+            session.messages.push({ role: 'user', text: fullUserText });
+            const aiMsgIndex = session.messages.push({ role: 'model', text: '', generating: true }) - 1;
 
-            inputEl.value = '';
-            inputEl.style.height = 'auto';
-            state.pendingAttachments = [];
+            if (input) {
+                input.value = '';
+                autoResizeTextarea(input);
+            }
+            state.attachments = [];
             renderAttachmentsPreview();
+            renderChatHistory();
+            renderMessages();
+            setGeneratingState(true);
 
-            const modelMessageObj = {
-                role: 'model',
-                text: '',
-                generatedImages: [],
-                isTruncated: false,
-                canRetry: false,
-                retryConfig: {
-                    model: String(state.model || '').replace(/^models\//, '').trim(),
-                    systemInstruction: state.systemInstruction,
-                    imageGenMode: state.imageGenMode || String(state.model).includes('image')
+            const activeModel = state.model || 'gemini-3-flash-preview';
+            const timeoutSec = getTimeoutSecForModel(activeModel);
+            state.abortController = new AbortController();
+            const timeoutCtrl = createRequestTimeoutController(state.abortController.signal, timeoutSec * 1000);
+
+            try {
+                if (!state.apiKey) {
+                    session.messages[aiMsgIndex] = {
+                        role: 'model',
+                        text: `Chưa có **Google Gemini API Key** riêng.\n\nBạn hãy bấm vào nút **API Sẵn sàng / Cài đặt API Key & Vai trò** ở góc trên để nhập API Key (từ Google AI Studio), sau đó gửi lại tin nhắn nhé.`,
+                        generating: false
+                    };
+                    renderMessages();
+                    return;
                 }
-            };
-            session.messages.push(modelMessageObj);
 
-            const modelMsgIndex = session.messages.length - 1;
-            await executeAssistantTurn(session, modelMsgIndex, modelMessageObj.retryConfig);
+                const contents = session.messages
+                    .slice(0, aiMsgIndex)
+                    .map((m) => ({
+                        role: m.role === 'user' ? 'user' : 'model',
+                        parts: [{ text: m.text || '' }]
+                    }));
+
+                const bodyPayload = { contents };
+                if (state.systemInstruction) {
+                    bodyPayload.systemInstruction = { parts: [{ text: state.systemInstruction }] };
+                }
+
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+                const resp = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(bodyPayload),
+                    signal: timeoutCtrl.signal
+                });
+
+                const data = await resp.json();
+                state.debugLogs.push({
+                    model: activeModel,
+                    status: `HTTP ${resp.status} (timeout ${timeoutSec}s)`,
+                    detail: JSON.stringify(data).slice(0, 600)
+                });
+
+                if (!resp.ok) {
+                    const errMsg = data?.error?.message || `Lỗi API HTTP ${resp.status}`;
+                    throw new Error(errMsg);
+                }
+
+                const replyText = data?.candidates?.[0]?.content?.parts
+                    ?.map((p) => p.text || '')
+                    .join('') || '(Không có nội dung phản hồi)';
+
+                session.messages[aiMsgIndex] = { role: 'model', text: replyText, generating: false };
+                renderMessages();
+            } catch (err) {
+                const isTimeout = timeoutCtrl.didTimeout();
+                const isAbort = err?.name === 'AbortError';
+                const messageText = isTimeout
+                    ? `Quá thời gian chờ (${timeoutSec} giây) cho model \`${activeModel}\`. Bạn có thể thử lại hoặc chuyển sang model phù hợp.`
+                    : isAbort
+                        ? 'Đã dừng phản hồi theo yêu cầu của bạn.'
+                        : `Lỗi khi gọi Gemini API: ${err.message || err}`;
+
+                session.messages[aiMsgIndex] = { role: 'model', text: messageText, generating: false };
+                renderMessages();
+                if (!isAbort) showToast(messageText, 'error');
+            } finally {
+                timeoutCtrl.cleanup();
+                state.abortController = null;
+                setGeneratingState(false);
+            }
         }
 
         // ==========================================
-        // 8. UTILITIES
+        // 3. QUOTA & MODEL SELECTION HELPERS
         // ==========================================
         function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
+            return String(str || '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function copyTextToClipboard(text) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast('Đã sao chép!', 'success');
-            } catch (err) {
-                showToast('Không thể sao chép.', 'error');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        function copyCodeBlock(btn) {
-            const wrapper = btn.closest('.code-block-wrapper');
-            if (!wrapper) return;
-            const codeEl = wrapper.querySelector('code');
-            if (!codeEl) return;
-            copyTextToClipboard(codeEl.innerText);
-            const span = btn.querySelector('span');
-            if (span) {
-                span.textContent = 'Đã chép!';
-                setTimeout(() => { span.textContent = 'Sao chép'; }, 2000);
-            }
+                .replace(/"/g, '&quot;');
         }
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
             const toast = document.createElement('div');
-
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-red-600 text-white',
-                info: 'bg-[#222634] text-white border border-white/15'
-            };
-
-            toast.className = `px-4 py-2 rounded-full shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            const colorClass = type === 'error'
+                ? 'bg-red-600/95 text-white border-red-400/40'
+                : type === 'success'
+                    ? 'bg-emerald-600/95 text-white border-emerald-400/40'
+                    : 'bg-[#1e2336]/95 text-white border-white/15';
+            toast.className = `px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-xl border backdrop-blur-md transition-all ${colorClass}`;
             toast.textContent = message;
-
             container.appendChild(toast);
             setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 2800);
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                setTimeout(() => toast.remove(), 220);
+            }, 2600);
         }
+
+        function updateApiKeyStatusBadge() {
+            const btn = document.getElementById('apiKeyStatusBtn');
+            const text = document.getElementById('apiKeyStatusText');
+            if (!btn || !text) return;
+            if (state.apiKey && state.apiKey.trim()) {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 transition-all active:scale-95 shadow-xs';
+                text.textContent = 'API Key riêng';
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-blue-500/15 text-blue-500 border border-blue-500/30 transition-all active:scale-95 shadow-xs';
+                text.textContent = 'API Sẵn sàng';
+            }
+        }
+
+        function updateCurrentModelBadge() {
+            const badge = document.getElementById('currentModelBadge');
+            if (badge) badge.textContent = state.model || 'gemini-3-flash-preview';
+        }
+
+        function closeModelDropdown() {
+            const dropdown = document.getElementById('modelDropdown');
+            if (dropdown && !dropdown.classList.contains('hidden')) {
+                dropdown.classList.add('hidden');
+            }
+        }
+
+        function toggleModelDropdown() {
+            const dropdown = document.getElementById('modelDropdown');
+            if (!dropdown) return;
+            const willOpen = dropdown.classList.contains('hidden');
+            dropdown.classList.toggle('hidden', !willOpen);
+            if (willOpen) {
+                renderQuickModelSelector();
+            }
+        }
+
+        function getSelectedModelsForQuickPicker() {
+            const projModels = Array.isArray(state.qmModelsByProject?.[state.activeProjectId])
+                ? state.qmModelsByProject[state.activeProjectId]
+                : [];
+            return projModels.filter((m) => Boolean(m.enabled));
+        }
+
+        function renderQuickModelSelector() {
+            const container = document.getElementById('modelListContainer');
+            if (!container) return;
+
+            const selectedModels = getSelectedModelsForQuickPicker();
+            if (!selectedModels.length) {
+                container.innerHTML = `
+                    <div class="p-3.5 text-center space-y-2.5">
+                        <div class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                            Chưa có model nào được tích chọn. Vào <b>Model &amp; Quota Manager</b> để tích chọn các model bạn hay dùng.
+                        </div>
+                        <button type="button" onclick="document.getElementById('modelDropdown').classList.add('hidden'); openQuotaManagerModal('models');" class="w-full py-2 px-3 rounded-xl bg-[#3b66f5] hover:bg-blue-600 text-white text-xs font-semibold transition-colors">
+                            Mở danh sách tích chọn Model
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = selectedModels.map((item) => {
+                const isActive = item.id === state.model;
+                const timeoutSec = getTimeoutSecForModel(item.id);
+                return `
+                    <button type="button" onclick="selectQuickModel('${escapeHtml(item.id)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-colors ${
+                        isActive
+                            ? 'bg-blue-500/15 text-blue-500 dark:text-blue-300 font-semibold'
+                            : 'hover:bg-gray-100 dark:hover:bg-white/10 text-gray-800 dark:text-gray-200'
+                    }">
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm truncate">${escapeHtml(item.name || item.id)}</div>
+                            <div class="text-[10px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(item.id)} • Timeout ${timeoutSec}s</div>
+                        </div>
+                        ${isActive ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0"></i>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function selectQuickModel(modelId) {
+            state.model = modelId;
+            localStorage.setItem(STORAGE_KEYS.MODEL, modelId);
+            updateCurrentModelBadge();
+            const dropdown = document.getElementById('modelDropdown');
+            if (dropdown) dropdown.classList.add('hidden');
+            showToast(`Đã chuyển sang ${modelId}`, 'success');
+        }
+
+        function applyCustomModel() {
+            const input = document.getElementById('customModelInput');
+            const val = String(input?.value || '').trim();
+            if (!val) return;
+            ensureModelInProject(state.activeProjectId, val, { displayName: val, enabled: true });
+            state.model = val;
+            localStorage.setItem(STORAGE_KEYS.MODEL, val);
+            updateCurrentModelBadge();
+            if (input) input.value = '';
+            const dropdown = document.getElementById('modelDropdown');
+            if (dropdown) dropdown.classList.add('hidden');
+            renderQuotaManagerModelsTable();
+            showToast(`Đã lưu & chọn model ${val}`, 'success');
+        }
+
+        function openSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            const keyInput = document.getElementById('apiKeyInput');
+            const sysInput = document.getElementById('systemInstructionInput');
+            if (keyInput) keyInput.value = state.apiKey || '';
+            if (sysInput) sysInput.value = state.systemInstruction || '';
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKeyInput');
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        async function saveSettings() {
+            const keyInput = document.getElementById('apiKeyInput');
+            const sysInput = document.getElementById('systemInstructionInput');
+            state.apiKey = String(keyInput?.value || '').trim();
+            state.systemInstruction = String(sysInput?.value || '').trim();
+            localStorage.setItem(STORAGE_KEYS.API_KEY, state.apiKey);
+            localStorage.setItem(STORAGE_KEYS.SYS_PROMPT, state.systemInstruction);
+            updateApiKeyStatusBadge();
+            closeSettingsModal();
+            await syncModelsForQuotaManager(true);
+            showToast('Đã lưu cấu hình & đồng bộ danh sách model', 'success');
+        }
+
+        function ensureQuotaStateInitialized() {
+            if (!Array.isArray(state.qmProjects) || !state.qmProjects.length) {
+                state.qmProjects = [
+                    { id: 'default-project', name: 'Project Mặc định', boundApiKey: '' }
+                ];
+            }
+            if (!state.activeProjectId || !state.qmProjects.some((p) => p.id === state.activeProjectId)) {
+                state.activeProjectId = state.qmProjects[0].id;
+            }
+            if (!state.qmModelsByProject || typeof state.qmModelsByProject !== 'object') {
+                state.qmModelsByProject = {};
+            }
+            if (!Array.isArray(state.qmModelsByProject[state.activeProjectId]) || !state.qmModelsByProject[state.activeProjectId].length) {
+                state.qmModelsByProject[state.activeProjectId] = DEFAULT_FALLBACK_MODELS.map((id) => ({
+                    id,
+                    name: id,
+                    type: id.includes('image') ? 'Image' : 'Text',
+                    enabled: false, // Mặc định không tích, chờ người dùng tự tích chọn model hay dùng
+                    contextWindow: null,
+                    outputTokenLimit: null,
+                    rpm: null,
+                    tpm: null,
+                    rpd: null,
+                    resetTimezone: 'America/Los_Angeles'
+                }));
+            }
+        }
+
+        function ensureModelInProject(projectId, modelId, overrides = {}) {
+            ensureQuotaStateInitialized();
+            if (!Array.isArray(state.qmModelsByProject[projectId])) {
+                state.qmModelsByProject[projectId] = [];
+            }
+            const list = state.qmModelsByProject[projectId];
+            const existing = list.find((m) => m.id === modelId);
+            if (existing) {
+                Object.assign(existing, overrides);
+                return existing;
+            }
+            const created = {
+                id: modelId,
+                name: overrides.displayName || overrides.name || modelId,
+                type: overrides.type || (modelId.includes('image') ? 'Image' : 'Text'),
+                enabled: overrides.enabled !== undefined ? Boolean(overrides.enabled) : false,
+                contextWindow: overrides.contextWindow ?? null,
+                outputTokenLimit: overrides.outputTokenLimit ?? null,
+                rpm: overrides.rpm ?? null,
+                tpm: overrides.tpm ?? null,
+                rpd: overrides.rpd ?? null,
+                resetTimezone: overrides.resetTimezone || 'America/Los_Angeles'
+            };
+            list.push(created);
+            return created;
+        }
+
+        function openQuotaManagerModal(defaultTab = 'models') {
+            ensureQuotaStateInitialized();
+            const modal = document.getElementById('quotaManagerModal');
+            if (modal) modal.classList.remove('hidden');
+            renderQuotaProjectSelect();
+            switchQmTab(defaultTab);
+            renderQuotaManagerModelsTable();
+            populateQuotaEditorModelSelect();
+            renderDebugLogs();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeQuotaManagerModal() {
+            const modal = document.getElementById('quotaManagerModal');
+            if (modal) modal.classList.add('hidden');
+            renderQuickModelSelector();
+        }
+
+        function switchQmTab(tabName) {
+            state.qmActiveTab = tabName;
+            const tabs = ['models', 'editor', 'debug', 'context'];
+            tabs.forEach((t) => {
+                const btn = document.getElementById(`qmTabBtn-${t}`);
+                const panel = document.getElementById(`qmTabPanel-${t}`);
+                if (btn) {
+                    const active = t === tabName;
+                    btn.className = active
+                        ? 'qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-blue-500 whitespace-nowrap'
+                        : 'qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap';
+                }
+                if (panel) {
+                    panel.classList.toggle('hidden', t !== tabName);
+                }
+            });
+            if (tabName === 'editor') populateQuotaEditorModelSelect();
+            if (tabName === 'debug') renderDebugLogs();
+        }
+
+        function renderQuotaProjectSelect() {
+            const select = document.getElementById('qmProjectSelect');
+            const badge = document.getElementById('qmKeyBindingBadge');
+            if (!select) return;
+            select.innerHTML = state.qmProjects.map((p) =>
+                `<option value="${escapeHtml(p.id)}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+            ).join('');
+            const currentProj = state.qmProjects.find((p) => p.id === state.activeProjectId);
+            if (badge) {
+                badge.textContent = currentProj?.boundApiKey
+                    ? `Đã gắn Key (...${currentProj.boundApiKey.slice(-4)})`
+                    : 'Chưa gắn Key riêng';
+            }
+        }
+
+        function handleQmProjectChange(projectId) {
+            state.activeProjectId = projectId;
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, projectId);
+            ensureQuotaStateInitialized();
+            renderQuotaProjectSelect();
+            renderQuotaManagerModelsTable();
+            populateQuotaEditorModelSelect();
+        }
+
+        function promptCreateQuotaProject() {
+            const nameInput = prompt('Nhập tên Project mới:');
+            const cleanName = String(nameInput || '').trim();
+            if (!cleanName) return;
+            const id = 'proj-' + Date.now();
+            state.qmProjects.push({ id, name: cleanName, boundApiKey: state.apiKey || '' });
+            state.activeProjectId = id;
+            localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, id);
+            state.qmModelsByProject[id] = DEFAULT_FALLBACK_MODELS.map((modelId) => ({
+                id: modelId,
+                name: modelId,
+                type: modelId.includes('image') ? 'Image' : 'Text',
+                enabled: false,
+                contextWindow: null,
+                outputTokenLimit: null,
+                rpm: null,
+                tpm: null,
+                rpd: null,
+                resetTimezone: 'America/Los_Angeles'
+            }));
+            renderQuotaProjectSelect();
+            renderQuotaManagerModelsTable();
+            populateQuotaEditorModelSelect();
+            showToast(`Đã tạo Project "${cleanName}"`, 'success');
+        }
+
+        function bindCurrentKeyToProject() {
+            if (!state.apiKey) {
+                showToast('Bạn chưa nhập API Key riêng ở phần Cài đặt.', 'error');
+                return;
+            }
+            const proj = state.qmProjects.find((p) => p.id === state.activeProjectId);
+            if (!proj) return;
+            proj.boundApiKey = state.apiKey;
+            renderQuotaProjectSelect();
+            showToast(`Đã gắn API Key hiện tại vào ${proj.name}`, 'success');
+        }
+
+        function checkRateLimitsExternal() {
+            window.open('https://aistudio.google.com/rate-limit', '_blank', 'noopener,noreferrer');
+        }
+
+        async function syncModelsForQuotaManager(showNotification = false) {
+            ensureQuotaStateInitialized();
+            const icon = document.getElementById('qmSyncIcon');
+            if (icon) icon.classList.add('animate-spin');
+
+            try {
+                let fetchedIds = [...DEFAULT_FALLBACK_MODELS];
+                if (state.apiKey) {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(state.apiKey)}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const supported = (data.models || [])
+                            .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                            .map((m) => String(m.name || '').replace(/^models\//, ''))
+                            .filter(Boolean);
+                        if (supported.length) fetchedIds = supported;
+                    }
+                }
+
+                // Giữ nguyên trạng thái enabled hiện tại của model đã có; model mới thêm vào mặc định enabled = false (chưa tích)
+                const existingList = state.qmModelsByProject[state.activeProjectId] || [];
+                const existingMap = new Map(existingList.map((m) => [m.id, m]));
+
+                state.qmModelsByProject[state.activeProjectId] = fetchedIds.map((id) => {
+                    const prev = existingMap.get(id);
+                    return prev ? { ...prev } : {
+                        id,
+                        name: id,
+                        type: id.includes('image') ? 'Image' : 'Text',
+                        enabled: false,
+                        contextWindow: null,
+                        outputTokenLimit: null,
+                        rpm: null,
+                        tpm: null,
+                        rpd: null,
+                        resetTimezone: 'America/Los_Angeles'
+                    };
+                });
+
+                renderQuotaManagerModelsTable();
+                populateQuotaEditorModelSelect();
+                renderQuickModelSelector();
+                if (showNotification) {
+                    showToast(`Đã đồng bộ ${fetchedIds.length} model (mặc định chưa tích để bạn chọn)`, 'success');
+                }
+            } catch (err) {
+                if (showNotification) {
+                    showToast(`Không thể quét API trực tiếp: ${err.message}`, 'error');
+                }
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        async function fetchAvailableModels(showNotification = false) {
+            await syncModelsForQuotaManager(showNotification);
+        }
+
+        function toggleModelEnabledInProject(modelId, isChecked) {
+            ensureQuotaStateInitialized();
+            const list = state.qmModelsByProject[state.activeProjectId] || [];
+            const target = list.find((m) => m.id === modelId);
+            if (!target) return;
+            target.enabled = Boolean(isChecked);
+            renderQuickModelSelector();
+        }
+
+        function formatQuotaMetric(val) {
+            if (val === null || val === undefined || val === '') return 'Chưa cấu hình';
+            if (val === 'unlimited' || val === 'Unlimited') return 'Unlimited';
+            return String(val);
+        }
+
+        function renderQuotaManagerModelsTable() {
+            ensureQuotaStateInitialized();
+            const tbody = document.getElementById('qmModelsTableBody');
+            if (!tbody) return;
+
+            const query = String(document.getElementById('qmSearchInput')?.value || '').trim().toLowerCase();
+            const typeFilter = document.getElementById('qmTypeFilter')?.value || 'ALL';
+            const list = (state.qmModelsByProject[state.activeProjectId] || []).filter((m) => {
+                const matchQuery = !query || m.id.toLowerCase().includes(query) || String(m.name || '').toLowerCase().includes(query);
+                const matchType = typeFilter === 'ALL' || (m.type || 'Text') === typeFilter;
+                return matchQuery && matchType;
+            });
+
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-gray-400 text-xs">Không tìm thấy model phù hợp.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((m) => `
+                <tr class="hover:bg-gray-50/70 dark:hover:bg-white/5 transition-colors">
+                    <td class="py-2.5 px-3">
+                        <input type="checkbox" ${m.enabled ? 'checked' : ''} onchange="toggleModelEnabledInProject('${escapeHtml(m.id)}', this.checked)" class="w-4 h-4 rounded accent-blue-600 cursor-pointer" title="Tích chọn để hiển thị ở danh sách chọn model bên ngoài">
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <div class="font-medium text-xs sm:text-sm">${escapeHtml(m.name || m.id)}</div>
+                        <div class="text-[11px] font-mono text-gray-400">${escapeHtml(m.id)} • Timeout ${getTimeoutSecForModel(m.id)}s</div>
+                    </td>
+                    <td class="py-2.5 px-3 text-xs">${escapeHtml(m.type || 'Text')}</td>
+                    <td class="py-2.5 px-3 text-xs font-mono text-gray-400">${escapeHtml(formatQuotaMetric(m.contextWindow))} / ${escapeHtml(formatQuotaMetric(m.outputTokenLimit))}</td>
+                    <td class="py-2.5 px-3 text-xs font-mono">
+                        RPM: ${escapeHtml(formatQuotaMetric(m.rpm))} • TPM: ${escapeHtml(formatQuotaMetric(m.tpm))} • RPD: ${escapeHtml(formatQuotaMetric(m.rpd))}
+                    </td>
+                    <td class="py-2.5 px-3 text-right">
+                        <button type="button" onclick="editModelQuotaFromTable('${escapeHtml(m.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 text-xs font-medium transition-colors">
+                            Sửa quota
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function editModelQuotaFromTable(modelId) {
+            switchQmTab('editor');
+            const select = document.getElementById('qmEditorModelSelect');
+            if (select) {
+                select.value = modelId;
+                loadModelIntoQuotaEditor(modelId);
+            }
+        }
+
+        function populateQuotaEditorModelSelect() {
+            ensureQuotaStateInitialized();
+            const select = document.getElementById('qmEditorModelSelect');
+            if (!select) return;
+            const list = state.qmModelsByProject[state.activeProjectId] || [];
+            select.innerHTML = list.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join('');
+            const targetId = list.some((m) => m.id === state.model) ? state.model : (list[0]?.id || '');
+            if (targetId) {
+                select.value = targetId;
+                loadModelIntoQuotaEditor(targetId);
+            }
+        }
+
+        function setQuotaEditorField(fieldKey, value) {
+            const modeEl = document.getElementById(`qmMode-${fieldKey}`);
+            const valEl = document.getElementById(`qmVal-${fieldKey}`);
+            if (!modeEl || !valEl) return;
+
+            if (value === null || value === undefined || value === '') {
+                modeEl.value = 'null';
+                valEl.value = '';
+            } else if (value === 'unlimited' || value === 'Unlimited') {
+                modeEl.value = 'unlimited';
+                valEl.value = '';
+            } else if (Number(value) === 0) {
+                modeEl.value = 'zero';
+                valEl.value = '0';
+            } else {
+                modeEl.value = 'number';
+                valEl.value = String(value);
+            }
+            toggleQuotaFieldMode(fieldKey);
+        }
+
+        function getQuotaEditorField(fieldKey) {
+            const mode = document.getElementById(`qmMode-${fieldKey}`)?.value || 'null';
+            const rawVal = document.getElementById(`qmVal-${fieldKey}`)?.value;
+            if (mode === 'null') return null;
+            if (mode === 'unlimited') return 'unlimited';
+            if (mode === 'zero') return 0;
+            const parsed = parseInt(rawVal, 10);
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+        }
+
+        function toggleQuotaFieldMode(fieldKey) {
+            const mode = document.getElementById(`qmMode-${fieldKey}`)?.value || 'null';
+            const valEl = document.getElementById(`qmVal-${fieldKey}`);
+            if (!valEl) return;
+            valEl.disabled = mode !== 'number';
+        }
+
+        function loadModelIntoQuotaEditor(modelId) {
+            ensureQuotaStateInitialized();
+            const list = state.qmModelsByProject[state.activeProjectId] || [];
+            const model = list.find((m) => m.id === modelId);
+            if (!model) return;
+
+            setQuotaEditorField('rpm', model.rpm);
+            setQuotaEditorField('tpm', model.tpm);
+            setQuotaEditorField('rpd', model.rpd);
+            setQuotaEditorField('contextWindow', model.contextWindow);
+            setQuotaEditorField('outputTokenLimit', model.outputTokenLimit);
+
+            const tzSelect = document.getElementById('qmResetTimezone');
+            if (tzSelect) tzSelect.value = model.resetTimezone || 'America/Los_Angeles';
+        }
+
+        function applyApiMetadataLimitsToEditor() {
+            setQuotaEditorField('contextWindow', 1048576);
+            setQuotaEditorField('outputTokenLimit', 65536);
+            showToast('Đã điền gợi ý Context 1M & Output 64K', 'info');
+        }
+
+        function resetCurrentModelQuotaToNull() {
+            ['rpm', 'tpm', 'rpd', 'contextWindow', 'outputTokenLimit'].forEach((k) => setQuotaEditorField(k, null));
+            showToast('Đã đặt các trường về Chưa cấu hình (null)', 'info');
+        }
+
+        function saveQuotaEditorForm() {
+            ensureQuotaStateInitialized();
+            const modelId = document.getElementById('qmEditorModelSelect')?.value;
+            if (!modelId) return;
+            const list = state.qmModelsByProject[state.activeProjectId] || [];
+            const target = list.find((m) => m.id === modelId);
+            if (!target) return;
+
+            target.rpm = getQuotaEditorField('rpm');
+            target.tpm = getQuotaEditorField('tpm');
+            target.rpd = getQuotaEditorField('rpd');
+            target.contextWindow = getQuotaEditorField('contextWindow');
+            target.outputTokenLimit = getQuotaEditorField('outputTokenLimit');
+            target.resetTimezone = document.getElementById('qmResetTimezone')?.value || 'America/Los_Angeles';
+
+            renderQuotaManagerModelsTable();
+            showToast(`Đã lưu hạn mức cho ${modelId}`, 'success');
+        }
+
+        function renderDebugLogs() {
+            const container = document.getElementById('qmDebugLogsContainer');
+            if (!container) return;
+            if (!state.debugLogs.length) {
+                container.innerHTML = `<div class="p-4 rounded-2xl bg-black/30 text-gray-400 text-center">Chưa có request nào được gửi trong phiên này.</div>`;
+                return;
+            }
+            container.innerHTML = state.debugLogs.slice().reverse().map((entry) => `
+                <div class="p-3 rounded-2xl bg-black/35 border border-white/10 space-y-1">
+                    <div class="font-semibold text-blue-300">${escapeHtml(entry.model || '')} • ${escapeHtml(entry.status || '')}</div>
+                    <div class="text-gray-300 whitespace-pre-wrap">${escapeHtml(entry.detail || '')}</div>
+                </div>
+            `).join('');
+        }
+
+        function copyLastDebugLog() {
+            const last = state.debugLogs[state.debugLogs.length - 1];
+            const text = last ? JSON.stringify(last, null, 2) : 'Không có log nào.';
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast('Đã sao chép log', 'success');
+        }
+
+        function clearDebugLogs() {
+            state.debugLogs = [];
+            renderDebugLogs();
+            showToast('Đã xóa log', 'info');
+        }
+
+        function syncMobileViewport() {
+            const vv = window.visualViewport;
+            const height = vv ? Math.round(vv.height) : window.innerHeight;
+            const offsetTop = vv ? Math.round(vv.offsetTop) : 0;
+            const offsetLeft = vv ? Math.round(vv.offsetLeft) : 0;
+
+            document.documentElement.style.height = `${height}px`;
+            document.documentElement.style.maxHeight = `${height}px`;
+            document.body.style.height = `${height}px`;
+            document.body.style.maxHeight = `${height}px`;
+            document.body.style.top = `${offsetTop}px`;
+            document.body.style.left = `${offsetLeft}px`;
+            document.body.style.transform = 'none';
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncMobileViewport);
+            window.visualViewport.addEventListener('scroll', syncMobileViewport);
+        }
+        window.addEventListener('resize', syncMobileViewport);
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('modelSelectorWrapper');
+            const dropdown = document.getElementById('modelDropdown');
+            if (dropdown && !dropdown.classList.contains('hidden')) {
+                if (!wrapper || !wrapper.contains(e.target)) {
+                    closeModelDropdown();
+                }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            syncMobileViewport();
+            ensureQuotaStateInitialized();
+            applyTheme();
+            setFontSize(state.fontSize);
+            updateApiKeyStatusBadge();
+            updateCurrentModelBadge();
+            if (!state.sessions.length) {
+                createNewChat();
+            } else {
+                renderChatHistory();
+                renderMessages();
+            }
+            if (window.lucide) lucide.createIcons();
+        });
     </script>
 </body>
 </html>
