@@ -2395,25 +2395,22 @@
             if (!select) return;
 
             select.innerHTML = state.quotaProjects.map(p => {
-                const keyCount = Array.isArray(p.keyFingerprints) ? p.keyFingerprints.length : 0;
-                return `<option value="${escapeHtml(p.id)}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.name)} (${keyCount} key)</option>`;
+                const hasKey = Boolean(p.apiKey && p.apiKey.trim().length > 5);
+                return `<option value="${escapeHtml(p.id)}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.name)} ${hasKey ? '🔑 (Đã có Key)' : '⚠️ (Chưa có Key)'}</option>`;
             }).join('');
 
-            if (badge) {
-                const fp = await computeKeyFingerprint(state.apiKey);
-                const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
-                const isBound = activeProj && Array.isArray(activeProj.keyFingerprints) && activeProj.keyFingerprints.includes(fp);
-                if (!state.apiKey) {
-                    badge.textContent = 'Đang dùng môi trường mặc định';
-                } else if (isBound) {
-                    badge.textContent = `Key hiện tại (${fp}) đã gắn Project`;
+            const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
+            if (badge && activeProj) {
+                if (activeProj.apiKey && activeProj.apiKey.trim().length > 5) {
+                    badge.textContent = 'Project đã có API Key riêng';
                     badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400';
                 } else {
-                    badge.textContent = `Key hiện tại (${fp}) chưa gắn Project này`;
+                    badge.textContent = 'Project chưa gán API Key';
                     badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
                 }
             }
         }
+
 
         async function handleQmProjectChange(projectId) {
             state.activeProjectId = projectId;
@@ -2466,19 +2463,47 @@
             showToast(`Đã tạo Project: ${newProj.name}`, 'success');
         }
 
-        async function bindCurrentKeyToProject() {
-            const fp = await computeKeyFingerprint(state.apiKey);
-            for (const proj of state.quotaProjects) {
-                if (!Array.isArray(proj.keyFingerprints)) proj.keyFingerprints = [];
-                if (proj.id === state.activeProjectId) {
-                    if (!proj.keyFingerprints.includes(fp)) proj.keyFingerprints.push(fp);
-                } else {
-                    proj.keyFingerprints = proj.keyFingerprints.filter(k => k !== fp);
-                }
-                await ChatDB.set(proj.id, proj, ChatDB.stores.PROJECTS);
+        async function promptEditActiveProjectApiKey() {
+            const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
+            if (!activeProj) {
+                showToast('Chưa chọn Project nào.', 'error');
+                return;
             }
+            const currentKey = activeProj.apiKey || '';
+            const newKey = window.prompt(`Nhập API Key cho Project [${activeProj.name}]:`, currentKey);
+            if (newKey === null) return; // Người dùng bấm Hủy
+
+            activeProj.apiKey = newKey.trim();
+            await ChatDB.set(activeProj.id, activeProj, ChatDB.stores.PROJECTS);
+
+            // Cập nhật key toàn cục nếu đang ở project này
+            state.apiKey = activeProj.apiKey;
+            localStorage.setItem(STORAGE_KEYS.API_KEY, state.apiKey);
+            updateApiKeyStatusUI();
+
             await renderQmProjectSelector();
-            showToast(`Đã gắn Key (${fp}) vào Project hiện tại!`, 'success');
+            showToast(`Đã cập nhật API Key cho Project "${activeProj.name}" thành công!`, 'success');
+
+            if (state.apiKey) {
+                fetchAvailableModels(true);
+            }
+        }
+
+        // Bỏ hàm bindCurrentKeyToProject cũ, thay bằng hàm gán nhanh key hiện tại vào project đang chọn
+        async function bindCurrentKeyToProject() {
+            const currentGlobalKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || state.apiKey;
+            if (!currentGlobalKey) {
+                showToast('Không có API Key nào đang được nhập để gán.', 'error');
+                return;
+            }
+            const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
+            if (!activeProj) return;
+
+            activeProj.apiKey = currentGlobalKey.trim();
+            await ChatDB.set(activeProj.id, activeProj, ChatDB.stores.PROJECTS);
+
+            await renderQmProjectSelector();
+            showToast(`Đã gán API Key hiện tại vào Project "${activeProj.name}"!`, 'success');
         }
 
         async function syncModelsForQuotaManager(showFeedback = true) {
