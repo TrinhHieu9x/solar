@@ -52,7 +52,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 
     <style>
-        /* Khóa khung nhìn và chống overscroll để ứng dụng hoạt động mượt mà như native app */
+        /* Khóa khung nhìn và chống overscroll */
         html, body {
             position: fixed;
             inset: 0;
@@ -156,7 +156,7 @@
             background-color: rgba(156, 163, 175, 0.18);
         }
 
-        /* Khối code giới hạn chiều rộng 90% căn phải, chiều cao tối đa 80dvh */
+        /* Khối code giới hạn chiều rộng 90% căn phải */
         .code-block-wrapper {
             width: 90%;
             max-width: 90%;
@@ -281,7 +281,7 @@
                 <div class="relative min-w-0">
                     <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-gray-200/60 dark:hover:bg-white/10 transition-colors max-w-[180px] sm:max-w-xs">
                         <span id="currentModelBadge" class="text-sm sm:text-base font-medium truncate text-gray-800 dark:text-gray-200">
-                            gemini-3-flash-preview
+                            gemini-2.5-flash
                         </span>
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
                     </button>
@@ -300,7 +300,7 @@
                         <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/50 dark:bg-black/25 shrink-0">
                             <label class="text-[11px] text-gray-500 dark:text-gray-400 block mb-1">Hoặc nhập ID Model tùy chỉnh:</label>
                             <div class="flex gap-1.5">
-                                <input type="text" id="customModelInput" placeholder="vd: gemini-2.5-flash-lite" class="w-full text-[16px] sm:text-xs px-2.5 py-1.5 rounded-lg bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
+                                <input type="text" id="customModelInput" placeholder="vd: gemini-2.5-flash" class="w-full text-[16px] sm:text-xs px-2.5 py-1.5 rounded-lg bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
                                 <button type="button" onclick="applyCustomModel()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shrink-0">Lưu</button>
                             </div>
                         </div>
@@ -572,8 +572,8 @@
                         <div class="space-y-0.5">
                             <div class="font-semibold text-purple-400">Quy tắc phân biệt trạng thái hạn mức:</div>
                             <div>
-                                • <span class="font-mono px-1 rounded bg-white/10">Chưa cấu hình (null)</span>: Chưa nhập thông số từ AI Studio.
-                                • <span class="font-mono px-1 rounded bg-red-500/20 text-red-300">0</span>: Khóa hoàn toàn (không có quota).
+                                • <span class="font-mono px-1 rounded bg-white/10">Chưa cấu hình (null)</span>: Chưa nhập thông số từ AI Studio.<br>
+                                • <span class="font-mono px-1 rounded bg-red-500/20 text-red-300">0</span>: Khóa hoàn toàn (không có quota).<br>
                                 • <span class="font-mono px-1 rounded bg-emerald-500/20 text-emerald-300">Unlimited</span>: Không giới hạn.
                             </div>
                         </div>
@@ -781,9 +781,9 @@
         };
 
         const DEFAULT_MODELS = [
-            { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', desc: 'Tốc độ nhanh, đa phương thức & lập trình', badge: 'Khuyên dùng', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null },
-            { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: 'Model ổn định, phản hồi nhanh', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null },
-            { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Suy luận & phân tích chuyên sâu', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null }
+            { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: 'Tốc độ nhanh, đa phương thức & lập trình', badge: 'Khuyên dùng', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null },
+            { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Suy luận & phân tích chuyên sâu', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null },
+            { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash Lite', desc: 'Model siêu nhẹ & tối ưu chi phí', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null }
         ];
 
         const ChatDB = {
@@ -874,7 +874,7 @@
 
         let state = {
             apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '',
-            model: localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-3-flash-preview',
+            model: localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-2.5-flash',
             availableModels: JSON.parse(localStorage.getItem(STORAGE_KEYS.AVAILABLE_MODELS) || 'null') || DEFAULT_MODELS,
             systemInstruction: localStorage.getItem(STORAGE_KEYS.SYS_PROMPT) || '',
             sessions: [],
@@ -934,7 +934,6 @@
                     }
                 });
 
-                // Tự đóng menu Công cụ khi bấm ra ngoài
                 document.addEventListener('click', (e) => {
                     document.querySelectorAll('#inputBoxWrapper details[open]')
                         .forEach(menu => {
@@ -1180,7 +1179,7 @@
                         const id = (m.name || '').replace(/^models\//, '');
                         const modelType = detectGeminiModelType(m);
                         let badge = '';
-                        if (id === 'gemini-3-flash-preview' || id === 'gemini-2.5-flash') badge = 'Khuyên dùng';
+                        if (id === 'gemini-2.5-flash') badge = 'Khuyên dùng';
                         else if (modelType === 'Image') badge = 'Tạo ảnh';
                         else if (modelType === 'Live') badge = 'Live';
 
@@ -1200,10 +1199,10 @@
 
                 if (supported.length > 0) {
                     supported.sort((a, b) => {
-                        if (a.id === 'gemini-3-flash-preview') return -1;
-                        if (b.id === 'gemini-3-flash-preview') return 1;
                         if (a.id === 'gemini-2.5-flash') return -1;
                         if (b.id === 'gemini-2.5-flash') return 1;
+                        if (a.id === 'gemini-2.5-pro') return -1;
+                        if (b.id === 'gemini-2.5-pro') return 1;
                         return a.id.localeCompare(b.id);
                     });
 
@@ -2159,7 +2158,6 @@
             if (finishReason === 'MAX_TOKENS') return true;
             if (hasUnclosedCodeFence(text)) return true;
 
-            // Nếu luồng kết thúc mà không có finishReason và phần cuối bị cắt ngang giữa câu/code
             if (!finishReason) {
                 const trimmed = text.trimEnd();
                 if (!/[.!?:`"'}\])>]\s*$/.test(trimmed.slice(-20))) {
@@ -2178,19 +2176,16 @@
             const lastCode = getLastCodeBlockInfo(existingText);
 
             if (insideFence) {
-                // Nếu chunk mới chỉ mới gõ dở phần mở fence (ví dụ "```", "```html") và chưa có newline, đợi chunk sau
                 const partialOpenerMatch = cleanNext.match(/^\s*```[a-zA-Z0-9_+-]*$/);
                 if (partialOpenerMatch) {
                     return existingText;
                 }
 
-                // Loại bỏ lời dẫn ngắn + thẻ mở fence trùng lặp ở đầu lượt nối (vd: "Tiếp tục:\n```html\n")
                 if (lastCode.lang) {
                     const langEscaped = lastCode.lang.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                     const langOpenerRe = new RegExp(`^(?:[^\\n\`]{0,80}:\\s*\\r?\\n)?\\s*\`\`\`(?:${langEscaped})?\\s*\\r?\\n`, 'i');
                     if (langOpenerRe.test(cleanNext)) {
                         const stripped = cleanNext.replace(langOpenerRe, '');
-                        // Chỉ bỏ nếu thực sự là thẻ mở có lang hoặc phía sau vẫn còn code (không phải thẻ đóng cuối cùng)
                         if (new RegExp(`^\`\`\`${langEscaped}`, 'i').test(cleanNext.trimStart()) || stripped.includes('```')) {
                             cleanNext = stripped;
                         }
@@ -2208,7 +2203,6 @@
 
             if (!cleanNext) return existingText;
 
-            // 1. Khớp trùng lặp chính xác (suffix của existingText === prefix của cleanNext)
             const candidates = [cleanNext];
             const cleanNextNoLeadingNl = cleanNext.replace(/^\r?\n+/, '');
             if (cleanNextNoLeadingNl !== cleanNext) {
@@ -2224,7 +2218,6 @@
                 }
             }
 
-            // 2. Khớp nếu AI lặp lại nguyên dòng cuối cùng (độ dài >= 16 ký tự)
             const existingLines = existingText.split('\n');
             const lastNonEmptyLine = [...existingLines].reverse().find(l => l.trim().length >= 16);
             if (lastNonEmptyLine) {
@@ -2238,7 +2231,6 @@
                 }
             }
 
-            // 3. Nối trực tiếp nếu bị cắt giữa dòng/giữa từ, chỉ thêm \n khi cần thiết
             if (/\r?\n$/.test(existingText) || /^\r?\n/.test(cleanNext)) {
                 return existingText + cleanNext;
             }
@@ -2262,7 +2254,7 @@
             if (insideCodeFence) {
                 return (
                     `Phản hồi ở lượt trước đã bị cắt ngang do đầy giới hạn output trong khi vẫn đang ở bên trong khối code \`\`\`${blockInfo.lang || ''}.\n` +
-                    `Hãy viết tiếp NGAY LẬP TỨC phần còn lại bắt đầu từ chính xác ký tự tiếp theo ngay sau đoạn cuối dưới đây.\n` +
+                    `Hãy tiếp tục viết tiếp NGAY LẬP TỨC phần còn lại bắt đầu từ chính xác ký tự tiếp theo ngay sau đoạn cuối dưới đây.\n` +
                     `Yêu cầu bắt buộc:\n` +
                     `- KHÔNG lặp lại phần code đã viết.\n` +
                     `- KHÔNG viết lời mở đầu, giải thích hay mở lại thẻ \`\`\`${blockInfo.lang || ''}.\n` +
@@ -2294,15 +2286,14 @@
         function getBestImageModel() {
             const availableIds = state.availableModels.map(m => m.id);
             const preferred = [
-                'gemini-3.1-flash-image',
-                'gemini-3.1-flash-lite-image',
-                'gemini-2.5-flash-image'
+                'gemini-2.5-flash',
+                'gemini-2.5-pro'
             ];
             for (const candidate of preferred) {
                 if (availableIds.includes(candidate)) return candidate;
             }
             const dynamicMatch = availableIds.find(id => id.includes('image'));
-            return dynamicMatch || 'gemini-3.1-flash-lite-image';
+            return dynamicMatch || 'gemini-2.5-flash';
         }
 
         function handleSendOrStop() {
@@ -3531,7 +3522,7 @@
         }
 
         // ==========================================
-        // LUỒNG CHÍNH THỰC THI TRỢ LÝ (TỰ ĐỘNG VIẾT TIẾP KHI ĐẦY OUTPUT)
+        // LUỒNG CHÍNH THỰC THI TRỢ LÝ
         // ==========================================
         async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null) {
             const modelMessageObj = session.messages[modelMessageIndex];
@@ -3624,7 +3615,6 @@
                 const markdownContainer = lastMsgContainer?.querySelector('.markdown-body');
                 const statusContainer = lastMsgContainer?.querySelector('.continuation-status');
 
-                // Lượt đầu tiên
                 let streamResult = await executeChatStreamWithModel(
                     selectedModelClean,
                     requestBody,
@@ -3633,7 +3623,6 @@
                     { isContinuation: false, continuationRound: 0, statusContainer }
                 );
 
-                // Tự động viết tiếp khi output bị đầy (MAX_TOKENS) hoặc code chưa đóng thẻ ```
                 let continuationRound = 0;
                 while (
                     continuationRound < MAX_AUTO_CONTINUATIONS &&
@@ -3692,13 +3681,11 @@
                         { isContinuation: true, continuationRound, statusContainer }
                     );
 
-                    // Nếu vòng viết tiếp không sinh thêm ký tự mới thì dừng để tránh lặp vô hạn
                     if (modelMessageObj.text.length <= prevLen) {
                         break;
                     }
                 }
 
-                // Nếu sau khi viết tiếp vẫn còn mở khối code thì tự đóng dấu ``` để hiển thị gọn gàng
                 const stillIncomplete = isOutputIncomplete(modelMessageObj.text, streamResult?.finishReason);
                 if (hasUnclosedCodeFence(modelMessageObj.text)) {
                     modelMessageObj.text = modelMessageObj.text.trimEnd() + '\n```';
@@ -3716,9 +3703,7 @@
                     modelMessageObj.canRetry = true;
                 } else if (error.hasReceivedPartialContent) {
                     if (hasUnclosedCodeFence(modelMessageObj.text)) {
-                        
-
-                    modelMessageObj.text = modelMessageObj.text.trimEnd() + '\n```';
+                        modelMessageObj.text = modelMessageObj.text.trimEnd() + '\n```';
                     }
                     modelMessageObj.text += '\n\n⚠️ *Phản hồi bị gián đoạn giữa chừng (đã giữ lại phần đã nhận).*';
                     modelMessageObj.canRetry = true;
