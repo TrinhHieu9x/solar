@@ -902,6 +902,7 @@
                 initTheme();
                 applyFontSizeUI();
                 await initQuotaManagerStore();
+                syncSelectedModelWithEnabledList(false);
                 updateApiKeyStatusUI();
                 updateModelBadgeUI();
                 renderModelDropdownList();
@@ -1087,15 +1088,46 @@
             }
         }
 
+        function syncSelectedModelWithEnabledList(notify = false) {
+            const enabledModels = state.availableModels.filter(m => isModelEnabledInProject(m.id));
+            if (enabledModels.length === 0) return;
+
+            const currentIsEnabled = enabledModels.some(m => m.id === state.model);
+            if (!currentIsEnabled) {
+                state.model = enabledModels[0].id;
+                localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
+                updateModelBadgeUI();
+                if (notify) {
+                    showToast(`Đã chuyển model sang ${state.model}`, 'info');
+                }
+            }
+        }
+
         function renderModelDropdownList() {
             const container = document.getElementById('modelListContainer');
             if (!container) return;
 
-            // ĐÃ SỬA: Lọc chính xác các model được tích Bật (`enabled: true` hoặc mặc định chưa lưu cấu hình là true)
+            // Chỉ hiển thị đúng các model đang được tích Bật trong Setup / Quota Manager.
+            // Nếu bỏ tích hết thì hiện thông báo trống thay vì tự động hiện toàn bộ model.
             const enabledModels = state.availableModels.filter(m => isModelEnabledInProject(m.id));
-            const displayList = enabledModels.length > 0 ? enabledModels : state.availableModels;
 
-            container.innerHTML = displayList.map(m => {
+            if (enabledModels.length === 0) {
+                container.innerHTML = `
+                    <div class="p-4 text-center space-y-2.5">
+                        <div class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                            Chưa có model nào được tích chọn trong Setup Model.
+                        </div>
+                        <button type="button" onclick="document.getElementById('modelDropdown')?.classList.add('hidden'); openQuotaManagerModal('models');" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                            <span>Mở Setup Model để tích chọn</span>
+                        </button>
+                    </div>
+                `;
+                refreshIcons();
+                return;
+            }
+
+            container.innerHTML = enabledModels.map(m => {
                 const isSelected = state.model === m.id;
                 const qBadge = getModelQuotaSummaryBadge(m.id);
                 return `
@@ -1163,13 +1195,17 @@
                         else if (modelType === 'Live') badge = 'Live';
 
                         const existing = state.availableModels.find(x => x.id === id);
+                        const cfg = state.quotaConfigs[id];
+                        const resolvedEnabled = (cfg && typeof cfg.enabled === 'boolean')
+                            ? cfg.enabled
+                            : (existing ? existing.enabled !== false : true);
                         return {
                             id,
                             name: m.displayName || id,
                             desc: m.description ? m.description.split('.')[0] : id,
                             badge,
                             modelType,
-                            enabled: existing ? existing.enabled !== false : true,
+                            enabled: resolvedEnabled,
                             apiInputTokenLimit: typeof m.inputTokenLimit === 'number' ? m.inputTokenLimit : null,
                             apiOutputTokenLimit: typeof m.outputTokenLimit === 'number' ? m.outputTokenLimit : null
                         };
@@ -1188,10 +1224,7 @@
                     state.availableModels = supported;
                     localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(supported));
 
-                    const exists = supported.some(m => m.id === state.model);
-                    if (!exists) {
-                        showToast(`Cảnh báo: Model đang chọn (${state.model}) không nằm trong danh sách API trả về.`, 'info');
-                    }
+                    syncSelectedModelWithEnabledList(false);
 
                     renderModelDropdownList();
                     if (!document.getElementById('quotaManagerModal')?.classList.contains('hidden')) {
@@ -2196,6 +2229,7 @@
             state.activeProjectId = projectId;
             localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, projectId);
             await loadQuotaConfigsForActiveProject();
+            syncSelectedModelWithEnabledList(false);
             await renderQmProjectSelector();
             renderQuotaManagerModelsTable();
             populateQuotaEditorModelSelect();
@@ -2319,6 +2353,9 @@
             }
 
             localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
+            if (isEnabled) {
+                syncSelectedModelWithEnabledList(false);
+            }
             renderQuotaManagerModelsTable();
             renderModelDropdownList();
             showToast(isEnabled
@@ -2337,6 +2374,9 @@
             if (mObj) {
                 mObj.enabled = isEnabled;
                 localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
+            }
+            if (isEnabled) {
+                syncSelectedModelWithEnabledList(false);
             }
             renderModelDropdownList();
             showToast(`${isEnabled ? 'Đã bật' : 'Đã ẩn'} model ${modelId} trên danh sách chọn`, 'info');
