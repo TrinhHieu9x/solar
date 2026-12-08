@@ -935,6 +935,7 @@
                 if (thinkingSelect) thinkingSelect.value = state.thinkingMode || 'auto';
                 renderModelDropdownList();
                 await loadSessionsFromStorage();
+                await renderQmProjectSelector(); 
                 renderSidebarHistory();
                 renderActiveSession();
                 updateContextStats();
