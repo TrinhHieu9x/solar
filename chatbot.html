@@ -252,11 +252,11 @@
 
             <button type="button" onclick="openQuotaManagerModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
                 <i data-lucide="brain-circuit" class="w-4 h-4 text-purple-400"></i>
-                <span>Model & Quota Manager</span>
+                <span>Model &amp; Quota Manager</span>
             </button>
             <button type="button" onclick="openSettingsModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
                 <i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i>
-                <span>Cài đặt API Key & Vai trò</span>
+                <span>Cài đặt API Key &amp; Vai trò</span>
             </button>
             <button type="button" onclick="toggleTheme()" class="flex items-center justify-between w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors">
                 <div class="flex items-center gap-3">
@@ -317,7 +317,7 @@
                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                     <span id="apiKeyStatusText">API Sẵn sàng</span>
                 </button>
-                <button type="button" onclick="openQuotaManagerModal()" id="purpleBrainQuotaBtn" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all" title="Model & Quota Manager">
+                <button type="button" onclick="openQuotaManagerModal()" id="purpleBrainQuotaBtn" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all" title="Model &amp; Quota Manager">
                     <i data-lucide="brain-circuit" class="w-4 h-4"></i>
                     <span id="quotaStatusDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0b0c10]"></span>
                 </button>
@@ -355,7 +355,7 @@
                         </button>
                         <button type="button" onclick="usePromptSuggestion('Viết một trang HTML + CSS + JS hoàn chỉnh chạy được ngay và giải thích ngắn gọn.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
                             <i data-lucide="code-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-                            <span>Viết & sửa lỗi code</span>
+                            <span>Viết &amp; sửa lỗi code</span>
                         </button>
                         <button type="button" onclick="usePromptSuggestion('Giải thích cách bạn ghi nhớ thông tin trong suốt cuộc trò chuyện này.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
@@ -786,10 +786,19 @@
             { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Suy luận & phân tích chuyên sâu', modelType: 'Text', enabled: true, apiInputTokenLimit: null, apiOutputTokenLimit: null }
         ];
 
+        function sanitizeForStorage(val) {
+            try {
+                return JSON.parse(JSON.stringify(val, (_k, v) => (typeof v === 'function' ? undefined : v)));
+            } catch (_e) {
+                return val;
+            }
+        }
+
         const ChatDB = {
             dbName: 'GeminiCloneDB',
             dbVersion: 2,
             storeName: 'sessionsStore',
+            _dbPromise: null,
             stores: {
                 SESSIONS: 'sessionsStore',
                 PROJECTS: 'quota_projects',
@@ -798,8 +807,13 @@
                 USAGE_LOGS: 'quota_usage_logs'
             },
             open() {
-                return new Promise((resolve, reject) => {
+                if (this._dbPromise) return this._dbPromise;
+                this._dbPromise = new Promise((resolve, reject) => {
                     try {
+                        if (!window.indexedDB) {
+                            reject(new Error('IndexedDB không khả dụng'));
+                            return;
+                        }
                         const req = indexedDB.open(this.dbName, this.dbVersion);
                         req.onupgradeneeded = (e) => {
                             const db = e.target.result;
@@ -822,12 +836,24 @@
                                 logStore.createIndex('projectId', 'projectId', { unique: false });
                             }
                         };
-                        req.onsuccess = () => resolve(req.result);
-                        req.onerror = () => reject(req.error);
+                        req.onsuccess = () => {
+                            const db = req.result;
+                            db.onversionchange = () => {
+                                db.close();
+                                this._dbPromise = null;
+                            };
+                            resolve(db);
+                        };
+                        req.onerror = () => {
+                            this._dbPromise = null;
+                            reject(req.error);
+                        };
                     } catch (err) {
+                        this._dbPromise = null;
                         reject(err);
                     }
                 });
+                return this._dbPromise;
             },
             async get(key, store = 'sessionsStore') {
                 try {
@@ -838,22 +864,26 @@
                         req.onsuccess = () => resolve(req.result);
                         req.onerror = () => reject(req.error);
                     });
-                } catch (e) {
+                } catch (_e) {
                     return null;
                 }
             },
             async set(key, val, store = 'sessionsStore') {
+                const cleanVal = sanitizeForStorage(val);
                 try {
                     const db = await this.open();
                     await new Promise((resolve, reject) => {
                         const tx = db.transaction(store, 'readwrite');
                         const objStore = tx.objectStore(store);
-                        const req = objStore.keyPath ? objStore.put(val) : objStore.put(val, key);
+                        const req = objStore.keyPath ? objStore.put(cleanVal) : objStore.put(cleanVal, key);
                         req.onsuccess = () => resolve();
                         req.onerror = () => reject(req.error);
+                        tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
                     });
+                    return true;
                 } catch (e) {
                     console.error('IndexedDB Save Error:', e);
+                    return false;
                 }
             },
             async getAll(store) {
@@ -865,7 +895,7 @@
                         req.onsuccess = () => resolve(req.result || []);
                         req.onerror = () => reject(req.error);
                     });
-                } catch (e) {
+                } catch (_e) {
                     return [];
                 }
             }
@@ -948,6 +978,12 @@
                 }
             } catch (err) {
                 console.error('Init Error:', err);
+            }
+        });
+
+        window.addEventListener('pagehide', () => {
+            if (state.sessions && state.sessions.length > 0) {
+                saveSessionsToStorage();
             }
         });
 
@@ -1331,7 +1367,7 @@
                     const hashArray = Array.from(new Uint8Array(hashBuffer));
                     return 'key_' + hashArray.slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
                 }
-            } catch (e) {}
+            } catch (_e) {}
             return 'key_' + apiKey.length + '_' + apiKey.slice(-4);
         }
 
@@ -1748,7 +1784,7 @@
                 if (codeEl && window.hljs && typeof window.hljs.highlightElement === 'function') {
                     try {
                         window.hljs.highlightElement(codeEl);
-                    } catch (e) {}
+                    } catch (_e) {}
                 }
 
                 const wrapper = document.createElement('div');
@@ -1832,7 +1868,7 @@
         }
 
         // ==========================================
-        // 3. CHAT SESSIONS & STORAGE MANAGEMENT
+        // 3. CHAT SESSIONS & STORAGE MANAGEMENT (FIXED)
         // ==========================================
         async function loadSessionsFromStorage() {
             let sessions = await ChatDB.get(STORAGE_KEYS.SESSIONS);
@@ -1841,10 +1877,12 @@
                     const legacy = localStorage.getItem(STORAGE_KEYS.SESSIONS);
                     if (legacy) {
                         sessions = JSON.parse(legacy);
-                        await ChatDB.set(STORAGE_KEYS.SESSIONS, sessions);
-                        localStorage.removeItem(STORAGE_KEYS.SESSIONS);
+                        if (Array.isArray(sessions) && sessions.length > 0) {
+                            await ChatDB.set(STORAGE_KEYS.SESSIONS, sessions);
+                            localStorage.removeItem(STORAGE_KEYS.SESSIONS);
+                        }
                     }
-                } catch (e) {
+                } catch (_e) {
                     sessions = [];
                 }
             }
@@ -1857,13 +1895,26 @@
                 const exists = state.sessions.some(s => s.id === state.activeSessionId);
                 if (!exists) {
                     state.activeSessionId = state.sessions[0].id;
+                    localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId);
                 }
             }
         }
 
         async function saveSessionsToStorage() {
-            await ChatDB.set(STORAGE_KEYS.SESSIONS, state.sessions);
+            const cleanSessions = sanitizeForStorage(state.sessions);
+            state.sessions = cleanSessions;
+            const ok = await ChatDB.set(STORAGE_KEYS.SESSIONS, cleanSessions);
             localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, state.activeSessionId || '');
+
+            // Dự phòng localStorage nếu IndexedDB lỗi và dữ liệu dưới ~2MB
+            if (!ok) {
+                try {
+                    const serialized = JSON.stringify(cleanSessions);
+                    if (serialized.length < 2_000_000) {
+                        localStorage.setItem(STORAGE_KEYS.SESSIONS, serialized);
+                    }
+                } catch (_e) {}
+            }
             updateContextStats();
         }
 
@@ -2113,7 +2164,6 @@
             if (finishReason === 'MAX_TOKENS') return true;
             if (hasUnclosedCodeFence(text)) return true;
 
-            // Nếu đoạn trả lời chứa khối code hoặc code dài (~200 dòng+) và dừng giữa chừng
             const trimmed = text.trimEnd();
             const hasCodeFence = trimmed.includes('```');
             const lineCount = trimmed.split('\n').length;
@@ -2131,7 +2181,6 @@
             const cleanNext = nextText.replace(/^\n+/, '');
             if (!existingText) return cleanNext;
 
-            // Nếu phần tiếp theo lặp lại chính xác đầu khối code hoặc đoạn cuối vừa viết thì cắt phần trùng
             const overlapMax = Math.min(existingText.length, cleanNext.length, 160);
             for (let len = overlapMax; len >= 12; len--) {
                 const suffix = existingText.slice(-len);
@@ -2141,7 +2190,6 @@
                 }
             }
 
-            // Nếu phần trước đang mở khối code (vd ```html hoặc ```js) mà phần tiếp theo lặp lại dòng mở đó
             const lastCode = getLastCodeBlockInfo(existingText);
             if (hasUnclosedCodeFence(existingText) && lastCode.lang) {
                 const opener = '```' + lastCode.lang;
@@ -2278,7 +2326,7 @@
         // QUOTA MANAGER UI HELPERS
         // ==========================================
         function checkRateLimitsExternal() {
-            window.open('https://aistudio.google.com/rate-limits', '_blank', 'noopener,noreferrer');
+            window.open('[https://aistudio.google.com/rate-limits](https://aistudio.google.com/rate-limits)', '_blank', 'noopener,noreferrer');
             showToast('Đã mở Google AI Studio Rate Limits. Hãy đối chiếu thông số và nhập lại tại đây.', 'info');
         }
 
@@ -2577,7 +2625,7 @@
             let parsedJson = null;
             try {
                 parsedJson = JSON.parse(rawBodyText);
-            } catch (e) {}
+            } catch (_e) {}
 
             const errObj = parsedJson?.error || {};
             const message = errObj.message || rawBodyText || `HTTP ${httpStatus}`;
@@ -2896,8 +2944,7 @@
             const endTime = Date.now() + waitMs;
             while (true) {
                 if (signal?.aborted) {
-                    const abortErr = new DOMException('Aborted', 'AbortError');
-                    throw abortErr;
+                    throw new DOMException('Aborted', 'AbortError');
                 }
                 const remainingMs = endTime - Date.now();
                 if (remainingMs <= 0) break;
@@ -2947,7 +2994,7 @@
             const lastMsgContainer = messagesList?.lastElementChild;
             const markdownContainer = lastMsgContainer?.querySelector('.markdown-body');
 
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imageModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+            const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(imageModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
             const requestBody = {
                 contents: contentsPayload,
                 generationConfig: {
@@ -3128,7 +3175,7 @@
 
         async function executeChatStreamWithModel(modelId, requestBody, modelMessageObj, markdownContainer, options = {}) {
             const cleanModelId = String(modelId || '').replace(/^models\//, '').trim();
-            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
+            const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(cleanModelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
             const isContinuation = Boolean(options.isContinuation);
             const continuationRound = options.continuationRound || 0;
 
@@ -3295,7 +3342,7 @@
                                 }
                                 scrollToBottom();
                             }
-                        } catch (e) {}
+                        } catch (_e) {}
                     };
 
                     while (true) {
@@ -3356,7 +3403,7 @@
                             requestId,
                             modelId: cleanModelId,
                             projectId: state.activeProjectId,
-                            status: 'unknown',
+                            status: classified.isUnknownDelivery ? 'unknown' : 'failed',
                             estimatedInputTokens: latestUsageMetadata?.promptTokenCount || 0,
                             actualInputTokens: latestUsageMetadata?.promptTokenCount ?? null,
                             actualOutputTokens: latestUsageMetadata?.candidatesTokenCount ?? null
@@ -3418,6 +3465,7 @@
                     imageGenMode: targetImageMode,
                     thinkingMode: retrySnapshot?.thinkingMode || state.thinkingMode
                 };
+                session.updatedAt = Date.now();
                 await saveSessionsToStorage();
                 renderActiveSession();
                 return;
@@ -3541,13 +3589,11 @@
                         { isContinuation: true, continuationRound }
                     );
 
-                    // Nếu vòng viết tiếp không sinh thêm ký tự mới thì dừng để tránh lặp vô hạn
                     if (modelMessageObj.text.length <= prevLen) {
                         break;
                     }
                 }
 
-                // Nếu sau khi viết tiếp vẫn còn mở khối code thì tự đóng dấu ``` để hiển thị gọn gàng
                 if (state.silentCodeMode && hasUnclosedCodeFence(modelMessageObj.text)) {
                     modelMessageObj.text = modelMessageObj.text.trimEnd() + '\n```';
                 }
@@ -3591,6 +3637,7 @@
                     modelMessageObj.text = `⚠️ **Không thể hoàn tất phản hồi (${escapeHtml(classified.label || error.message || 'Lỗi kết nối')}):**\n\n- **Model đã chọn:** \`${diagPayload.selectedModel}\`\n- **Số lần đã thử lại tự động:** \`${diagPayload.retryAttemptsExecuted}/${MAX_AUTO_RETRIES}\`\n- **HTTP Status:** \`${diagPayload.httpStatus}\`\n- **Quota trả về limit = 0:** \`${diagPayload.hasZeroLimit ? 'CÓ (Model này đang bị limit: 0 trên Project/Tier hiện tại)' : 'Không'}\`\n- **Retry Delay:** \`${diagPayload.retryDelay || 'Không có'}\`\n\n\`\`\`json\n${JSON.stringify(diagPayload, null, 2)}\n\`\`\``;
                 }
             } finally {
+                session.updatedAt = Date.now();
                 state.isGenerating = false;
                 state.abortController = null;
                 await saveSessionsToStorage();
@@ -3627,8 +3674,11 @@
 
             if (!text && attachments.length === 0) return;
 
-            const session = getCurrentSession();
-            if (!session) return;
+            let session = getCurrentSession();
+            if (!session) {
+                await createNewChat(false);
+                session = getCurrentSession();
+            }
 
             if (state.editingIndex !== null && state.editingIndex >= 0 && state.editingIndex < session.messages.length) {
                 session.messages = session.messages.slice(0, state.editingIndex);
@@ -3647,11 +3697,6 @@
             });
             session.updatedAt = Date.now();
 
-            inputEl.value = '';
-            inputEl.style.height = 'auto';
-            state.pendingAttachments = [];
-            renderAttachmentsPreview();
-
             const modelMessageObj = {
                 role: 'model',
                 text: '',
@@ -3666,6 +3711,15 @@
                 }
             };
             session.messages.push(modelMessageObj);
+
+            // Lưu ngay tin nhắn người dùng và phiên chat trước khi gọi API
+            await saveSessionsToStorage();
+            renderSidebarHistory();
+
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+            state.pendingAttachments = [];
+            renderAttachmentsPreview();
 
             const modelMsgIndex = session.messages.length - 1;
             await executeAssistantTurn(session, modelMsgIndex, modelMessageObj.retryConfig);
@@ -3694,7 +3748,7 @@
             try {
                 document.execCommand('copy');
                 showToast('Đã sao chép!', 'success');
-            } catch (err) {
+            } catch (_err) {
                 showToast('Không thể sao chép.', 'error');
             }
             document.body.removeChild(textarea);
