@@ -1117,9 +1117,9 @@
             if (isHidden) {
                 renderModelDropdownList();
                 dropdown.classList.remove('hidden');
-                if (state.apiKey) {
-                    fetchAvailableModels(false);
-                }
+                //if (state.apiKey) {
+                    //fetchAvailableModels(false);
+                //}
             } else {
                 dropdown.classList.add('hidden');
             }
@@ -1302,21 +1302,29 @@
         async function saveSettings() {
             const keyVal = (document.getElementById('apiKeyInput')?.value || '').trim();
             const sysVal = (document.getElementById('systemInstructionInput')?.value || '').trim();
-
+        
             state.apiKey = keyVal;
             state.systemInstruction = sysVal;
-
+        
             localStorage.setItem(STORAGE_KEYS.API_KEY, keyVal);
             localStorage.setItem(STORAGE_KEYS.SYS_PROMPT, sysVal);
-
-            updateApiKeyStatusUI();
+        
+            // Đồng bộ Key vào Project đang active trong IndexedDB
+            const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
+            if (activeProj) {
+                activeProj.apiKey = keyVal;
+                await ChatDB.set(activeProj.id, activeProj, ChatDB.stores.PROJECTS);
+                await renderQmProjectSelector();
+            }
+        
             closeSettingsModal();
             showToast('Đã lưu cấu hình!', 'success');
-
+        
             if (state.apiKey) {
                 await fetchAvailableModels(true);
             }
         }
+
 
         function updateApiKeyStatusUI() {
             const btn = document.getElementById('apiKeyStatusBtn');
@@ -2952,7 +2960,7 @@
         // SMART RETRY & REQUEST GATE HELPERS
         // ==========================================
         const RETRY_BASE_DELAYS_MS = [2000, 4000, 8000, 15000];
-        const MAX_AUTO_RETRIES = 4;
+        const MAX_AUTO_RETRIES = 3;
         const MAX_AUTO_CONTINUATIONS = 12;
 
         function generateRequestId() {
