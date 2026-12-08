@@ -2113,13 +2113,13 @@
             if (finishReason === 'MAX_TOKENS') return true;
             if (hasUnclosedCodeFence(text)) return true;
 
-            // Nếu đoạn trả lời chứa khối code và kết thúc đột ngột không có ``` đóng
+            // Nếu đoạn trả lời chứa khối code hoặc code dài (~200 dòng+) và dừng giữa chừng
             const trimmed = text.trimEnd();
             const hasCodeFence = trimmed.includes('```');
+            const lineCount = trimmed.split('\n').length;
             if (hasCodeFence && !trimmed.endsWith('```')) {
-                // Kiểm tra có dấu hiệu kết thúc giữa chừng câu/lệnh code không
-                const tail = trimmed.slice(-40);
-                if (!/[.;}\]>)]\s*$/.test(tail)) {
+                const tail = trimmed.slice(-60);
+                if (!/[.;}\]>)]\s*$/.test(tail) || lineCount >= 180) {
                     return true;
                 }
             }
@@ -2714,7 +2714,7 @@
         // ==========================================
         const RETRY_BASE_DELAYS_MS = [2000, 4000, 8000, 15000];
         const MAX_AUTO_RETRIES = 4;
-        const MAX_SILENT_CODE_CONTINUATIONS = 5;
+        const MAX_SILENT_CODE_CONTINUATIONS = 12;
 
         function generateRequestId() {
             return 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -3238,15 +3238,17 @@
 
                     const renderSilentProgress = () => {
                         if (!markdownContainer) return;
-                        const totalLen = (modelMessageObj.text || '').length;
-                        const kb = (new Blob([modelMessageObj.text || '']).size / 1024).toFixed(1);
+                        const currentText = modelMessageObj.text || '';
+                        const totalLen = currentText.length;
+                        const totalLines = currentText ? currentText.split('\n').length : 0;
+                        const kb = (new Blob([currentText]).size / 1024).toFixed(1);
                         const stepInfo = isContinuation
-                            ? ` • Tự động viết tiếp lần #${continuationRound}`
+                            ? ` • Tự động viết tiếp lần #${continuationRound}/${MAX_SILENT_CODE_CONTINUATIONS}`
                             : '';
                         markdownContainer.innerHTML = `
                             <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm text-emerald-300">
                                 <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
-                                <span>Đang gom code ngầm${escapeHtml(stepInfo)}... (<b>${totalLen.toLocaleString()}</b> ký tự • <b>${kb} KB</b>) — Sẽ hiển thị khi code hoàn chỉnh.</span>
+                                <span>Đang gom code ngầm${escapeHtml(stepInfo)}... (<b>${totalLines.toLocaleString()}</b> dòng • <b>${totalLen.toLocaleString()}</b> ký tự • <b>${kb} KB</b>) — Sẽ hiển thị khi code hoàn chỉnh.</span>
                             </div>
                         `;
                         refreshIcons();
@@ -3501,11 +3503,13 @@
                     modelMessageObj.isTruncated = false;
 
                     if (markdownContainer) {
-                        const kb = (new Blob([modelMessageObj.text || '']).size / 1024).toFixed(1);
+                        const currentText = modelMessageObj.text || '';
+                        const lines = currentText ? currentText.split('\n').length : 0;
+                        const kb = (new Blob([currentText]).size / 1024).toFixed(1);
                         markdownContainer.innerHTML = `
                             <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm text-emerald-300">
                                 <i data-lucide="refresh-cw" class="w-4 h-4 animate-spin shrink-0"></i>
-                                <span>Code chưa hoàn chỉnh — đang tự động gửi ngầm viết tiếp lần <b>#${continuationRound}</b>... (đã gom <b>${kb} KB</b>)</span>
+                                <span>Code đã viết <b>${lines.toLocaleString()}</b> dòng (${kb} KB) nhưng chưa xong — tự động gửi ngầm viết tiếp lần <b>#${continuationRound}/${MAX_SILENT_CODE_CONTINUATIONS}</b>...</span>
                             </div>
                         `;
                         refreshIcons();
