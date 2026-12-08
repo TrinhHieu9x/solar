@@ -52,6 +52,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 
     <style>
+        /* Lock viewport and prevent rubber-band overscroll so the chat behaves like a native mobile app */
         html, body {
             position: fixed;
             inset: 0;
@@ -64,6 +65,7 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* Subtle radial glow at the bottom of the main viewport */
         .dark .gemini-app-glow {
             background: radial-gradient(120% 55% at 50% 100%, rgba(37, 65, 178, 0.38) 0%, rgba(18, 25, 62, 0.18) 48%, rgba(11, 12, 16, 0) 100%);
         }
@@ -71,6 +73,7 @@
             background: radial-gradient(120% 55% at 50% 100%, rgba(66, 133, 244, 0.12) 0%, rgba(255, 255, 255, 0) 100%);
         }
 
+        /* Custom subtle scrollbars */
         ::-webkit-scrollbar {
             width: 4px;
             height: 4px;
@@ -83,6 +86,7 @@
             border-radius: 9999px;
         }
 
+        /* Sparkle animation while streaming */
         @keyframes sparklePulse {
             0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
             50% { transform: scale(1.18) rotate(180deg); opacity: 0.85; }
@@ -91,6 +95,7 @@
             animation: sparklePulse 2s infinite ease-in-out;
         }
 
+        /* Markdown body typography */
         .markdown-body {
             line-height: 1.65;
             font-size: var(--chat-font-size, 0.96rem);
@@ -151,6 +156,7 @@
             background-color: rgba(156, 163, 175, 0.18);
         }
 
+        /* Code block capped at 90% width aligned right, 80dvh max height, leaving a left swipe lane */
         .code-block-wrapper {
             width: 90%;
             max-width: 90%;
@@ -199,7 +205,7 @@
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden backdrop-blur-xs transition-opacity"></div>
 
-    <!-- Left Sidebar -->
+    <!-- Left Sidebar: Session History, Font Size, Context Info, API Settings, Theme -->
     <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-gemini-lightSidebar dark:bg-gemini-darkSidebar flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out border-r border-gray-200/70 dark:border-white/10">
 
         <!-- Top Sidebar Section -->
@@ -209,7 +215,7 @@
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
                 <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400">
-                    Nhớ ngữ cảnh • Tiết kiệm token
+                    Nhớ ngữ cảnh
                 </span>
             </div>
 
@@ -246,11 +252,11 @@
 
             <button type="button" onclick="openQuotaManagerModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
                 <i data-lucide="brain-circuit" class="w-4 h-4 text-purple-400"></i>
-                <span>Model &amp; Quota Manager</span>
+                <span>Model & Quota Manager</span>
             </button>
             <button type="button" onclick="openSettingsModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
                 <i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i>
-                <span>Cài đặt API Key &amp; Vai trò</span>
+                <span>Cài đặt API Key & Vai trò</span>
             </button>
             <button type="button" onclick="toggleTheme()" class="flex items-center justify-between w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors">
                 <div class="flex items-center gap-3">
@@ -311,7 +317,7 @@
                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                     <span id="apiKeyStatusText">API Sẵn sàng</span>
                 </button>
-                <button type="button" onclick="openQuotaManagerModal()" id="purpleBrainQuotaBtn" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all" title="Model &amp; Quota Manager">
+                <button type="button" onclick="openQuotaManagerModal()" id="purpleBrainQuotaBtn" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all" title="Model & Quota Manager">
                     <i data-lucide="brain-circuit" class="w-4 h-4"></i>
                     <span id="quotaStatusDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0b0c10]"></span>
                 </button>
@@ -343,13 +349,13 @@
                     </h1>
 
                     <div class="flex flex-wrap items-center justify-center gap-2 max-w-xl">
-                        <button type="button" onclick="usePromptSuggestion('Tóm tắt ngắn gọn các ý chính trong tài liệu tôi sắp tải lên.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
+                        <button type="button" onclick="usePromptSuggestion('Tóm tắt và phân tích các ý chính trong tài liệu tôi sắp tải lên.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
                             <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i>
                             <span>Phân tích tài liệu / ảnh</span>
                         </button>
                         <button type="button" onclick="usePromptSuggestion('Viết một trang HTML + CSS + JS hoàn chỉnh chạy được ngay và giải thích ngắn gọn.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
                             <i data-lucide="code-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-                            <span>Viết &amp; sửa lỗi code</span>
+                            <span>Viết & sửa lỗi code</span>
                         </button>
                         <button type="button" onclick="usePromptSuggestion('Giải thích cách bạn ghi nhớ thông tin trong suốt cuộc trò chuyện này.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
@@ -366,17 +372,18 @@
 
         <!-- Bottom Input Bar Area -->
         <div class="px-3.5 sm:px-4 pb-3 pt-1 shrink-0 z-20 relative">
+            <!-- Scroll-to-bottom button -->
             <button type="button" id="scrollToBottomBtn" onclick="scrollToBottom(true)" class="hidden absolute -top-12 right-4 sm:right-6 w-10 h-10 rounded-full bg-[#1e2336]/95 dark:bg-[#252b42]/95 text-white border border-white/15 shadow-xl flex items-center justify-center transition-all active:scale-90 backdrop-blur-md z-30" title="Cuộn xuống dưới cùng">
                 <i data-lucide="arrow-down" class="w-5 h-5"></i>
             </button>
 
             <div class="max-w-3xl mx-auto">
 
-                <!-- Context & Token Saver Pill -->
+                <!-- Context Memory Pill -->
                 <div class="flex justify-center mb-2">
-                    <button type="button" onclick="openQuotaManagerModal('context')" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
+                    <button type="button" onclick="openQuotaManagerModal()" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span id="contextStats">Chat liền mạch • 0 lượt nhớ • Chuẩn (2048 tok)</span>
+                        <span id="contextStats">Chat liền mạch • 0 lượt nhớ</span>
                     </button>
                 </div>
 
@@ -395,33 +402,47 @@
                     <!-- Attachment Previews -->
                     <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-4 pt-3 pb-1"></div>
 
-                    <div class="flex items-end gap-1.5 p-2 pl-2.5">
+                    <!-- Main composer row: keep the text field wide; secondary tools live below -->
+                    <div class="flex items-end gap-2 p-2.5 pb-1">
                         <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.md,.json,.csv,.js,.py,.html,.css,.c,.cpp,.h,.ino,.xml,.yaml,.yml,.sql,.log" class="hidden" onchange="handleFileSelect(event)">
 
                         <button type="button" onclick="document.getElementById('fileInput').click()" class="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-200 transition-colors shrink-0" title="Thêm ảnh hoặc tài liệu">
                             <i data-lucide="plus" class="w-5 h-5"></i>
                         </button>
 
-                        <button type="button" id="outputBudgetBtn" onclick="cycleOutputBudgetMode()" class="h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ độ dài output để tiết kiệm token (Ngắn gọn / Chuẩn / Chi tiết)">
-                            <i data-lucide="gauge" class="w-4 h-4 text-sky-400 shrink-0"></i>
-                            <span id="outputBudgetLabel" class="hidden sm:inline">Chuẩn</span>
-                        </button>
-
-                        <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ tạo & chỉnh sửa ảnh AI">
-                            <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i>
-                            <span class="hidden sm:inline">Tạo ảnh</span>
-                        </button>
-
-                        <button type="button" id="silentCodeBtn" onclick="toggleSilentCodeMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Viết code ngầm trong nền, chỉ hiển thị khi hoàn thành">
-                            <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i>
-                            <span class="hidden sm:inline">Gom code</span>
-                        </button>
-
-                        <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-36 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
+                        <textarea id="promptInput" rows="2" placeholder="Hỏi Gemini" class="w-full min-w-0 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-44 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
 
                         <button type="button" id="sendBtn" onclick="handleSendOrStop()" class="w-10 h-10 rounded-full bg-[#3b66f5] hover:bg-blue-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm active:scale-95" title="Gửi tin nhắn">
                             <i id="sendIcon" data-lucide="arrow-up" class="w-5 h-5"></i>
                         </button>
+                    </div>
+
+                    <!-- Compact secondary toolbar -->
+                    <div class="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1 border-t border-gray-300/50 dark:border-white/5">
+                        <details class="relative shrink-0">
+                            <summary class="list-none cursor-pointer select-none h-8 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Công cụ</span><i data-lucide="chevron-down" class="w-3 h-3"></i>
+                            </summary>
+                            <div class="absolute bottom-10 left-0 z-40 min-w-44 p-2 rounded-2xl bg-white dark:bg-[#242936] border border-gray-200 dark:border-white/10 shadow-2xl flex flex-col gap-1">
+                                <button type="button" id="imageModeBtn" onclick="toggleImageGenMode(); this.closest('details').open=false" class="w-full h-10 px-3 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 flex items-center gap-2 text-left text-sm text-gray-700 dark:text-gray-200">
+                                    <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i><span>Tạo ảnh</span>
+                                </button>
+                                <button type="button" id="silentCodeBtn" onclick="toggleSilentCodeMode(); this.closest('details').open=false" class="w-full h-10 px-3 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 flex items-center gap-2 text-left text-sm text-gray-700 dark:text-gray-200">
+                                    <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i><span>Gom code</span>
+                                </button>
+                            </div>
+                        </details>
+
+                        <label for="thinkingModeSelect" class="sr-only">Mức độ tư duy</label>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <i data-lucide="brain-circuit" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+                            <select id="thinkingModeSelect" onchange="setThinkingMode(this.value)" class="max-w-[155px] h-8 px-2 rounded-full bg-gray-100 dark:bg-white/10 border border-gray-300/70 dark:border-white/10 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500">
+                                <option value="auto">Tư duy: Tự động</option>
+                                <option value="low">Tư duy: Thấp</option>
+                                <option value="medium">Tư duy: Trung bình</option>
+                                <option value="high">Tư duy: Cao</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -473,9 +494,10 @@
         </div>
     </div>
 
-    <!-- MODEL & QUOTA MANAGER Modal -->
+    <!-- MODEL & QUOTA MANAGER Modal (Phase 1 & 2) -->
     <div id="quotaManagerModal" class="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-2 sm:p-4">
         <div class="bg-white dark:bg-[#14161d] w-full max-w-4xl max-h-[92dvh] rounded-3xl shadow-2xl border border-gray-200 dark:border-white/15 flex flex-col overflow-hidden">
+            <!-- Modal Header -->
             <div class="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 bg-gray-50/70 dark:bg-[#191c25]">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm shrink-0">
@@ -497,6 +519,7 @@
                 </div>
             </div>
 
+            <!-- Project Selector & Sync Bar -->
             <div class="px-4 sm:px-6 py-3 bg-blue-500/5 border-b border-gray-200/80 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
@@ -524,6 +547,7 @@
                 </div>
             </div>
 
+            <!-- Navigation Tabs -->
             <div class="px-4 sm:px-6 pt-2 border-b border-gray-200 dark:border-white/10 flex items-center gap-1 overflow-x-auto shrink-0">
                 <button type="button" onclick="switchQmTab('models')" id="qmTabBtn-models" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-blue-500 whitespace-nowrap">
                     Danh sách Model &amp; Hạn mức
@@ -535,14 +559,16 @@
                     DEBUG Routing &amp; Lỗi API
                 </button>
                 <button type="button" onclick="switchQmTab('context')" id="qmTabBtn-context" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap">
-                    Ngữ cảnh &amp; Tiết kiệm token
+                    Ngữ cảnh phiên hiện tại
                 </button>
             </div>
 
+            <!-- Modal Body -->
             <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
 
                 <!-- TAB 1: Models List & Quota Overview -->
                 <div id="qmTabPanel-models" class="space-y-4">
+                    <!-- Important Rule Notice -->
                     <div class="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/25 text-xs text-gray-700 dark:text-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div class="space-y-0.5">
                             <div class="font-semibold text-purple-400">Quy tắc phân biệt trạng thái hạn mức:</div>
@@ -557,6 +583,7 @@
                         </div>
                     </div>
 
+                    <!-- Filter Bar -->
                     <div class="flex flex-col sm:flex-row gap-2">
                         <input type="text" id="qmSearchInput" oninput="renderQuotaManagerModelsTable()" placeholder="Tìm tên model hoặc Model ID..." class="flex-1 px-3.5 py-2 rounded-xl bg-gemini-lightSurface dark:bg-[#202430] border border-gray-300 dark:border-white/10 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
                         <select id="qmTypeFilter" onchange="renderQuotaManagerModelsTable()" class="px-3 py-2 rounded-xl bg-gemini-lightSurface dark:bg-[#202430] border border-gray-300 dark:border-white/10 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
@@ -567,15 +594,8 @@
                             <option value="Other">Khác</option>
                         </select>
                     </div>
-                    <div class="flex flex-wrap items-center justify-end gap-2">
-                        <button type="button" onclick="setAllQuotaModelsEnabled(true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 transition-colors">
-                            Chọn tất cả
-                        </button>
-                        <button type="button" onclick="setAllQuotaModelsEnabled(false)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-500/15 hover:bg-gray-500/25 text-gray-600 dark:text-gray-300 border border-gray-500/25 transition-colors">
-                            Bỏ chọn tất cả
-                        </button>
-                    </div>
 
+                    <!-- Models Table -->
                     <div class="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
                         <table class="w-full text-left border-collapse text-xs sm:text-sm">
                             <thead>
@@ -610,6 +630,7 @@
                             </select>
                         </div>
 
+                        <!-- RPM -->
                         <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
                             <div class="flex items-center justify-between">
                                 <label class="text-xs font-bold text-blue-400">RPM (Requests Per Minute)</label>
@@ -623,6 +644,7 @@
                             <input type="number" id="qmVal-rpm" min="1" step="1" placeholder="Nhập số nguyên (vd: 15)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
                         </div>
 
+                        <!-- TPM -->
                         <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
                             <div class="flex items-center justify-between">
                                 <label class="text-xs font-bold text-purple-400">TPM (Tokens Per Minute)</label>
@@ -636,6 +658,7 @@
                             <input type="number" id="qmVal-tpm" min="1" step="1" placeholder="Nhập số nguyên (vd: 250000)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
                         </div>
 
+                        <!-- RPD -->
                         <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
                             <div class="flex items-center justify-between">
                                 <label class="text-xs font-bold text-emerald-400">RPD (Requests Per Day)</label>
@@ -649,6 +672,7 @@
                             <input type="number" id="qmVal-rpd" min="1" step="1" placeholder="Nhập số nguyên (vd: 1500)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
                         </div>
 
+                        <!-- RPD Reset Timezone -->
                         <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
                             <label class="block text-xs font-bold text-amber-400">Chu kỳ Reset RPD (Múi giờ)</label>
                             <select id="qmResetTimezone" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-xs sm:text-sm">
@@ -659,6 +683,7 @@
                             <p class="text-[11px] text-gray-400">Không tự reset theo giờ VN nếu chưa cấu hình.</p>
                         </div>
 
+                        <!-- Context Window -->
                         <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
                             <div class="flex items-center justify-between">
                                 <label class="text-xs font-bold text-cyan-400">Context Window (Input Limit)</label>
@@ -673,6 +698,7 @@
                             <p id="qmApiContextHint" class="text-[11px] text-gray-400">Thông tin từ API: chưa có</p>
                         </div>
 
+                        <!-- Output Token Limit -->
                         <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
                             <div class="flex items-center justify-between">
                                 <label class="text-xs font-bold text-pink-400">Output Token Limit</label>
@@ -703,21 +729,14 @@
                     </div>
                 </div>
 
-                <!-- TAB 3: Context Memory & Output Token Saving Info -->
+                <!-- TAB 3: Existing Context Memory Info (Preserved) -->
                 <div id="qmTabPanel-context" class="hidden space-y-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
                     <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 space-y-2">
-                        <div class="font-semibold text-purple-300">Cơ chế nhớ ngữ cảnh &amp; tiết kiệm output token</div>
-                        <ul class="text-xs sm:text-sm list-disc pl-5 space-y-1">
-                            <li><b>Độ dài output:</b> Chọn <i>Ngắn gọn</i> (tối đa 600 token, trả lời súc tích), <i>Chuẩn</i> (tối đa 2048 token), hoặc <i>Chi tiết</i> (tối đa 8192 token hoặc trần model).</li>
-                            <li><b>Cửa sổ ngữ cảnh gọn:</b> Chỉ gửi tối đa 12 tin nhắn gần nhất + tóm tắt ngắn các lượt cũ hơn thay vì nhồi toàn bộ lịch sử dài.</li>
-                            <li><b>Cache cục bộ 24h:</b> Lưu câu trả lời cho prompt văn bản không tệp đính kèm trong IndexedDB để tái sử dụng không tốn lượt gọi lẫn output token.</li>
-                        </ul>
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-                            <p id="modalContextDetail" class="text-xs font-semibold text-purple-400">Phiên hiện tại: 0 tin nhắn trong bộ nhớ ngữ cảnh</p>
-                            <button type="button" onclick="clearResponseCache()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-gray-200 transition-colors">
-                                Xóa cache phản hồi
-                            </button>
-                        </div>
+                        <div class="font-semibold text-purple-300">Cơ chế nhớ ngữ cảnh liền mạch</div>
+                        <p class="text-xs sm:text-sm">
+                            Mỗi cuộc trò chuyện lưu toàn bộ mảng lịch sử <code class="text-xs bg-white/10 px-1.5 py-0.5 rounded">contents</code> (bao gồm tin nhắn của bạn, câu trả lời của AI, hình ảnh và nội dung tài liệu đã gửi) trong IndexedDB trên trình duyệt.
+                        </p>
+                        <p id="modalContextDetail" class="text-xs font-semibold text-purple-400 pt-1">Phiên hiện tại: 0 tin nhắn trong bộ nhớ ngữ cảnh</p>
                     </div>
                 </div>
 
@@ -741,7 +760,7 @@
 
     <script>
         // ==========================================
-        // 1. CONSTANTS & INDEXEDDB PERSISTENCE
+        // 1. CONSTANTS & INDEXEDDB PERSISTENCE (v2 WITH QUOTA STORES)
         // ==========================================
         const STORAGE_KEYS = {
             API_KEY: 'gemini_clone_api_key',
@@ -753,33 +772,8 @@
             THEME: 'gemini_clone_theme',
             FONT_SIZE: 'gemini_clone_font_size',
             ACTIVE_PROJECT: 'gemini_clone_active_project',
-            OUTPUT_BUDGET: 'gemini_clone_output_budget'
+            THINKING_MODE: 'gemini_clone_thinking_mode'
         };
-
-        const OUTPUT_BUDGET_MODES = {
-            short: {
-                key: 'short',
-                label: 'Ngắn gọn',
-                maxTokens: 600,
-                instruction: 'Trả lời ngắn gọn, súc tích, đi thẳng vào trọng tâm, bỏ qua lời chào hoặc diễn giải dài dòng không cần thiết.'
-            },
-            normal: {
-                key: 'normal',
-                label: 'Chuẩn',
-                maxTokens: 2048,
-                instruction: 'Trả lời rõ ràng, đủ ý và cô đọng; tránh lặp lại hoặc kéo dài thừa.'
-            },
-            detailed: {
-                key: 'detailed',
-                label: 'Chi tiết',
-                maxTokens: 8192,
-                instruction: ''
-            }
-        };
-
-        const OUTPUT_BUDGET_ORDER = ['short', 'normal', 'detailed'];
-        const MAX_CONTEXT_MESSAGES = 12;
-        const RESPONSE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
         const FONT_SIZES = {
             small: { label: 'Nhỏ', value: '0.85rem' },
@@ -796,15 +790,14 @@
 
         const ChatDB = {
             dbName: 'GeminiCloneDB',
-            dbVersion: 3,
+            dbVersion: 2,
             storeName: 'sessionsStore',
             stores: {
                 SESSIONS: 'sessionsStore',
                 PROJECTS: 'quota_projects',
                 MODEL_CONFIGS: 'quota_model_configs',
                 RESERVATIONS: 'quota_reservations',
-                USAGE_LOGS: 'quota_usage_logs',
-                RESPONSE_CACHE: 'response_cache'
+                USAGE_LOGS: 'quota_usage_logs'
             },
             open() {
                 return new Promise((resolve, reject) => {
@@ -829,9 +822,6 @@
                             if (!db.objectStoreNames.contains('quota_usage_logs')) {
                                 const logStore = db.createObjectStore('quota_usage_logs', { keyPath: 'id' });
                                 logStore.createIndex('projectId', 'projectId', { unique: false });
-                            }
-                            if (!db.objectStoreNames.contains('response_cache')) {
-                                db.createObjectStore('response_cache', { keyPath: 'cacheKey' });
                             }
                         };
                         req.onsuccess = () => resolve(req.result);
@@ -868,19 +858,6 @@
                     console.error('IndexedDB Save Error:', e);
                 }
             },
-            async clearStore(store) {
-                try {
-                    const db = await this.open();
-                    await new Promise((resolve, reject) => {
-                        const tx = db.transaction(store, 'readwrite');
-                        const req = tx.objectStore(store).clear();
-                        req.onsuccess = () => resolve();
-                        req.onerror = () => reject(req.error);
-                    });
-                } catch (e) {
-                    console.error('IndexedDB Clear Error:', e);
-                }
-            },
             async getAll(store) {
                 try {
                     const db = await this.open();
@@ -901,17 +878,18 @@
             model: localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-3-flash-preview',
             availableModels: JSON.parse(localStorage.getItem(STORAGE_KEYS.AVAILABLE_MODELS) || 'null') || DEFAULT_MODELS,
             systemInstruction: localStorage.getItem(STORAGE_KEYS.SYS_PROMPT) || '',
-            outputBudget: OUTPUT_BUDGET_MODES[localStorage.getItem(STORAGE_KEYS.OUTPUT_BUDGET)] ? localStorage.getItem(STORAGE_KEYS.OUTPUT_BUDGET) : 'normal',
             sessions: [],
             activeSessionId: localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || null,
             fontSize: localStorage.getItem(STORAGE_KEYS.FONT_SIZE) || 'normal',
             imageGenMode: false,
             silentCodeMode: false,
+            thinkingMode: localStorage.getItem(STORAGE_KEYS.THINKING_MODE) || 'auto',
             pendingAttachments: [],
             editingIndex: null,
             isGenerating: false,
             userScrolledUp: false,
             abortController: null,
+            // Quota Manager State (Phase 1 & 2)
             quotaProjects: [],
             activeProjectId: localStorage.getItem(STORAGE_KEYS.ACTIVE_PROJECT) || 'default_project',
             quotaConfigs: {},
@@ -936,11 +914,11 @@
                 setupLeftSwipeScroll();
                 initTheme();
                 applyFontSizeUI();
-                updateOutputBudgetUI();
                 await initQuotaManagerStore();
-                syncSelectedModelWithEnabledList(false);
                 updateApiKeyStatusUI();
                 updateModelBadgeUI();
+                const thinkingSelect = document.getElementById('thinkingModeSelect');
+                if (thinkingSelect) thinkingSelect.value = state.thinkingMode || 'auto';
                 renderModelDropdownList();
                 await loadSessionsFromStorage();
                 renderSidebarHistory();
@@ -955,6 +933,15 @@
                             dropdown.classList.add('hidden');
                         }
                     }
+                });
+                // Tự đóng menu Công cụ khi bấm ra ngoài
+                document.addEventListener('click', (e) => {
+                    document.querySelectorAll('#inputBoxWrapper details[open]')
+                        .forEach(menu => {
+                            if (!menu.contains(e.target)) {
+                                menu.open = false;
+                            }
+                        });
                 });
 
                 if (state.apiKey) {
@@ -986,6 +973,7 @@
             }, { passive: false });
         }
 
+        // Allow swiping along the left edge or outside <pre> to scroll the main chat smoothly
         function setupLeftSwipeScroll() {
             const chatContainer = document.getElementById('chatContainer');
             if (!chatContainer) return;
@@ -1094,102 +1082,6 @@
             }
         }
 
-        function getOutputBudgetConfig() {
-            return OUTPUT_BUDGET_MODES[state.outputBudget] || OUTPUT_BUDGET_MODES.normal;
-        }
-
-        function cycleOutputBudgetMode() {
-            const idx = OUTPUT_BUDGET_ORDER.indexOf(state.outputBudget);
-            const nextKey = OUTPUT_BUDGET_ORDER[(idx + 1) % OUTPUT_BUDGET_ORDER.length];
-            state.outputBudget = nextKey;
-            localStorage.setItem(STORAGE_KEYS.OUTPUT_BUDGET, nextKey);
-            updateOutputBudgetUI();
-            updateContextStats();
-            const modeCfg = getOutputBudgetConfig();
-            showToast(`Độ dài output: ${modeCfg.label} (tối đa ${modeCfg.maxTokens} token)`, 'info');
-        }
-
-        function updateOutputBudgetUI() {
-            const modeCfg = getOutputBudgetConfig();
-            const btn = document.getElementById('outputBudgetBtn');
-            const label = document.getElementById('outputBudgetLabel');
-            if (label) label.textContent = modeCfg.label;
-            if (!btn) return;
-
-            if (state.outputBudget === 'short') {
-                btn.className = 'h-10 px-2.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 flex items-center gap-1 transition-all shrink-0 text-xs font-semibold';
-            } else if (state.outputBudget === 'detailed') {
-                btn.className = 'h-10 px-2.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center gap-1 transition-all shrink-0 text-xs font-semibold';
-            } else {
-                btn.className = 'h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent';
-            }
-        }
-
-        function computeEffectiveMaxOutputTokens(modelId, budgetModeKey = state.outputBudget) {
-            const modeCfg = OUTPUT_BUDGET_MODES[budgetModeKey] || OUTPUT_BUDGET_MODES.normal;
-            const modelMeta = state.availableModels.find(m => m.id === modelId);
-            const modelQuotaCfg = getModelQuotaConfig(modelId);
-
-            const manualOut = typeof modelQuotaCfg?.limits?.outputTokenLimit === 'number' && modelQuotaCfg.limits.outputTokenLimit > 0
-                ? modelQuotaCfg.limits.outputTokenLimit
-                : null;
-            const apiOut = typeof modelMeta?.apiOutputTokenLimit === 'number' && modelMeta.apiOutputTokenLimit > 0
-                ? modelMeta.apiOutputTokenLimit
-                : null;
-
-            const modelCap = manualOut || apiOut || 8192;
-            return Math.max(256, Math.min(modeCfg.maxTokens, modelCap));
-        }
-
-        function buildEffectiveSystemInstruction(baseInstruction, budgetModeKey = state.outputBudget) {
-            const modeCfg = OUTPUT_BUDGET_MODES[budgetModeKey] || OUTPUT_BUDGET_MODES.normal;
-            const pieces = [];
-            if (baseInstruction && baseInstruction.trim()) {
-                pieces.push(baseInstruction.trim());
-            }
-            if (modeCfg.instruction) {
-                pieces.push(modeCfg.instruction);
-            }
-            return pieces.join('\n');
-        }
-
-        function buildCacheKey(modelId, promptText, systemInstructionText, budgetModeKey) {
-            const raw = JSON.stringify({
-                model: modelId,
-                prompt: promptText.trim(),
-                sys: (systemInstructionText || '').trim(),
-                budget: budgetModeKey
-            });
-            let hash = 2166136261;
-            for (let i = 0; i < raw.length; i++) {
-                hash ^= raw.charCodeAt(i);
-                hash = Math.imul(hash, 16777619);
-            }
-            return 'cache_' + (hash >>> 0).toString(16);
-        }
-
-        async function getCachedResponse(cacheKey) {
-            const item = await ChatDB.get(cacheKey, ChatDB.stores.RESPONSE_CACHE);
-            if (!item || !item.text) return null;
-            if (Date.now() - (item.createdAt || 0) > RESPONSE_CACHE_TTL_MS) return null;
-            return item.text;
-        }
-
-        async function saveCachedResponse(cacheKey, modelId, text) {
-            if (!text || !text.trim()) return;
-            await ChatDB.set(cacheKey, {
-                cacheKey,
-                modelId,
-                text,
-                createdAt: Date.now()
-            }, ChatDB.stores.RESPONSE_CACHE);
-        }
-
-        async function clearResponseCache() {
-            await ChatDB.clearStore(ChatDB.stores.RESPONSE_CACHE);
-            showToast('Đã xóa cache phản hồi cục bộ', 'success');
-        }
-
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlay');
@@ -1219,44 +1111,15 @@
             }
         }
 
-        function syncSelectedModelWithEnabledList(notify = false) {
-            const enabledModels = state.availableModels.filter(m => isModelEnabledInProject(m.id));
-            if (enabledModels.length === 0) return;
-
-            const currentIsEnabled = enabledModels.some(m => m.id === state.model);
-            if (!currentIsEnabled) {
-                state.model = enabledModels[0].id;
-                localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
-                updateModelBadgeUI();
-                if (notify) {
-                    showToast(`Đã chuyển model sang ${state.model}`, 'info');
-                }
-            }
-        }
-
         function renderModelDropdownList() {
             const container = document.getElementById('modelListContainer');
             if (!container) return;
 
+            // ĐÃ SỬA: Lọc chính xác các model được tích Bật (`enabled: true` hoặc mặc định chưa lưu cấu hình là true)
             const enabledModels = state.availableModels.filter(m => isModelEnabledInProject(m.id));
+            const displayList = enabledModels.length > 0 ? enabledModels : state.availableModels;
 
-            if (enabledModels.length === 0) {
-                container.innerHTML = `
-                    <div class="p-4 text-center space-y-2.5">
-                        <div class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                            Chưa có model nào được tích chọn trong Setup Model.
-                        </div>
-                        <button type="button" onclick="document.getElementById('modelDropdown')?.classList.add('hidden'); openQuotaManagerModal('models');" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors">
-                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                            <span>Mở Setup Model để tích chọn</span>
-                        </button>
-                    </div>
-                `;
-                refreshIcons();
-                return;
-            }
-
-            container.innerHTML = enabledModels.map(m => {
+            container.innerHTML = displayList.map(m => {
                 const isSelected = state.model === m.id;
                 const qBadge = getModelQuotaSummaryBadge(m.id);
                 return `
@@ -1324,17 +1187,13 @@
                         else if (modelType === 'Live') badge = 'Live';
 
                         const existing = state.availableModels.find(x => x.id === id);
-                        const cfg = state.quotaConfigs[id];
-                        const resolvedEnabled = (cfg && typeof cfg.enabled === 'boolean')
-                            ? cfg.enabled
-                            : (existing ? existing.enabled !== false : true);
                         return {
                             id,
                             name: m.displayName || id,
                             desc: m.description ? m.description.split('.')[0] : id,
                             badge,
                             modelType,
-                            enabled: resolvedEnabled,
+                            enabled: existing ? existing.enabled !== false : true,
                             apiInputTokenLimit: typeof m.inputTokenLimit === 'number' ? m.inputTokenLimit : null,
                             apiOutputTokenLimit: typeof m.outputTokenLimit === 'number' ? m.outputTokenLimit : null
                         };
@@ -1353,7 +1212,10 @@
                     state.availableModels = supported;
                     localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(supported));
 
-                    syncSelectedModelWithEnabledList(false);
+                    const exists = supported.some(m => m.id === state.model);
+                    if (!exists) {
+                        showToast(`Cảnh báo: Model đang chọn (${state.model}) không nằm trong danh sách API trả về.`, 'info');
+                    }
 
                     renderModelDropdownList();
                     if (!document.getElementById('quotaManagerModal')?.classList.contains('hidden')) {
@@ -1452,8 +1314,16 @@
             text.textContent = state.apiKey ? 'API Key riêng' : 'API Sẵn sàng';
         }
 
+        function openMemoryModal() {
+            openQuotaManagerModal('context');
+        }
+
+        function closeMemoryModal() {
+            closeQuotaManagerModal();
+        }
+
         // ==========================================
-        // 2B. MODEL & QUOTA MANAGER
+        // 2B. MODEL & QUOTA MANAGER (PHASE 1 & 2)
         // ==========================================
         async function computeKeyFingerprint(apiKey) {
             if (!apiKey) return 'env_default';
@@ -1568,7 +1438,7 @@
             const detail = document.getElementById('modalContextDetail');
             const session = getCurrentSession();
             const count = session ? session.messages.length : 0;
-            if (detail) detail.textContent = `Phiên hiện tại: ${count} tin nhắn (gửi tối đa ${MAX_CONTEXT_MESSAGES} tin gần nhất)`;
+            if (detail) detail.textContent = `Phiên hiện tại: ${count} tin nhắn trong bộ nhớ ngữ cảnh`;
 
             await renderQmProjectSelector();
             renderQuotaManagerModelsTable();
@@ -1648,7 +1518,7 @@
                     name: file.name,
                     mimeType: file.type || 'text/plain',
                     type: 'document',
-                    textContent: textContent.slice(0, 60000),
+                    textContent: textContent.slice(0, 120000),
                     size: file.size
                 });
             }
@@ -1748,34 +1618,12 @@
             scrollToBottom();
         }
 
-        async function continueGeneration() {
+        function continueGeneration() {
             if (state.isGenerating) return;
-            const session = getCurrentSession();
-            if (!session) return;
-
-            let modelMsgIndex = -1;
-            for (let i = session.messages.length - 1; i >= 0; i--) {
-                const msg = session.messages[i];
-                if (msg.role === 'model' && (msg.isTruncated || msg.text)) {
-                    modelMsgIndex = i;
-                    break;
-                }
-            }
-            if (modelMsgIndex < 0) {
-                showToast('Không tìm thấy câu trả lời đang viết dở.', 'error');
-                return;
-            }
-
-            const target = session.messages[modelMsgIndex];
-            if (!target.retryConfig) {
-                target.retryConfig = {
-                    model: String(state.model || '').replace(/^models\//, '').trim(),
-                    systemInstruction: state.systemInstruction,
-                    outputBudget: state.outputBudget,
-                    imageGenMode: state.imageGenMode || String(state.model).includes('image')
-                };
-            }
-            await executeAssistantTurn(session, modelMsgIndex, target.retryConfig, true);
+            const input = document.getElementById('promptInput');
+            if (!input) return;
+            input.value = 'Hãy tiếp tục viết chính xác phần còn lại ngay tại chỗ bị dừng, không lặp lại nội dung đã viết.';
+            sendMessage();
         }
 
         function appendMessageElement(msg, msgIndex, isStreaming = false) {
@@ -1855,7 +1703,6 @@
                         ` : ''}
                         ${!isStreaming && (msg.text || (msg.generatedImages && msg.generatedImages.length > 0)) ? `
                             <div class="flex flex-wrap items-center justify-end gap-2 mt-2">
-                                ${msg.fromCache ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Từ cache</span>` : ''}
                                 ${msg.text ? `
                                     <button type="button" onclick="copyMessageByIndex(${msgIndex})" class="flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Sao chép toàn bộ câu trả lời">
                                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -1984,9 +1831,7 @@
             const el = document.getElementById('contextStats');
             const session = getCurrentSession();
             const turns = session ? Math.floor(session.messages.length / 2) : 0;
-            const modeCfg = getOutputBudgetConfig();
-            const maxTok = computeEffectiveMaxOutputTokens(state.model, state.outputBudget);
-            if (el) el.textContent = `Chat liền mạch • ${turns} lượt nhớ • ${modeCfg.label} (${maxTok} tok)`;
+            if (el) el.textContent = `Chat liền mạch • ${turns} lượt nhớ`;
         }
 
         // ==========================================
@@ -2162,7 +2007,7 @@
 
         function autoResizeTextarea(el) {
             el.style.height = 'auto';
-            el.style.height = Math.min(el.scrollHeight, 144) + 'px';
+            el.style.height = Math.min(el.scrollHeight, 176) + 'px';
         }
 
         function toggleImageGenMode() {
@@ -2199,6 +2044,40 @@
                 }
                 showToast('Đã tắt Gom code ngầm (hiển thị theo luồng)', 'info');
             }
+        }
+
+        function setThinkingMode(mode) {
+            const allowed = ['auto', 'low', 'medium', 'high'];
+            state.thinkingMode = allowed.includes(mode) ? mode : 'auto';
+            localStorage.setItem(STORAGE_KEYS.THINKING_MODE, state.thinkingMode);
+            const labels = { auto: 'Tự động', low: 'Thấp', medium: 'Trung bình', high: 'Cao' };
+            showToast(`Mức tư duy: ${labels[state.thinkingMode]}`, 'info');
+        }
+
+        // Gemini 2.5 uses a numeric thinkingBudget. Gemini 3 uses thinkingLevel.
+        // Thinking budget is separate from maxOutputTokens and is capped to the model's supported range.
+        function buildThinkingConfig(modelId, mode, outputTokenLimit) {
+            const id = String(modelId || '').toLowerCase();
+            const selectedMode = mode || state.thinkingMode || 'auto';
+            if (selectedMode === 'auto') return null;
+
+            if (id.includes('gemini-2.5')) {
+                const outputLimit = Number.isFinite(Number(outputTokenLimit)) && Number(outputTokenLimit) > 0
+                    ? Number(outputTokenLimit) : 8192;
+                const modelMaxBudget = id.includes('2.5-pro') ? 32768 : 24576;
+                const maxThinkingBudget = Math.min(modelMaxBudget, outputLimit);
+                const ratios = { low: 0.25, medium: 0.5, high: 0.9 };
+                const thinkingBudget = Math.max(1, Math.min(maxThinkingBudget, Math.floor(maxThinkingBudget * ratios[selectedMode])));
+                return { thinkingBudget };
+            }
+
+            if (id.includes('gemini-3')) {
+                const levels = { low: 'low', medium: 'medium', high: 'high' };
+                return { thinkingLevel: levels[selectedMode] || 'high' };
+            }
+
+            // Do not send unsupported thinking parameters to other model families.
+            return null;
         }
 
         function hasUnclosedCodeFence(text) {
@@ -2266,44 +2145,8 @@
             refreshIcons();
         }
 
-        function trimContextMessages(messages) {
-            if (!Array.isArray(messages) || messages.length <= MAX_CONTEXT_MESSAGES) {
-                return messages || [];
-            }
-
-            const recentCount = MAX_CONTEXT_MESSAGES - 2;
-            const recentSlice = messages.slice(-recentCount);
-            const droppedSlice = messages.slice(0, -recentCount);
-
-            const summaryParts = droppedSlice
-                .filter(m => m && m.text)
-                .map(m => `${m.role === 'user' ? 'User' : 'AI'}: ${String(m.text).replace(/\s+/g, ' ').slice(0, 120)}`)
-                .slice(-6);
-
-            const firstMsg = messages[0];
-            const out = [];
-
-            if (summaryParts.length > 0) {
-                out.push({
-                    role: 'user',
-                    text: `[Tóm tắt ngắn ngữ cảnh cũ để tiết kiệm token]\n${summaryParts.join('\n')}`
-                });
-                out.push({
-                    role: 'model',
-                    text: 'Đã ghi nhận ngữ cảnh tóm tắt.'
-                });
-            }
-
-            if (firstMsg && !recentSlice.includes(firstMsg)) {
-                out.push(firstMsg);
-            }
-
-            return out.concat(recentSlice);
-        }
-
         function buildGeminiContentsPayload(session) {
-            const boundedMessages = trimContextMessages(session.messages || []);
-            return boundedMessages.map(msg => {
+            return session.messages.map(msg => {
                 const parts = [];
 
                 if (msg.attachments && msg.attachments.length > 0) {
@@ -2352,7 +2195,7 @@
         }
 
         // ==========================================
-        // QUOTA MANAGER UI HELPERS
+        // QUOTA MANAGER UI HELPERS (PHASE 1 & 2)
         // ==========================================
         function checkRateLimitsExternal() {
             window.open('https://aistudio.google.com/rate-limits', '_blank', 'noopener,noreferrer');
@@ -2389,7 +2232,6 @@
             state.activeProjectId = projectId;
             localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, projectId);
             await loadQuotaConfigsForActiveProject();
-            syncSelectedModelWithEnabledList(false);
             await renderQmProjectSelector();
             renderQuotaManagerModelsTable();
             populateQuotaEditorModelSelect();
@@ -2496,33 +2338,6 @@
             }).join('');
         }
 
-        async function setAllQuotaModelsEnabled(isEnabled) {
-            const models = Array.isArray(state.availableModels) ? state.availableModels : [];
-            if (!models.length) {
-                showToast('Chưa có danh sách model để cập nhật.', 'info');
-                return;
-            }
-
-            for (const model of models) {
-                const cfg = getModelQuotaConfig(model.id);
-                cfg.enabled = isEnabled;
-                cfg.updatedAt = Date.now();
-                state.quotaConfigs[model.id] = cfg;
-                model.enabled = isEnabled;
-                await ChatDB.set(cfg.key, cfg, ChatDB.stores.MODEL_CONFIGS);
-            }
-
-            localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
-            if (isEnabled) {
-                syncSelectedModelWithEnabledList(false);
-            }
-            renderQuotaManagerModelsTable();
-            renderModelDropdownList();
-            showToast(isEnabled
-                ? `Đã bật ${models.length} model.`
-                : `Đã bỏ chọn ${models.length} model.`, 'success');
-        }
-
         async function toggleModelEnabledInQuota(modelId, isEnabled) {
             const cfg = getModelQuotaConfig(modelId);
             cfg.enabled = isEnabled;
@@ -2534,9 +2349,6 @@
             if (mObj) {
                 mObj.enabled = isEnabled;
                 localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
-            }
-            if (isEnabled) {
-                syncSelectedModelWithEnabledList(false);
             }
             renderModelDropdownList();
             showToast(`${isEnabled ? 'Đã bật' : 'Đã ẩn'} model ${modelId} trên danh sách chọn`, 'info');
@@ -2678,7 +2490,6 @@
 
             renderQuotaManagerModelsTable();
             renderModelDropdownList();
-            updateContextStats();
             showToast(`Đã lưu cấu hình quota cho ${modelId}!`, 'success');
         }
 
@@ -2970,7 +2781,7 @@
                     id: requestId,
                     projectId: projectId || state.activeProjectId,
                     modelId,
-                    status,
+                    status, // 'success' | 'failed' | 'unknown' | 'blocked'
                     estimatedInputTokens: estimatedInputTokens || 0,
                     actualInputTokens: actualInputTokens ?? null,
                     actualOutputTokens: actualOutputTokens ?? null,
@@ -3004,7 +2815,8 @@
             const endTime = Date.now() + waitMs;
             while (true) {
                 if (signal?.aborted) {
-                    throw new DOMException('Aborted', 'AbortError');
+                    const abortErr = new DOMException('Aborted', 'AbortError');
+                    throw abortErr;
                 }
                 const remainingMs = endTime - Date.now();
                 if (remainingMs <= 0) break;
@@ -3477,7 +3289,7 @@
             }
         }
 
-        async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null, isContinuation = false) {
+        async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null) {
             const modelMessageObj = session.messages[modelMessageIndex];
             if (!modelMessageObj) return;
 
@@ -3486,7 +3298,6 @@
             const targetSystemInstruction = retrySnapshot?.systemInstruction !== undefined
                 ? retrySnapshot.systemInstruction
                 : state.systemInstruction;
-            const targetOutputBudget = retrySnapshot?.outputBudget || state.outputBudget;
             const targetImageMode = retrySnapshot?.imageGenMode !== undefined
                 ? retrySnapshot.imageGenMode
                 : (state.imageGenMode || String(targetModel).includes('image'));
@@ -3500,47 +3311,23 @@
                 modelMessageObj.retryConfig = {
                     model: selectedModelClean,
                     systemInstruction: targetSystemInstruction,
-                    outputBudget: targetOutputBudget,
-                    imageGenMode: targetImageMode
+                    imageGenMode: targetImageMode,
+                    thinkingMode: retrySnapshot?.thinkingMode || state.thinkingMode
                 };
                 await saveSessionsToStorage();
                 renderActiveSession();
                 return;
             }
 
-            const hasAttachments = Array.isArray(userMessageObj.attachments) && userMessageObj.attachments.length > 0;
-            const effectiveSysPrompt = buildEffectiveSystemInstruction(targetSystemInstruction, targetOutputBudget);
-            const cacheKey = (!isContinuation && !targetImageMode && !hasAttachments && userMessageObj.text)
-                ? buildCacheKey(selectedModelClean, userMessageObj.text, effectiveSysPrompt, targetOutputBudget)
-                : null;
-
-            if (cacheKey) {
-                const cachedText = await getCachedResponse(cacheKey);
-                if (cachedText) {
-                    modelMessageObj.text = cachedText;
-                    modelMessageObj.fromCache = true;
-                    modelMessageObj.isTruncated = false;
-                    modelMessageObj.canRetry = false;
-                    await saveSessionsToStorage();
-                    renderActiveSession();
-                    showToast('Đã dùng phản hồi từ cache (tiết kiệm output token)', 'success');
-                    return;
-                }
-            }
-
-            const previousResponseText = isContinuation ? (modelMessageObj.text || '') : '';
-            if (!isContinuation) {
-                modelMessageObj.text = '';
-                modelMessageObj.generatedImages = [];
-                modelMessageObj.fromCache = false;
-            }
+            modelMessageObj.text = '';
+            modelMessageObj.generatedImages = [];
             modelMessageObj.isTruncated = false;
             modelMessageObj.canRetry = false;
             modelMessageObj.retryConfig = {
                 model: selectedModelClean,
                 systemInstruction: targetSystemInstruction,
-                outputBudget: targetOutputBudget,
-                imageGenMode: targetImageMode
+                imageGenMode: targetImageMode,
+                thinkingMode: retrySnapshot?.thinkingMode || state.thinkingMode
             };
 
             state.isGenerating = true;
@@ -3549,17 +3336,9 @@
             renderSidebarHistory();
             renderActiveSession();
 
-            let historyMessages = session.messages.slice(0, modelMessageIndex);
-            if (isContinuation) {
-                historyMessages = historyMessages.concat([
-                    { role: 'model', text: previousResponseText },
-                    {
-                        role: 'user',
-                        text: 'Hãy tiếp tục chính xác từ điểm kết thúc của câu trả lời ngay trước. Không lặp lại bất kỳ nội dung nào đã có. Nếu đang viết mã nguồn, hãy tiếp tục cùng một tệp, giữ nguyên tên biến, cấu trúc, quy ước và định dạng; không tạo phiên bản khác và không mở đầu bằng một câu trả lời mới.'
-                    }
-                ]);
-            }
-            const historySession = { messages: historyMessages };
+            const historySession = {
+                messages: session.messages.slice(0, modelMessageIndex)
+            };
             const contentsPayload = buildGeminiContentsPayload(historySession);
 
             state.abortController = new AbortController();
@@ -3571,19 +3350,30 @@
                     return;
                 }
 
-                const maxOutTokens = computeEffectiveMaxOutputTokens(selectedModelClean, targetOutputBudget);
+                const modelMeta = state.availableModels.find(m => m.id === selectedModelClean);
+                const modelQuotaCfg = getModelQuotaConfig(selectedModelClean);
+                const configuredOutLimit = typeof modelQuotaCfg?.limits?.outputTokenLimit === 'number'
+                    ? modelQuotaCfg.limits.outputTokenLimit
+                    : (typeof modelMeta?.apiOutputTokenLimit === 'number' ? modelMeta.apiOutputTokenLimit : 8192);
 
                 const requestBody = {
                     contents: contentsPayload,
                     generationConfig: {
                         temperature: 0.7,
-                        maxOutputTokens: maxOutTokens
+                        maxOutputTokens: configuredOutLimit
                     }
                 };
 
-                if (effectiveSysPrompt) {
+                const thinkingConfig = buildThinkingConfig(
+                    selectedModelClean,
+                    retrySnapshot?.thinkingMode || state.thinkingMode,
+                    configuredOutLimit
+                );
+                if (thinkingConfig) requestBody.generationConfig.thinkingConfig = thinkingConfig;
+
+                if (targetSystemInstruction) {
                     requestBody.systemInstruction = {
-                        parts: [{ text: effectiveSysPrompt }]
+                        parts: [{ text: targetSystemInstruction }]
                     };
                 }
 
@@ -3596,8 +3386,6 @@
                 modelMessageObj.canRetry = false;
                 if (hasUnclosedCodeFence(modelMessageObj.text)) {
                     modelMessageObj.isTruncated = true;
-                } else if (cacheKey && modelMessageObj.text && !modelMessageObj.isTruncated) {
-                    await saveCachedResponse(cacheKey, selectedModelClean, modelMessageObj.text);
                 }
 
             } catch (error) {
@@ -3654,8 +3442,8 @@
             const retrySnapshot = targetMsg.retryConfig || {
                 model: state.model,
                 systemInstruction: state.systemInstruction,
-                outputBudget: state.outputBudget,
-                imageGenMode: state.imageGenMode || String(state.model).includes('image')
+                imageGenMode: state.imageGenMode || String(state.model).includes('image'),
+                thinkingMode: state.thinkingMode || 'auto'
             };
 
             showToast(`Đang thử lại với model ${retrySnapshot.model}...`, 'info');
@@ -3704,8 +3492,8 @@
                 retryConfig: {
                     model: String(state.model || '').replace(/^models\//, '').trim(),
                     systemInstruction: state.systemInstruction,
-                    outputBudget: state.outputBudget,
-                    imageGenMode: state.imageGenMode || String(state.model).includes('image')
+                    imageGenMode: state.imageGenMode || String(state.model).includes('image'),
+                    thinkingMode: state.thinkingMode || 'auto'
                 }
             };
             session.messages.push(modelMessageObj);
