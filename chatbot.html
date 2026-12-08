@@ -1355,7 +1355,7 @@
                 const defaultProj = {
                     id: 'default_project',
                     name: 'Default Google Cloud Project',
-                    keyFingerprints: [],
+                    apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '', // Lưu key riêng cho project
                     createdAt: Date.now()
                 };
                 await ChatDB.set(defaultProj.id, defaultProj, ChatDB.stores.PROJECTS);
@@ -1368,17 +1368,16 @@
                 localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, state.activeProjectId);
             }
 
-            if (state.apiKey) {
-                const fp = await computeKeyFingerprint(state.apiKey);
-                const matched = projects.find(p => Array.isArray(p.keyFingerprints) && p.keyFingerprints.includes(fp));
-                if (matched) {
-                    state.activeProjectId = matched.id;
-                    localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, matched.id);
-                }
+            // Đồng bộ API Key theo project đang active
+            const activeProj = projects.find(p => p.id === state.activeProjectId);
+            if (activeProj && activeProj.apiKey !== undefined) {
+                state.apiKey = activeProj.apiKey;
+                localStorage.setItem(STORAGE_KEYS.API_KEY, state.apiKey);
             }
 
             await loadQuotaConfigsForActiveProject();
         }
+
 
         async function loadQuotaConfigsForActiveProject() {
             const allConfigs = await ChatDB.getAll(ChatDB.stores.MODEL_CONFIGS);
@@ -2419,12 +2418,21 @@
         async function handleQmProjectChange(projectId) {
             state.activeProjectId = projectId;
             localStorage.setItem(STORAGE_KEYS.ACTIVE_PROJECT, projectId);
+
+            // Tự động load API Key của project đó vào state
+            const proj = state.quotaProjects.find(p => p.id === projectId);
+            if (proj) {
+                state.apiKey = proj.apiKey || '';
+                localStorage.setItem(STORAGE_KEYS.API_KEY, state.apiKey);
+                updateApiKeyStatusUI();
+            }
+
             await loadQuotaConfigsForActiveProject();
             await renderQmProjectSelector();
             renderQuotaManagerModelsTable();
             populateQuotaEditorModelSelect();
             renderModelDropdownList();
-            showToast('Đã chuyển Project quản lý quota', 'info');
+            showToast(`Đã chuyển sang Project: ${proj ? proj.name : projectId}`, 'info');
         }
 
         async function promptRenameActiveProject() {
