@@ -1683,6 +1683,7 @@
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="markdown-body">${renderedHtml || (isStreaming ? '<span class="text-sm text-gray-400">Đang suy nghĩ...</span>' : '')}</div>
+                        <div class="continuation-status hidden mt-2"></div>
                         ${msg.generatedImages && msg.generatedImages.length > 0 ? `
                             <div class="mt-3 flex flex-wrap gap-3">
                                 ${msg.generatedImages.map((img, idx) => `
@@ -2085,9 +2086,9 @@
             syncSilentCodeModeUI();
 
             if (state.silentCodeMode) {
-                showToast('Đã bật Gom code + Tự động viết tiếp ngầm cho đến khi code hoàn chỉnh', 'success');
+                showToast('Đã bật Gom code (ẩn code khi đang chạy, chỉ hiện khi hoàn chỉnh)', 'success');
             } else {
-                showToast('Đã tắt Gom code ngầm (hiển thị theo luồng)', 'info');
+                showToast('Đã tắt Gom code ngầm (hiển thị theo luồng & vẫn tự động viết tiếp khi đầy output)', 'info');
             }
         }
 
@@ -2123,7 +2124,7 @@
         }
 
         // ==========================================
-        // HÀM GOM CODE & TỰ ĐỘNG VIẾT TIẾP NGẦM
+        // HÀM GOM CODE & TỰ ĐỘNG VIẾT TIẾP KHI ĐẦY OUTPUT
         // ==========================================
         function hasUnclosedCodeFence(text) {
             if (!text) return false;
@@ -2151,18 +2152,17 @@
             };
         }
 
-        function isCodeIncomplete(text, finishReason = '') {
+        function isOutputIncomplete(text, finishReason = '') {
             if (!text || !text.trim()) return false;
+            const blockedReasons = ['SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'];
+            if (blockedReasons.includes(finishReason)) return false;
             if (finishReason === 'MAX_TOKENS') return true;
             if (hasUnclosedCodeFence(text)) return true;
 
-            // Nếu đoạn trả lời chứa khối code hoặc code dài (~200 dòng+) và dừng giữa chừng
-            const trimmed = text.trimEnd();
-            const hasCodeFence = trimmed.includes('```');
-            const lineCount = trimmed.split('\n').length;
-            if (hasCodeFence && !trimmed.endsWith('```')) {
-                const tail = trimmed.slice(-60);
-                if (!/[.;}\]>)]\s*$/.test(tail) || lineCount >= 180) {
+            // Nếu luồng kết thúc mà không có finishReason và phần cuối bị cắt ngang giữa câu/code
+            if (!finishReason) {
+                const trimmed = text.trimEnd();
+                if (!/[.!?:`"'}\])>]\s*$/.test(trimmed.slice(-20))) {
                     return true;
                 }
             }
@@ -2170,42 +2170,113 @@
         }
 
         function mergeContinuationText(existingText, nextText) {
-            if (!nextText) return existingText;
-            const cleanNext = nextText.replace(/^\n+/, '');
-            if (!existingText) return cleanNext;
+            if (!nextText) return existingText || '';
+            if (!existingText) return nextText;
 
-            // Nếu phần tiếp theo lặp lại chính xác đầu khối code hoặc đoạn cuối vừa viết thì cắt phần trùng
-            const overlapMax = Math.min(existingText.length, cleanNext.length, 160);
-            for (let len = overlapMax; len >= 12; len--) {
-                const suffix = existingText.slice(-len);
-                const idx = cleanNext.indexOf(suffix);
-                if (idx !== -1 && idx <= 40) {
-                    return existingText + cleanNext.slice(idx + len);
-                }
-            }
-
-            // Nếu phần trước đang mở khối code (vd ```html hoặc ```js) mà phần tiếp theo lặp lại dòng mở đó
+            let cleanNext = nextText;
+            const insideFence = hasUnclosedCodeFence(existingText);
             const lastCode = getLastCodeBlockInfo(existingText);
-            if (hasUnclosedCodeFence(existingText) && lastCode.lang) {
-                const opener = '```' + lastCode.lang;
-                if (cleanNext.startsWith(opener)) {
-                    return existingText + cleanNext.slice(opener.length);
+
+            if (insideFence) {
+                // Nếu chunk mới chỉ mới gõ dở phần mở fence (ví dụ "```", "```html") và chưa có newline, đợi chunk sau
+                const partialOpenerMatch = cleanNext.match(/^\s*```[a-zA-Z0-9_+-]*$/);
+                if (partialOpenerMatch) {
+                    return existingText;
+                }
+
+                // Loại bỏ lời dẫn ngắn + thẻ mở fence trùng lặp ở đầu lượt nối (vd: "Tiếp tục:\n```html\n")
+                if (lastCode.lang) {
+                    const langEscaped = lastCode.lang.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    const langOpenerRe = new RegExp(`^(?:[^\\n\`]{0,80}:\\s*\\r?\\n)?\\s*\`\`\`(?:${langEscaped})?\\s*\\r?\\n`, 'i');
+                    if (langOpenerRe.test(cleanNext)) {
+                        const stripped = cleanNext.replace(langOpenerRe, '');
+                        // Chỉ bỏ nếu thực sự là thẻ mở có lang hoặc phía sau vẫn còn code (không phải thẻ đóng cuối cùng)
+                        if (new RegExp(`^\`\`\`${langEscaped}`, 'i').test(cleanNext.trimStart()) || stripped.includes('```')) {
+                            cleanNext = stripped;
+                        }
+                    }
+                } else {
+                    const genericOpenerRe = /^(?:[^\n`]{0,80}:\s*\r?\n)?\s*```\s*\r?\n/;
+                    if (genericOpenerRe.test(cleanNext)) {
+                        const stripped = cleanNext.replace(genericOpenerRe, '');
+                        if (stripped.includes('```')) {
+                            cleanNext = stripped;
+                        }
+                    }
                 }
             }
 
-            return existingText + '\n' + cleanNext;
+            if (!cleanNext) return existingText;
+
+            // 1. Khớp trùng lặp chính xác (suffix của existingText === prefix của cleanNext)
+            const candidates = [cleanNext];
+            const cleanNextNoLeadingNl = cleanNext.replace(/^\r?\n+/, '');
+            if (cleanNextNoLeadingNl !== cleanNext) {
+                candidates.push(cleanNextNoLeadingNl);
+            }
+
+            for (const cand of candidates) {
+                const maxOverlap = Math.min(existingText.length, cand.length, 320);
+                for (let len = maxOverlap; len >= 16; len--) {
+                    if (existingText.slice(-len) === cand.slice(0, len)) {
+                        return existingText + cand.slice(len);
+                    }
+                }
+            }
+
+            // 2. Khớp nếu AI lặp lại nguyên dòng cuối cùng (độ dài >= 16 ký tự)
+            const existingLines = existingText.split('\n');
+            const lastNonEmptyLine = [...existingLines].reverse().find(l => l.trim().length >= 16);
+            if (lastNonEmptyLine) {
+                const nextLines = cleanNextNoLeadingNl.split('\n');
+                for (let i = 0; i < Math.min(3, nextLines.length); i++) {
+                    if (nextLines[i].trim() === lastNonEmptyLine.trim()) {
+                        const rest = nextLines.slice(i + 1).join('\n');
+                        if (!rest) return existingText;
+                        return existingText + (existingText.endsWith('\n') ? '' : '\n') + rest;
+                    }
+                }
+            }
+
+            // 3. Nối trực tiếp nếu bị cắt giữa dòng/giữa từ, chỉ thêm \n khi cần thiết
+            if (/\r?\n$/.test(existingText) || /^\r?\n/.test(cleanNext)) {
+                return existingText + cleanNext;
+            }
+
+            const lastLine = existingLines[existingLines.length - 1] || '';
+            const endsWithLineComment = /(?:^|\s)\/\/.*$/.test(lastLine);
+            const startsWithNewIndentedLine = /^[ \t]{2,}\S/.test(cleanNext) && /[;{}><]$/.test(existingText.trimEnd());
+
+            if (endsWithLineComment || startsWithNewIndentedLine) {
+                return existingText + '\n' + cleanNext;
+            }
+
+            return existingText + cleanNext;
         }
 
-        function buildSilentAutoContinuePrompt(currentAccumulatedText) {
+        function buildAutoContinuePrompt(currentAccumulatedText) {
+            const insideCodeFence = hasUnclosedCodeFence(currentAccumulatedText);
             const blockInfo = getLastCodeBlockInfo(currentAccumulatedText);
-            const anchor = blockInfo.snippet
-                ? `\nDòng cuối hiện tại của code:\n\`\`\`${blockInfo.lang}\n${blockInfo.snippet}\n\`\`\``
-                : `\nĐoạn cuối hiện tại:\n${currentAccumulatedText.slice(-250)}`;
+            const exactTail = currentAccumulatedText.slice(-450);
+
+            if (insideCodeFence) {
+                return (
+                    `Phản hồi ở lượt trước đã bị cắt ngang do đầy giới hạn output trong khi vẫn đang ở bên trong khối code \`\`\`${blockInfo.lang || ''}.\n` +
+                    `Hãy viết tiếp NGAY LẬP TỨC phần còn lại bắt đầu từ chính xác ký tự tiếp theo ngay sau đoạn cuối dưới đây.\n` +
+                    `Yêu cầu bắt buộc:\n` +
+                    `- KHÔNG lặp lại phần code đã viết.\n` +
+                    `- KHÔNG viết lời mở đầu, giải thích hay mở lại thẻ \`\`\`${blockInfo.lang || ''}.\n` +
+                    `- Chỉ đóng dấu \`\`\` ở cuối cùng khi toàn bộ code đã hoàn chỉnh 100%.\n\n` +
+                    `Đoạn cuối hiện tại (dừng ngay sau ký tự cuối cùng):\n` +
+                    `<<<TAIL>>>\n${exactTail}\n<<<END_TAIL>>>`
+                );
+            }
 
             return (
-                `Code ở lượt trước vẫn chưa hoàn chỉnh (bị dừng/cắt ngang). ` +
-                `Hãy tiếp tục viết ngầm CHÍNH XÁC phần còn lại ngay tại chỗ bị dừng để code chạy hoàn chỉnh không lỗi. ` +
-                `KHÔNG lặp lại phần đã viết, KHÔNG giải thích dài dòng trừ khi cần thiết, và đóng đầy đủ thẻ/ngoặc/khối code \`\`\` khi kết thúc.${anchor}`
+                `Phản hồi ở lượt trước đã bị cắt ngang do đầy giới hạn output.\n` +
+                `Hãy tiếp tục viết chính xác phần còn lại ngay tại vị trí bị dừng, KHÔNG lặp lại nội dung đã viết.\n\n` +
+                `Đoạn cuối hiện tại:\n` +
+                `<<<TAIL>>>\n${exactTail}\n<<<END_TAIL>>>`
             );
         }
 
@@ -2757,7 +2828,7 @@
         // ==========================================
         const RETRY_BASE_DELAYS_MS = [2000, 4000, 8000, 15000];
         const MAX_AUTO_RETRIES = 4;
-        const MAX_SILENT_CODE_CONTINUATIONS = 12;
+        const MAX_AUTO_CONTINUATIONS = 12;
 
         function generateRequestId() {
             return 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -3174,6 +3245,7 @@
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
             const isContinuation = Boolean(options.isContinuation);
             const continuationRound = options.continuationRound || 0;
+            const statusContainer = options.statusContainer || markdownContainer?.parentElement?.querySelector('.continuation-status');
 
             const keyHash = await computeKeyFingerprint(state.apiKey);
             const activeProj = state.quotaProjects.find(p => p.id === state.activeProjectId);
@@ -3239,8 +3311,10 @@
                         if (classified.retryable && attempt < MAX_AUTO_RETRIES) {
                             const waitMs = computeRetryWaitMs(attempt, diag, retryAfterHeader);
                             debugEntry.request.backoffWaitMs = waitMs;
+                            const targetBox = isContinuation && !state.silentCodeMode && statusContainer ? statusContainer : markdownContainer;
+                            if (targetBox === statusContainer) statusContainer.classList.remove('hidden');
                             await sleepWithCountdown(waitMs, state.abortController.signal, (sec) => {
-                                renderRetryCountdownBox(markdownContainer, {
+                                renderRetryCountdownBox(targetBox, {
                                     errorLabel: classified.label,
                                     modelId: cleanModelId,
                                     retryAttempt: attempt + 1,
@@ -3278,6 +3352,7 @@
                     const decoder = new TextDecoder('utf-8');
                     let buffer = '';
                     const baseBeforeThisCall = modelMessageObj.text || '';
+                    let lastRenderAt = 0;
 
                     const renderSilentProgress = () => {
                         if (!markdownContainer) return;
@@ -3286,7 +3361,7 @@
                         const totalLines = currentText ? currentText.split('\n').length : 0;
                         const kb = (new Blob([currentText]).size / 1024).toFixed(1);
                         const stepInfo = isContinuation
-                            ? ` • Tự động viết tiếp lần #${continuationRound}/${MAX_SILENT_CODE_CONTINUATIONS}`
+                            ? ` • Tự động viết tiếp lần #${continuationRound}/${MAX_AUTO_CONTINUATIONS}`
                             : '';
                         markdownContainer.innerHTML = `
                             <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm text-emerald-300">
@@ -3295,6 +3370,32 @@
                             </div>
                         `;
                         refreshIcons();
+                    };
+
+                    const renderLiveStreamUI = (forceRender = false) => {
+                        const now = Date.now();
+                        if (!forceRender && now - lastRenderAt < 100) return;
+                        lastRenderAt = now;
+
+                        if (markdownContainer) {
+                            if (state.silentCodeMode) {
+                                renderSilentProgress();
+                            } else {
+                                markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
+                                if (isContinuation && statusContainer) {
+                                    const totalLines = modelMessageObj.text ? modelMessageObj.text.split('\n').length : 0;
+                                    statusContainer.classList.remove('hidden');
+                                    statusContainer.innerHTML = `
+                                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-xs text-blue-300">
+                                            <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin shrink-0"></i>
+                                            <span>Đang tự động viết tiếp phần còn lại (lần #${continuationRound}/${MAX_AUTO_CONTINUATIONS} • ${totalLines.toLocaleString()} dòng)...</span>
+                                        </div>
+                                    `;
+                                }
+                                refreshIcons();
+                            }
+                        }
+                        scrollToBottom();
                     };
 
                     const processSSELine = (line) => {
@@ -3328,15 +3429,7 @@
                                 if (candidate.finishReason === 'MAX_TOKENS') {
                                     modelMessageObj.isTruncated = true;
                                 }
-                                if (markdownContainer) {
-                                    if (state.silentCodeMode) {
-                                        renderSilentProgress();
-                                    } else {
-                                        markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
-                                        refreshIcons();
-                                    }
-                                }
-                                scrollToBottom();
+                                renderLiveStreamUI(false);
                             }
                         } catch (e) {}
                     };
@@ -3358,6 +3451,8 @@
                             processSSELine(line);
                         }
                     }
+
+                    renderLiveStreamUI(true);
 
                     debugEntry.response.streamState = 'completed';
                     debugEntry.response.finalResult = 'success';
@@ -3415,8 +3510,10 @@
                     if (classified.retryable && attempt < MAX_AUTO_RETRIES) {
                         const waitMs = computeRetryWaitMs(attempt, null, null);
                         debugEntry.request.backoffWaitMs = waitMs;
+                        const targetBox = isContinuation && !state.silentCodeMode && statusContainer ? statusContainer : markdownContainer;
+                        if (targetBox === statusContainer) statusContainer.classList.remove('hidden');
                         await sleepWithCountdown(waitMs, state.abortController.signal, (sec) => {
-                            renderRetryCountdownBox(markdownContainer, {
+                            renderRetryCountdownBox(targetBox, {
                                 errorLabel: classified.label,
                                 modelId: cleanModelId,
                                 retryAttempt: attempt + 1,
@@ -3434,7 +3531,7 @@
         }
 
         // ==========================================
-        // LUỒNG CHÍNH THỰC THI TRỢ LÝ (ÁP DỤNG GOM CODE + TỰ ĐỘNG VIẾT TIẾP NGẦM)
+        // LUỒNG CHÍNH THỰC THI TRỢ LÝ (TỰ ĐỘNG VIẾT TIẾP KHI ĐẦY OUTPUT)
         // ==========================================
         async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null) {
             const modelMessageObj = session.messages[modelMessageIndex];
@@ -3525,6 +3622,7 @@
                 const messagesList = document.getElementById('messagesList');
                 const lastMsgContainer = messagesList?.lastElementChild;
                 const markdownContainer = lastMsgContainer?.querySelector('.markdown-body');
+                const statusContainer = lastMsgContainer?.querySelector('.continuation-status');
 
                 // Lượt đầu tiên
                 let streamResult = await executeChatStreamWithModel(
@@ -3532,31 +3630,41 @@
                     requestBody,
                     modelMessageObj,
                     markdownContainer,
-                    { isContinuation: false, continuationRound: 0 }
+                    { isContinuation: false, continuationRound: 0, statusContainer }
                 );
 
-                // Nếu bật gom code và code chưa hoàn chỉnh -> tự động gửi ngầm yêu cầu viết tiếp
+                // Tự động viết tiếp khi output bị đầy (MAX_TOKENS) hoặc code chưa đóng thẻ ```
                 let continuationRound = 0;
                 while (
-                    state.silentCodeMode &&
-                    continuationRound < MAX_SILENT_CODE_CONTINUATIONS &&
-                    isCodeIncomplete(modelMessageObj.text, streamResult?.finishReason)
+                    continuationRound < MAX_AUTO_CONTINUATIONS &&
+                    isOutputIncomplete(modelMessageObj.text, streamResult?.finishReason)
                 ) {
                     continuationRound += 1;
                     modelMessageObj.isTruncated = false;
 
-                    if (markdownContainer) {
-                        const currentText = modelMessageObj.text || '';
-                        const lines = currentText ? currentText.split('\n').length : 0;
-                        const kb = (new Blob([currentText]).size / 1024).toFixed(1);
+                    const currentText = modelMessageObj.text || '';
+                    const lines = currentText ? currentText.split('\n').length : 0;
+                    const kb = (new Blob([currentText]).size / 1024).toFixed(1);
+
+                    if (state.silentCodeMode && markdownContainer) {
                         markdownContainer.innerHTML = `
                             <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm text-emerald-300">
                                 <i data-lucide="refresh-cw" class="w-4 h-4 animate-spin shrink-0"></i>
-                                <span>Code đã viết <b>${lines.toLocaleString()}</b> dòng (${kb} KB) nhưng chưa xong — tự động gửi ngầm viết tiếp lần <b>#${continuationRound}/${MAX_SILENT_CODE_CONTINUATIONS}</b>...</span>
+                                <span>Đầy output tại <b>${lines.toLocaleString()}</b> dòng (${kb} KB) — tự động gửi ngầm viết tiếp lần <b>#${continuationRound}/${MAX_AUTO_CONTINUATIONS}</b>...</span>
+                            </div>
+                        `;
+                        refreshIcons();
+                    } else if (statusContainer) {
+                        statusContainer.classList.remove('hidden');
+                        statusContainer.innerHTML = `
+                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-xs text-blue-300">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin shrink-0"></i>
+                                <span>Đầy output (${lines.toLocaleString()} dòng) — đang tự động viết tiếp lần #${continuationRound}/${MAX_AUTO_CONTINUATIONS}...</span>
                             </div>
                         `;
                         refreshIcons();
                     }
+                    scrollToBottom();
 
                     const continuationContents = [
                         ...contentsPayload,
@@ -3566,7 +3674,7 @@
                         },
                         {
                             role: 'user',
-                            parts: [{ text: buildSilentAutoContinuePrompt(modelMessageObj.text) }]
+                            parts: [{ text: buildAutoContinuePrompt(modelMessageObj.text) }]
                         }
                     ];
 
@@ -3581,7 +3689,7 @@
                         continuationBody,
                         modelMessageObj,
                         markdownContainer,
-                        { isContinuation: true, continuationRound }
+                        { isContinuation: true, continuationRound, statusContainer }
                     );
 
                     // Nếu vòng viết tiếp không sinh thêm ký tự mới thì dừng để tránh lặp vô hạn
@@ -3591,193 +3699,205 @@
                 }
 
                 // Nếu sau khi viết tiếp vẫn còn mở khối code thì tự đóng dấu ``` để hiển thị gọn gàng
-                if (state.silentCodeMode && hasUnclosedCodeFence(modelMessageObj.text)) {
+                const stillIncomplete = isOutputIncomplete(modelMessageObj.text, streamResult?.finishReason);
+                if (hasUnclosedCodeFence(modelMessageObj.text)) {
                     modelMessageObj.text = modelMessageObj.text.trimEnd() + '\n```';
                 }
 
                 modelMessageObj.canRetry = false;
-                if (hasUnclosedCodeFence(modelMessageObj.text)) {
-                    modelMessageObj.isTruncated = true;
-                }
+                modelMessageObj.isTruncated = stillIncomplete;
 
             } catch (error) {
                 if (error.name === 'AbortError') {
+                    if (hasUnclosedCodeFence(modelMessageObj.text)) {
+                        modelMessageObj.text = modelMessageObj.text.trimEnd() + '\n```';
+                    }
                     modelMessageObj.text += '\n\n*[Đã dừng tạo phản hồi]*';
                     modelMessageObj.canRetry = true;
                 } else if (error.hasReceivedPartialContent) {
-                    modelMessageObj.text += `\n\n---\n⚠️ **Phản hồi bị gián đoạn giữa chừng** (\`${error.message || 'Mất kết nối luồng SSE'}\`). Nội dung đã nhận được giữ nguyên bên trên. Bạn có thể bấm **Viết tiếp phần còn lại** hoặc **Thử lại** từ đầu.`;
-                    modelMessageObj.isTruncated = true;
+                    if (hasUnclosedCodeFence(modelMessageObj.text)) {
+                        
+
+                    modelMessageObj.text = modelMessageObj.text.trimEnd() + '\n```';
+                    }
+                    modelMessageObj.text += '\n\n⚠️ *Phản hồi bị gián đoạn giữa chừng (đã giữ lại phần đã nhận).*';
                     modelMessageObj.canRetry = true;
                 } else {
-                    const lastLog = state.debugRequestLogs[0];
-                    const diag = error.diagnostic || lastLog?.response || null;
-                    const reqInfo = lastLog?.request || {};
-                    const classified = error.classified || {};
-                    const diagPayload = {
-                        requestId: reqInfo.requestId || '',
-                        retryAttemptsExecuted: reqInfo.retryAttempt ?? 0,
-                        errorType: classified.errorType || diag?.errorType || 'ERROR',
-                        selectedModel: reqInfo.selectedModel || selectedModelClean,
-                        actualRequestModel: reqInfo.actualRequestModel || selectedModelClean,
-                        endpoint: reqInfo.endpointSanitized || '',
-                        projectId: reqInfo.projectId || state.activeProjectId,
-                        keyHash: reqInfo.keyHash || '',
-                        maxOutputTokens: reqInfo.maxOutputTokens ?? null,
-                        timestampISO: reqInfo.timestampISO || new Date().toISOString(),
-                        httpStatus: diag?.httpStatus || error.status || 'NETWORK_ERROR',
-                        quotaMetrics: diag?.quotaMetrics || [],
-                        hasZeroLimit: diag?.hasZeroLimit || false,
-                        retryDelay: diag?.retryDelay || null,
-                        rawResponseBody: diag?.rawBody || error.message
-                    };
+                    const errMsg = error?.message || 'Lỗi không xác định';
+                    const errStatus = error?.status ? ` (HTTP ${error.status})` : '';
+                    const notice = `\n\n⚠️ *Không thể hoàn tất lượt phản hồi${errStatus}: ${errMsg}*`;
+                    if (modelMessageObj.text && modelMessageObj.text.trim().length > 0) {
+                        if (hasUnclosedCodeFence(modelMessageObj.text)) {
+                            modelMessageObj.text = modelMessageObj.text.trimEnd() + '\n```';
+                        }
+                        modelMessageObj.text += notice;
+                    } else {
+                        modelMessageObj.text = `⚠️ **Không thể kết nối tới Gemini API${errStatus}:**\n\n${errMsg}`;
+                    }
                     modelMessageObj.canRetry = true;
-                    modelMessageObj.text = `⚠️ **Không thể hoàn tất phản hồi (${escapeHtml(classified.label || error.message || 'Lỗi kết nối')}):**\n\n- **Model đã chọn:** \`${diagPayload.selectedModel}\`\n- **Số lần đã thử lại tự động:** \`${diagPayload.retryAttemptsExecuted}/${MAX_AUTO_RETRIES}\`\n- **HTTP Status:** \`${diagPayload.httpStatus}\`\n- **Quota trả về limit = 0:** \`${diagPayload.hasZeroLimit ? 'CÓ (Model này đang bị limit: 0 trên Project/Tier hiện tại)' : 'Không'}\`\n- **Retry Delay:** \`${diagPayload.retryDelay || 'Không có'}\`\n\n\`\`\`json\n${JSON.stringify(diagPayload, null, 2)}\n\`\`\``;
                 }
             } finally {
                 state.isGenerating = false;
                 state.abortController = null;
-                await saveSessionsToStorage();
                 updateSendButtonUI();
+
+                if (session.title === 'Cuộc trò chuyện mới' && userMessageObj.text) {
+                    const cleanTitle = userMessageObj.text.replace(/```[\s\S]*?```/g, '').trim().slice(0, 45);
+                    if (cleanTitle) session.title = cleanTitle;
+                }
+                session.updatedAt = Date.now();
+                await saveSessionsToStorage();
+                renderSidebarHistory();
                 renderActiveSession();
             }
         }
 
-        async function retryModelMessage(modelMsgIndex) {
-            if (state.isGenerating) {
-                showToast('Đang xử lý phản hồi hiện tại, vui lòng chờ.', 'info');
-                return;
-            }
+        async function retryModelMessage(msgIndex) {
+            if (state.isGenerating) return;
             const session = getCurrentSession();
-            if (!session || !session.messages[modelMsgIndex] || session.messages[modelMsgIndex].role !== 'model') return;
+            if (!session || !session.messages[msgIndex] || session.messages[msgIndex].role !== 'model') return;
 
-            const targetMsg = session.messages[modelMsgIndex];
-            const retrySnapshot = targetMsg.retryConfig || {
+            const targetMsg = session.messages[msgIndex];
+            const snapshot = targetMsg.retryConfig || {
                 model: state.model,
                 systemInstruction: state.systemInstruction,
-                imageGenMode: state.imageGenMode || String(state.model).includes('image'),
-                thinkingMode: state.thinkingMode || 'auto'
+                imageGenMode: state.imageGenMode,
+                thinkingMode: state.thinkingMode
             };
 
-            showToast(`Đang thử lại với model ${retrySnapshot.model}...`, 'info');
-            await executeAssistantTurn(session, modelMsgIndex, retrySnapshot);
+            session.messages = session.messages.slice(0, msgIndex + 1);
+            await executeAssistantTurn(session, msgIndex, snapshot);
         }
 
+        // ==========================================
+        // 7. GỬI TIN NHẮN & TIỆN ÍCH CHUNG
+        // ==========================================
         async function sendMessage() {
-            const inputEl = document.getElementById('promptInput');
-            if (!inputEl) return;
-            const text = inputEl.value.trim();
-            const attachments = [...state.pendingAttachments];
+            if (state.isGenerating) return;
 
-            if (!text && attachments.length === 0) return;
+            const input = document.getElementById('promptInput');
+            const rawText = (input?.value || '').trim();
+            const hasAttachments = state.pendingAttachments.length > 0;
 
-            const session = getCurrentSession();
-            if (!session) return;
+            if (!rawText && !hasAttachments) return;
 
-            if (state.editingIndex !== null && state.editingIndex >= 0 && state.editingIndex < session.messages.length) {
-                session.messages = session.messages.slice(0, state.editingIndex);
-                state.editingIndex = null;
-                updateEditingBannerUI();
+            let session = getCurrentSession();
+            if (!session) {
+                await createNewChat(false);
+                session = getCurrentSession();
             }
 
-            if (session.messages.length === 0) {
-                session.title = text ? (text.slice(0, 36) + (text.length > 36 ? '...' : '')) : `Tệp: ${attachments[0].name}`;
+            const attachmentsSnapshot = [...state.pendingAttachments];
+            state.pendingAttachments = [];
+            renderAttachmentsPreview();
+
+            if (input) {
+                input.value = '';
+                autoResizeTextarea(input);
+            }
+
+            if (state.editingIndex !== null && session.messages[state.editingIndex]) {
+                const editIdx = state.editingIndex;
+                state.editingIndex = null;
+                updateEditingBannerUI();
+
+                session.messages = session.messages.slice(0, editIdx);
+                session.messages.push({
+                    role: 'user',
+                    text: rawText,
+                    attachments: attachmentsSnapshot
+                });
+                session.messages.push({
+                    role: 'model',
+                    text: '',
+                    generatedImages: [],
+                    isTruncated: false,
+                    canRetry: false
+                });
+                await executeAssistantTurn(session, session.messages.length - 1);
+                return;
             }
 
             session.messages.push({
                 role: 'user',
-                text: text,
-                attachments: attachments
+                text: rawText,
+                attachments: attachmentsSnapshot
             });
-            session.updatedAt = Date.now();
-
-            inputEl.value = '';
-            inputEl.style.height = 'auto';
-            state.pendingAttachments = [];
-            renderAttachmentsPreview();
-
-            const modelMessageObj = {
+            session.messages.push({
                 role: 'model',
                 text: '',
                 generatedImages: [],
                 isTruncated: false,
-                canRetry: false,
-                retryConfig: {
-                    model: String(state.model || '').replace(/^models\//, '').trim(),
-                    systemInstruction: state.systemInstruction,
-                    imageGenMode: state.imageGenMode || String(state.model).includes('image'),
-                    thinkingMode: state.thinkingMode || 'auto'
-                }
-            };
-            session.messages.push(modelMessageObj);
+                canRetry: false
+            });
 
-            await saveSessionsToStorage();
-            renderSidebarHistory();
-
-            const modelMsgIndex = session.messages.length - 1;
-            await executeAssistantTurn(session, modelMsgIndex, modelMessageObj.retryConfig);
-        }
-
-        // ==========================================
-        // 8. UTILITIES
-        // ==========================================
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
+            await executeAssistantTurn(session, session.messages.length - 1);
         }
 
         function copyTextToClipboard(text) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
+            if (!text) return;
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(text)
+                    .then(() => showToast('Đã sao chép vào bộ nhớ tạm!', 'success'))
+                    .catch(() => fallbackCopyText(text));
+            } else {
+                fallbackCopyText(text);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
             try {
                 document.execCommand('copy');
-                showToast('Đã sao chép!', 'success');
-            } catch (err) {
-                showToast('Không thể sao chép.', 'error');
+                showToast('Đã sao chép vào bộ nhớ tạm!', 'success');
+            } catch (e) {
+                showToast('Không thể sao chép tự động.', 'error');
             }
-            document.body.removeChild(textarea);
+            document.body.removeChild(ta);
         }
 
         function copyCodeBlock(btn) {
             const wrapper = btn.closest('.code-block-wrapper');
-            if (!wrapper) return;
-            const codeEl = wrapper.querySelector('code');
+            const codeEl = wrapper?.querySelector('pre code');
             if (!codeEl) return;
             copyTextToClipboard(codeEl.innerText);
-            const span = btn.querySelector('span');
-            if (span) {
-                span.textContent = 'Đã chép!';
-                setTimeout(() => { span.textContent = 'Sao chép'; }, 2000);
-            }
         }
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
-            const toast = document.createElement('div');
 
             const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-red-600 text-white',
-                info: 'bg-[#222634] text-white border border-white/15'
+                success: 'bg-emerald-600/95 text-white border-emerald-400/40',
+                error: 'bg-red-600/95 text-white border-red-400/40',
+                info: 'bg-[#1e2230]/95 text-gray-100 border-white/15'
             };
 
-            toast.className = `px-4 py-2 rounded-full shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium border shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
             toast.textContent = message;
-
             container.appendChild(toast);
+
             setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 2800);
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                setTimeout(() => toast.remove(), 220);
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
     </script>
 </body>
