@@ -372,11 +372,11 @@
 
             <div class="max-w-3xl mx-auto">
 
-                <!-- Context & Token Saver Pill -->
+                <!-- Context & Thinking Mode Pill -->
                 <div class="flex justify-center mb-2">
                     <button type="button" onclick="openQuotaManagerModal('context')" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span id="contextStats">Chat liền mạch • 0 lượt nhớ • Chuẩn (2048 tok)</span>
+                        <span id="contextStats">Chat liền mạch • 0 lượt nhớ • Bình thường (4096 tok)</span>
                     </button>
                 </div>
 
@@ -402,10 +402,49 @@
                             <i data-lucide="plus" class="w-5 h-5"></i>
                         </button>
 
-                        <button type="button" id="outputBudgetBtn" onclick="cycleOutputBudgetMode()" class="h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ độ dài output để tiết kiệm token (Ngắn gọn / Chuẩn / Chi tiết)">
-                            <i data-lucide="gauge" class="w-4 h-4 text-sky-400 shrink-0"></i>
-                            <span id="outputBudgetLabel" class="hidden sm:inline">Chuẩn</span>
-                        </button>
+                        <!-- Thinking / Output Budget Dropdown -->
+                        <div class="relative shrink-0" id="outputBudgetDropdownWrapper">
+                            <button type="button" id="outputBudgetBtn" onclick="toggleOutputBudgetDropdown()" class="h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all text-xs font-medium border border-transparent" title="Chọn chế độ tư duy & giới hạn output">
+                                <i data-lucide="zap" id="outputBudgetIcon" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                                <span id="outputBudgetLabel">Bình thường</span>
+                                <i data-lucide="chevron-up" class="w-3.5 h-3.5 opacity-70 shrink-0"></i>
+                            </button>
+
+                            <div id="outputBudgetMenu" class="hidden absolute bottom-12 left-0 w-64 rounded-2xl bg-white dark:bg-[#1a1c23] shadow-2xl border border-gray-200 dark:border-white/15 p-1.5 z-50 space-y-1">
+                                <button type="button" onclick="selectOutputBudgetMode('fast')" id="budgetOpt-fast" class="w-full text-left px-3 py-2 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition-colors flex items-start justify-between gap-2">
+                                    <div>
+                                        <div class="text-xs font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
+                                            <i data-lucide="zap" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                            <span>Tư duy nhanh</span>
+                                        </div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400">Trả lời ngay, ngắn gọn • Max 1.024 tok</div>
+                                    </div>
+                                    <i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0 mt-0.5 budget-check hidden"></i>
+                                </button>
+
+                                <button type="button" onclick="selectOutputBudgetMode('normal')" id="budgetOpt-normal" class="w-full text-left px-3 py-2 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition-colors flex items-start justify-between gap-2">
+                                    <div>
+                                        <div class="text-xs font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
+                                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-400"></i>
+                                            <span>Bình thường</span>
+                                        </div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400">Cân bằng tốc độ &amp; độ sâu • Max 4.096 tok</div>
+                                    </div>
+                                    <i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0 mt-0.5 budget-check hidden"></i>
+                                </button>
+
+                                <button type="button" onclick="selectOutputBudgetMode('deep')" id="budgetOpt-deep" class="w-full text-left px-3 py-2 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition-colors flex items-start justify-between gap-2">
+                                    <div>
+                                        <div class="text-xs font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
+                                            <i data-lucide="brain" class="w-3.5 h-3.5 text-purple-400"></i>
+                                            <span>Chuyên sâu</span>
+                                        </div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400">Suy luận tối đa, code dài • Max model (65K)</div>
+                                    </div>
+                                    <i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0 mt-0.5 budget-check hidden"></i>
+                                </button>
+                            </div>
+                        </div>
 
                         <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-10 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent" title="Chế độ tạo & chỉnh sửa ảnh AI">
                             <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i>
@@ -706,11 +745,12 @@
                 <!-- TAB 3: Context Memory & Output Token Saving Info -->
                 <div id="qmTabPanel-context" class="hidden space-y-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
                     <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 space-y-2">
-                        <div class="font-semibold text-purple-300">Cơ chế nhớ ngữ cảnh &amp; tiết kiệm output token</div>
+                        <div class="font-semibold text-purple-300">Cơ chế 3 chế độ tư duy &amp; tiết kiệm token</div>
                         <ul class="text-xs sm:text-sm list-disc pl-5 space-y-1">
-                            <li><b>Độ dài output:</b> Chọn <i>Ngắn gọn</i> (tối đa 600 token, trả lời súc tích), <i>Chuẩn</i> (tối đa 2048 token), hoặc <i>Chi tiết</i> (tối đa 8192 token hoặc trần model).</li>
-                            <li><b>Cửa sổ ngữ cảnh gọn:</b> Chỉ gửi tối đa 12 tin nhắn gần nhất + tóm tắt ngắn các lượt cũ hơn thay vì nhồi toàn bộ lịch sử dài.</li>
-                            <li><b>Cache cục bộ 24h:</b> Lưu câu trả lời cho prompt văn bản không tệp đính kèm trong IndexedDB để tái sử dụng không tốn lượt gọi lẫn output token.</li>
+                            <li><b>Tư duy nhanh:</b> Giới hạn tối đa 1.024 output token, tắt/giảm thinking ngầm để phản hồi ngay lập tức và tiết kiệm tối đa cho câu hỏi ngắn.</li>
+                            <li><b>Bình thường:</b> Giới hạn tối đa 4.096 output token, cân bằng giữa suy luận và tốc độ cho hội thoại hằng ngày.</li>
+                            <li><b>Chuyên sâu:</b> Mở mức tối đa của model (mặc định 65.536 token) + bật suy luận sâu để viết code dài liền mạch. Giới hạn này chỉ áp cho từng lượt trả lời, không cộng dồn sang lượt sau.</li>
+                            <li><b>Cửa sổ ngữ cảnh gọn &amp; Cache 24h:</b> Chỉ gửi tối đa 12 tin nhắn gần nhất kèm tóm tắt ngắn phần cũ và lưu cache cục bộ cho prompt văn bản lặp lại.</li>
                         </ul>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
                             <p id="modalContextDetail" class="text-xs font-semibold text-purple-400">Phiên hiện tại: 0 tin nhắn trong bộ nhớ ngữ cảnh</p>
@@ -757,27 +797,38 @@
         };
 
         const OUTPUT_BUDGET_MODES = {
-            short: {
-                key: 'short',
-                label: 'Ngắn gọn',
-                maxTokens: 600,
+            fast: {
+                key: 'fast',
+                label: 'Tư duy nhanh',
+                shortLabel: 'Nhanh',
+                icon: 'zap',
+                iconColor: 'text-emerald-400',
+                maxTokens: 1024,
+                thinkingBudget: 0,
                 instruction: 'Trả lời ngắn gọn, súc tích, đi thẳng vào trọng tâm, bỏ qua lời chào hoặc diễn giải dài dòng không cần thiết.'
             },
             normal: {
                 key: 'normal',
-                label: 'Chuẩn',
-                maxTokens: 2048,
+                label: 'Bình thường',
+                shortLabel: 'Bình thường',
+                icon: 'sparkles',
+                iconColor: 'text-sky-400',
+                maxTokens: 4096,
+                thinkingBudget: 2048,
                 instruction: 'Trả lời rõ ràng, đủ ý và cô đọng; tránh lặp lại hoặc kéo dài thừa.'
             },
-            detailed: {
-                key: 'detailed',
-                label: 'Chi tiết',
-                maxTokens: 8192,
+            deep: {
+                key: 'deep',
+                label: 'Chuyên sâu',
+                shortLabel: 'Chuyên sâu',
+                icon: 'brain',
+                iconColor: 'text-purple-400',
+                maxTokens: 65536,
+                thinkingBudget: -1,
                 instruction: ''
             }
         };
 
-        const OUTPUT_BUDGET_ORDER = ['short', 'normal', 'detailed'];
         const MAX_CONTEXT_MESSAGES = 12;
         const RESPONSE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -896,12 +947,20 @@
             }
         };
 
+        function resolveInitialOutputBudget() {
+            const saved = localStorage.getItem(STORAGE_KEYS.OUTPUT_BUDGET);
+            if (saved === 'short') return 'fast';
+            if (saved === 'detailed') return 'deep';
+            if (OUTPUT_BUDGET_MODES[saved]) return saved;
+            return 'normal';
+        }
+
         let state = {
             apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '',
             model: localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-3-flash-preview',
             availableModels: JSON.parse(localStorage.getItem(STORAGE_KEYS.AVAILABLE_MODELS) || 'null') || DEFAULT_MODELS,
             systemInstruction: localStorage.getItem(STORAGE_KEYS.SYS_PROMPT) || '',
-            outputBudget: OUTPUT_BUDGET_MODES[localStorage.getItem(STORAGE_KEYS.OUTPUT_BUDGET)] ? localStorage.getItem(STORAGE_KEYS.OUTPUT_BUDGET) : 'normal',
+            outputBudget: resolveInitialOutputBudget(),
             sessions: [],
             activeSessionId: localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || null,
             fontSize: localStorage.getItem(STORAGE_KEYS.FONT_SIZE) || 'normal',
@@ -953,6 +1012,14 @@
                     if (dropdown && !dropdown.classList.contains('hidden')) {
                         if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
                             dropdown.classList.add('hidden');
+                        }
+                    }
+
+                    const budgetMenu = document.getElementById('outputBudgetMenu');
+                    const budgetWrap = document.getElementById('outputBudgetDropdownWrapper');
+                    if (budgetMenu && !budgetMenu.classList.contains('hidden')) {
+                        if (budgetWrap && !budgetWrap.contains(e.target)) {
+                            budgetMenu.classList.add('hidden');
                         }
                     }
                 });
@@ -1098,31 +1165,57 @@
             return OUTPUT_BUDGET_MODES[state.outputBudget] || OUTPUT_BUDGET_MODES.normal;
         }
 
-        function cycleOutputBudgetMode() {
-            const idx = OUTPUT_BUDGET_ORDER.indexOf(state.outputBudget);
-            const nextKey = OUTPUT_BUDGET_ORDER[(idx + 1) % OUTPUT_BUDGET_ORDER.length];
-            state.outputBudget = nextKey;
-            localStorage.setItem(STORAGE_KEYS.OUTPUT_BUDGET, nextKey);
+        function toggleOutputBudgetDropdown() {
+            const menu = document.getElementById('outputBudgetMenu');
+            if (!menu) return;
+            menu.classList.toggle('hidden');
+            updateOutputBudgetUI();
+        }
+
+        function selectOutputBudgetMode(modeKey) {
+            if (!OUTPUT_BUDGET_MODES[modeKey]) return;
+            state.outputBudget = modeKey;
+            localStorage.setItem(STORAGE_KEYS.OUTPUT_BUDGET, modeKey);
+            document.getElementById('outputBudgetMenu')?.classList.add('hidden');
             updateOutputBudgetUI();
             updateContextStats();
             const modeCfg = getOutputBudgetConfig();
-            showToast(`Độ dài output: ${modeCfg.label} (tối đa ${modeCfg.maxTokens} token)`, 'info');
+            const maxTok = computeEffectiveMaxOutputTokens(state.model, modeKey);
+            showToast(`Chế độ: ${modeCfg.label} (tối đa ${maxTok.toLocaleString()} tok/lượt)`, 'info');
         }
 
         function updateOutputBudgetUI() {
             const modeCfg = getOutputBudgetConfig();
             const btn = document.getElementById('outputBudgetBtn');
             const label = document.getElementById('outputBudgetLabel');
-            if (label) label.textContent = modeCfg.label;
-            if (!btn) return;
+            const iconEl = document.getElementById('outputBudgetIcon');
 
-            if (state.outputBudget === 'short') {
-                btn.className = 'h-10 px-2.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 flex items-center gap-1 transition-all shrink-0 text-xs font-semibold';
-            } else if (state.outputBudget === 'detailed') {
-                btn.className = 'h-10 px-2.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center gap-1 transition-all shrink-0 text-xs font-semibold';
-            } else {
-                btn.className = 'h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all shrink-0 text-xs font-medium border border-transparent';
+            if (label) label.textContent = modeCfg.label;
+            if (iconEl) {
+                iconEl.setAttribute('data-lucide', modeCfg.icon);
+                iconEl.setAttribute('class', `w-4 h-4 ${modeCfg.iconColor} shrink-0`);
             }
+
+            if (btn) {
+                if (state.outputBudget === 'fast') {
+                    btn.className = 'h-10 px-2.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 flex items-center gap-1 transition-all text-xs font-semibold';
+                } else if (state.outputBudget === 'deep') {
+                    btn.className = 'h-10 px-2.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/40 flex items-center gap-1 transition-all text-xs font-semibold';
+                } else {
+                    btn.className = 'h-10 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1 text-gray-600 dark:text-gray-300 transition-all text-xs font-medium border border-transparent';
+                }
+            }
+
+            ['fast', 'normal', 'deep'].forEach(key => {
+                const opt = document.getElementById(`budgetOpt-${key}`);
+                if (!opt) return;
+                const check = opt.querySelector('.budget-check');
+                const isSelected = state.outputBudget === key;
+                opt.classList.toggle('bg-blue-500/15', isSelected);
+                if (check) check.classList.toggle('hidden', !isSelected);
+            });
+
+            refreshIcons();
         }
 
         function computeEffectiveMaxOutputTokens(modelId, budgetModeKey = state.outputBudget) {
@@ -1137,8 +1230,26 @@
                 ? modelMeta.apiOutputTokenLimit
                 : null;
 
-            const modelCap = manualOut || apiOut || 8192;
+            const modelCap = manualOut || apiOut || 65536;
+            if (budgetModeKey === 'deep') {
+                return modelCap;
+            }
             return Math.max(256, Math.min(modeCfg.maxTokens, modelCap));
+        }
+
+        function buildThinkingConfigForModel(modelId, budgetModeKey = state.outputBudget) {
+            const id = String(modelId || '').toLowerCase();
+            if (id.includes('image') || id.includes('2.0-flash-lite') || id.includes('1.5')) {
+                return null;
+            }
+            const modeCfg = OUTPUT_BUDGET_MODES[budgetModeKey] || OUTPUT_BUDGET_MODES.normal;
+            if (modeCfg.thinkingBudget === 0) {
+                return { thinkingBudget: 0 };
+            }
+            if (modeCfg.thinkingBudget > 0) {
+                return { thinkingBudget: modeCfg.thinkingBudget };
+            }
+            return { thinkingBudget: 8192 };
         }
 
         function buildEffectiveSystemInstruction(baseInstruction, budgetModeKey = state.outputBudget) {
@@ -1354,6 +1465,7 @@
                     localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(supported));
 
                     syncSelectedModelWithEnabledList(false);
+                    updateContextStats();
 
                     renderModelDropdownList();
                     if (!document.getElementById('quotaManagerModal')?.classList.contains('hidden')) {
@@ -1375,6 +1487,7 @@
             state.model = cleanId;
             localStorage.setItem(STORAGE_KEYS.MODEL, cleanId);
             updateModelBadgeUI();
+            updateContextStats();
             renderModelDropdownList();
             document.getElementById('modelDropdown')?.classList.add('hidden');
             showToast(`Đã chọn model: ${cleanId}`, 'success');
@@ -1836,7 +1949,7 @@
                         </svg>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="markdown-body">${renderedHtml || (isStreaming ? '<span class="text-sm text-gray-400">Đang suy nghĩ...</span>' : '')}</div>
+                        <div class="markdown-body">${renderedHtml || (isStreaming ? '<span class="text-sm text-gray-400">Đang kết nối &amp; suy luận...</span>' : '')}</div>
                         ${msg.generatedImages && msg.generatedImages.length > 0 ? `
                             <div class="mt-3 flex flex-wrap gap-3">
                                 ${msg.generatedImages.map((img, idx) => `
@@ -1986,7 +2099,7 @@
             const turns = session ? Math.floor(session.messages.length / 2) : 0;
             const modeCfg = getOutputBudgetConfig();
             const maxTok = computeEffectiveMaxOutputTokens(state.model, state.outputBudget);
-            if (el) el.textContent = `Chat liền mạch • ${turns} lượt nhớ • ${modeCfg.label} (${maxTok} tok)`;
+            if (el) el.textContent = `Chat liền mạch • ${turns} lượt nhớ • ${modeCfg.label} (${maxTok.toLocaleString()} tok)`;
         }
 
         // ==========================================
@@ -3245,6 +3358,7 @@
                 const attemptStart = Date.now();
                 let hasReceivedPartialContent = false;
                 let latestUsageMetadata = null;
+                let thinkingWaitTimer = null;
 
                 const debugEntry = {
                     request: {
@@ -3264,6 +3378,18 @@
                 };
                 state.debugRequestLogs.unshift(debugEntry);
 
+                if (markdownContainer && !modelMessageObj.text) {
+                    const startSec = Date.now();
+                    const updateThinkingWaiting = () => {
+                        if (hasReceivedPartialContent || !markdownContainer) return;
+                        const elapsed = Math.floor((Date.now() - startSec) / 1000);
+                        markdownContainer.innerHTML = `<div class="flex items-center gap-2 text-xs sm:text-sm text-blue-300"><i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i><span>Model <b>${escapeHtml(cleanModelId)}</b> đang xử lý &amp; suy luận (${elapsed}s)...</span></div>`;
+                        refreshIcons();
+                    };
+                    updateThinkingWaiting();
+                    thinkingWaitTimer = setInterval(updateThinkingWaiting, 1000);
+                }
+
                 try {
                     const response = await fetch(endpoint, {
                         method: 'POST',
@@ -3275,6 +3401,7 @@
                     const latencyMs = Date.now() - attemptStart;
 
                     if (!response.ok) {
+                        if (thinkingWaitTimer) clearInterval(thinkingWaitTimer);
                         const rawErrorText = await response.text().catch(() => '');
                         const diag = parseGoogleApiErrorDiagnostics(response.status, rawErrorText);
                         const retryAfterHeader = response.headers.get('Retry-After');
@@ -3319,6 +3446,7 @@
                     }
 
                     if (!response.body) {
+                        if (thinkingWaitTimer) clearInterval(thinkingWaitTimer);
                         throw new Error('Trình duyệt không hỗ trợ đọc luồng phản hồi (response.body trống).');
                     }
 
@@ -3366,7 +3494,12 @@
                             if (candidate) {
                                 const parts = candidate.content?.parts || [];
                                 for (const part of parts) {
+                                    if (part.thought) continue;
                                     if (part.text) {
+                                        if (!hasReceivedPartialContent && thinkingWaitTimer) {
+                                            clearInterval(thinkingWaitTimer);
+                                            thinkingWaitTimer = null;
+                                        }
                                         hasReceivedPartialContent = true;
                                         modelMessageObj.text += part.text;
                                         silentCharCount += part.text.length;
@@ -3375,7 +3508,7 @@
                                 if (candidate.finishReason === 'MAX_TOKENS') {
                                     modelMessageObj.isTruncated = true;
                                 }
-                                if (markdownContainer) {
+                                if (hasReceivedPartialContent && markdownContainer) {
                                     if (state.silentCodeMode) {
                                         renderSilentProgress();
                                     } else {
@@ -3406,6 +3539,8 @@
                         }
                     }
 
+                    if (thinkingWaitTimer) clearInterval(thinkingWaitTimer);
+
                     debugEntry.response.streamState = 'completed';
                     debugEntry.response.finalResult = 'success';
                     debugEntry.response.latencyMs = Date.now() - attemptStart;
@@ -3422,6 +3557,7 @@
 
                     return;
                 } catch (err) {
+                    if (thinkingWaitTimer) clearInterval(thinkingWaitTimer);
                     if (err.diagnostic) throw err;
                     const latencyMs = Date.now() - attemptStart;
                     const classified = classifyApiErrorForRetry(err, null, null, hasReceivedPartialContent);
@@ -3572,13 +3708,19 @@
                 }
 
                 const maxOutTokens = computeEffectiveMaxOutputTokens(selectedModelClean, targetOutputBudget);
+                const thinkingCfg = buildThinkingConfigForModel(selectedModelClean, targetOutputBudget);
+
+                const generationConfig = {
+                    temperature: 0.7,
+                    maxOutputTokens: maxOutTokens
+                };
+                if (thinkingCfg) {
+                    generationConfig.thinkingConfig = thinkingCfg;
+                }
 
                 const requestBody = {
                     contents: contentsPayload,
-                    generationConfig: {
-                        temperature: 0.7,
-                        maxOutputTokens: maxOutTokens
-                    }
+                    generationConfig
                 };
 
                 if (effectiveSysPrompt) {
