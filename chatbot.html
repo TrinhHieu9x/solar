@@ -1638,12 +1638,30 @@
             scrollToBottom();
         }
 
-        function continueGeneration() {
+        async function continueGeneration() {
             if (state.isGenerating) return;
-            const input = document.getElementById('promptInput');
-            if (!input) return;
-            input.value = 'Hãy tiếp tục viết chính xác phần còn lại ngay tại chỗ bị dừng, không lặp lại nội dung đã viết.';
-            sendMessage();
+            const session = getCurrentSession();
+            if (!session || !Array.isArray(session.messages)) return;
+
+            // Tiếp tục trong chính bubble trả lời cuối cùng, không tạo user message mới.
+            let modelIndex = session.messages.length - 1;
+            while (modelIndex >= 0 && session.messages[modelIndex]?.role !== 'model') modelIndex--;
+            if (modelIndex < 0) return;
+
+            const targetMsg = session.messages[modelIndex];
+            if (!targetMsg.text || !targetMsg.text.trim()) {
+                showToast('Chưa có nội dung để tiếp tục.', 'info');
+                return;
+            }
+
+            const snapshot = {
+                ...(targetMsg.retryConfig || {}),
+                // Luôn dùng model đang được chọn trên header tại thời điểm bấm.
+                model: state.model,
+                systemInstruction: targetMsg.retryConfig?.systemInstruction ?? state.systemInstruction,
+                thinkingMode: state.thinkingMode
+            };
+            await executeAssistantTurn(session, modelIndex, snapshot, true);
         }
 
         function appendMessageElement(msg, msgIndex, isStreaming = false) {
@@ -3666,7 +3684,7 @@
         // ==========================================
         // LUỒNG CHÍNH THỰC THI TRỢ LÝ
         // ==========================================
-        async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null) {
+        async function executeAssistantTurn(session, modelMessageIndex, retrySnapshot = null, continueExisting = false) {
             const modelMessageObj = session.messages[modelMessageIndex];
             if (!modelMessageObj) return;
 
@@ -3696,8 +3714,10 @@
                 return;
             }
 
-            modelMessageObj.text = '';
-            modelMessageObj.generatedImages = [];
+            if (!continueExisting) {
+                modelMessageObj.text = '';
+                modelMessageObj.generatedImages = [];
+            }
             modelMessageObj.isTruncated = false;
             modelMessageObj.canRetry = false;
             modelMessageObj.retryConfig = {
@@ -3715,6 +3735,13 @@
 
             const baseHistoryMessages = session.messages.slice(0, modelMessageIndex);
             const contentsPayload = buildGeminiContentsPayloadFromMessages(baseHistoryMessages);
+            const requestContents = continueExisting
+                ? [
+                    ...contentsPayload,
+                    { role: 'model', parts: [{ text: modelMessageObj.text || '' }] },
+                    { role: 'user', parts: [{ text: buildAutoContinuePrompt(modelMessageObj.text || '') }] }
+                  ]
+                : contentsPayload;
 
             state.abortController = new AbortController();
 
@@ -3732,7 +3759,7 @@
                     : (typeof modelMeta?.apiOutputTokenLimit === 'number' ? modelMeta.apiOutputTokenLimit : 8192);
 
                 const requestBody = {
-                    contents: contentsPayload,
+                    contents: requestContents,
                     generationConfig: {
                         temperature: 0.7,
                         maxOutputTokens: configuredOutLimit
@@ -3885,15 +3912,17 @@
             if (!session || !session.messages[msgIndex] || session.messages[msgIndex].role !== 'model') return;
 
             const targetMsg = session.messages[msgIndex];
-            const snapshot = targetMsg.retryConfig || {
+            const snapshot = {
+                ...(targetMsg.retryConfig || {}),
+                // Không dùng model đã lưu ở lần gọi lỗi trước nếu header đã đổi model.
                 model: state.model,
-                systemInstruction: state.systemInstruction,
-                imageGenMode: state.imageGenMode,
-                thinkingMode: state.thinkingMode
+                systemInstruction: targetMsg.retryConfig?.systemInstruction ?? state.systemInstruction,
+                thinkingMode: state.thinkingMode,
+                imageGenMode: targetMsg.retryConfig?.imageGenMode ?? state.imageGenMode
             };
 
             session.messages = session.messages.slice(0, msgIndex + 1);
-            await executeAssistantTurn(session, msgIndex, snapshot);
+            await executeAssistantTurn(session, msgIndex, snapshot, false);
         }
 
         // ==========================================
