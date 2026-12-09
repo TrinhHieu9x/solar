@@ -2126,9 +2126,9 @@
             syncSilentCodeModeUI();
 
             if (state.silentCodeMode) {
-                showToast('Đã bật Gom code (ẩn code khi đang chạy, chỉ hiện khi hoàn chỉnh)', 'success');
+                showToast('Đã bật Gom code thủ công. Yêu cầu lập trình cũng được tự nhận diện và gom code tự động.', 'success');
             } else {
-                showToast('Đã tắt Gom code ngầm (hiển thị theo luồng & vẫn tự động viết tiếp khi đầy output)', 'info');
+                showToast('Đã tắt chế độ gom thủ công; yêu cầu lập trình vẫn tự được nhận diện và gom code.', 'info');
             }
         }
 
@@ -2190,6 +2190,20 @@
                 lang: lastMatch.lang,
                 snippet: tailLines.slice(-300)
             };
+        }
+
+        // Tự nhận diện yêu cầu lập trình để bật gom code ngầm mà không cần bấm nút.
+        function isLikelyCodeRequest(prompt) {
+            const raw = String(prompt || '').toLowerCase();
+            const text = raw.normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd');
+
+            const codeTerms = /\b(code|coding|source code|ma nguon|lap trinh|programming|script|javascript|typescript|python|html|css|sql|bash|shell|java|php|react|node\.js|c\+\+|c#|rust|golang|yaml|json|xml)\b/i;
+            const buildTerms = /\b(viet|tao|xay dung|phat trien|sua|viet lai|hoan thien|nang cap|debug|fix|implement|build|create|generate)\b.{0,100}\b(ung dung|website|web app|trang web|phan mem|chuong trinh|project|du an|file|module|ham|api|giao dien|app)\b/i;
+            const codeActionTerms = /\b( viet code| tao code| sua code| viet lai code| chinh sua code|hoan thien code|generate code|write code|write a program|build an app|create an app)\b/i;
+
+            return codeTerms.test(text) || buildTerms.test(text) || codeActionTerms.test(text);
         }
 
         function isOutputIncomplete(text, finishReason = '') {
@@ -3396,6 +3410,7 @@
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModelId)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(state.apiKey)}`;
             const isContinuation = Boolean(options.isContinuation);
             const continuationRound = options.continuationRound || 0;
+            const aggregateCode = Boolean(options.aggregateCode);
             const statusContainer = options.statusContainer || markdownContainer?.parentElement?.querySelector('.continuation-status');
 
             const keyHash = await computeKeyFingerprint(state.apiKey);
@@ -3462,7 +3477,7 @@
                         if (classified.retryable && attempt < MAX_AUTO_RETRIES) {
                             const waitMs = computeRetryWaitMs(attempt, diag, retryAfterHeader);
                             debugEntry.request.backoffWaitMs = waitMs;
-                            const targetBox = isContinuation && !state.silentCodeMode && statusContainer ? statusContainer : markdownContainer;
+                            const targetBox = isContinuation && !aggregateCode && statusContainer ? statusContainer : markdownContainer;
                             if (targetBox === statusContainer) statusContainer.classList.remove('hidden');
                             await sleepWithCountdown(waitMs, state.abortController.signal, (sec) => {
                                 renderRetryCountdownBox(targetBox, {
@@ -3529,7 +3544,7 @@
                         lastRenderAt = now;
 
                         if (markdownContainer) {
-                            if (state.silentCodeMode) {
+                            if (aggregateCode) {
                                 renderSilentProgress();
                             } else {
                                 markdownContainer.innerHTML = renderMarkdownWithCopyButtons(modelMessageObj.text);
@@ -3661,7 +3676,7 @@
                     if (classified.retryable && attempt < MAX_AUTO_RETRIES) {
                         const waitMs = computeRetryWaitMs(attempt, null, null);
                         debugEntry.request.backoffWaitMs = waitMs;
-                        const targetBox = isContinuation && !state.silentCodeMode && statusContainer ? statusContainer : markdownContainer;
+                        const targetBox = isContinuation && !aggregateCode && statusContainer ? statusContainer : markdownContainer;
                         if (targetBox === statusContainer) statusContainer.classList.remove('hidden');
                         await sleepWithCountdown(waitMs, state.abortController.signal, (sec) => {
                             renderRetryCountdownBox(targetBox, {
@@ -3696,6 +3711,9 @@
             const targetImageMode = retrySnapshot?.imageGenMode !== undefined
                 ? retrySnapshot.imageGenMode
                 : (state.imageGenMode || String(targetModel).includes('image'));
+            const aggregateCode = retrySnapshot?.aggregateCode !== undefined
+                ? Boolean(retrySnapshot.aggregateCode)
+                : (Boolean(state.silentCodeMode) || isLikelyCodeRequest(userMessageObj.text || ''));
 
             const selectedModelClean = String(targetModel || '').replace(/^models\//, '').trim();
 
@@ -3707,7 +3725,8 @@
                     model: selectedModelClean,
                     systemInstruction: targetSystemInstruction,
                     imageGenMode: targetImageMode,
-                    thinkingMode: retrySnapshot?.thinkingMode || state.thinkingMode
+                    thinkingMode: retrySnapshot?.thinkingMode || state.thinkingMode,
+                    aggregateCode
                 };
                 await saveSessionsToStorage();
                 renderActiveSession();
@@ -3724,7 +3743,8 @@
                 model: selectedModelClean,
                 systemInstruction: targetSystemInstruction,
                 imageGenMode: targetImageMode,
-                thinkingMode: retrySnapshot?.thinkingMode || state.thinkingMode
+                thinkingMode: retrySnapshot?.thinkingMode || state.thinkingMode,
+                aggregateCode
             };
 
             state.isGenerating = true;
@@ -3789,7 +3809,7 @@
                     requestBody,
                     modelMessageObj,
                     markdownContainer,
-                    { isContinuation: false, continuationRound: 0, statusContainer }
+                    { isContinuation: false, continuationRound: 0, statusContainer, aggregateCode }
                 );
 
                 let continuationRound = 0;
@@ -3804,7 +3824,7 @@
                     const lines = currentText ? currentText.split('\n').length : 0;
                     const kb = (new Blob([currentText]).size / 1024).toFixed(1);
 
-                    if (state.silentCodeMode && markdownContainer) {
+                    if (aggregateCode && markdownContainer) {
                         markdownContainer.innerHTML = `
                             <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs sm:text-sm text-emerald-300">
                                 <i data-lucide="refresh-cw" class="w-4 h-4 animate-spin shrink-0"></i>
@@ -3847,7 +3867,7 @@
                         continuationBody,
                         modelMessageObj,
                         markdownContainer,
-                        { isContinuation: true, continuationRound, statusContainer }
+                        { isContinuation: true, continuationRound, statusContainer, aggregateCode }
                     );
 
                     if (modelMessageObj.text.length <= prevLen) {
