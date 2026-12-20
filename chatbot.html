@@ -58,6 +58,30 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* Loại bỏ viền sáng / focus outline mặc định khi chọn model (Safari iOS & Desktop) */
+        .model-option-btn,
+        .api-option-btn {
+            border: 0 !important;
+            outline: none !important;
+            box-shadow: none !important;
+            -webkit-appearance: none;
+            appearance: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .model-option-btn:focus,
+        .model-option-btn:focus-visible,
+        .model-option-btn:active,
+        .api-option-btn:focus,
+        .api-option-btn:focus-visible,
+        .api-option-btn:active,
+        #modelSelectorBtn:focus,
+        #modelSelectorBtn:focus-visible,
+        #apiQuickBtn:focus,
+        #apiQuickBtn:focus-visible {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
         /* Hiệu ứng chữ gradient chào mừng chuẩn Gemini */
         .gemini-gradient-text {
             background: linear-gradient(74deg, #4285f4 0%, #9b72cb 35%, #d96570 70%, #4285f4 100%);
@@ -182,40 +206,6 @@
             font-size: 0.8rem;
             padding: 0.85rem 1rem !important;
         }
-        /* Làm phẳng & bỏ khung viền sáng khi chọn model trong dropdown */
-        #modelListContainer > button,
-        #modelListContainer > div {
-            border: none !important;
-            outline: none !important;
-            box-shadow: none !important;
-            --tw-ring-shadow: 0 0 #0000 !important;
-            --tw-ring-offset-shadow: 0 0 #0000 !important;
-            border-radius: 0.75rem !important;
-            transition: background-color 0.15s ease;
-        }
-        
-        /* Chuyển nền xanh đậm của mục đang chọn thành nền xám mờ tinh tế */
-        #modelListContainer > button[class*="bg-blue"],
-        #modelListContainer > div[class*="bg-blue"],
-        #modelListContainer > button[class*="border-blue"],
-        #modelListContainer > div[class*="border-blue"] {
-            background-color: rgba(255, 255, 255, 0.08) !important;
-        }
-        
-        /* Hiệu ứng khi di chuột hoặc chạm vào các model khác */
-        #modelListContainer > button:hover,
-        #modelListContainer > div:hover {
-            background-color: rgba(255, 255, 255, 0.05) !important;
-        }
-        
-        /* Làm gọn nút chọn model trên thanh Header */
-        #modelSelectorBtn {
-            border: none !important;
-            outline: none !important;
-            box-shadow: none !important;
-            --tw-ring-shadow: 0 0 #0000 !important;
-        }
-
     </style>
 </head>
 <body class="bg-gemini-lightBg dark:bg-gemini-darkBg text-gray-900 dark:text-[#e3e3e3] flex overflow-hidden transition-colors duration-200 selection:bg-blue-500/30">
@@ -288,7 +278,7 @@
 
                 <!-- Logo Gemini + Dropdown chọn Model -->
                 <div class="relative min-w-0 flex items-center">
-                    <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="relative flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors max-w-[215px] sm:max-w-xs">
+                    <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="relative flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors max-w-[215px] sm:max-w-xs outline-none">
                         <span class="text-lg font-medium tracking-tight text-gray-800 dark:text-[#e3e3e3] shrink-0">Gemini</span>
                         <span id="currentModelBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-200/80 dark:bg-[#282a2c] text-gray-600 dark:text-gray-300 truncate">2.5 Flash</span>
                         <span id="newModelDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Có model mới từ hãng"></span>
@@ -330,7 +320,7 @@
             <!-- Góc phải Header: Đổi nhanh API Key & Tạo chat mới -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <div class="relative">
-                    <button type="button" id="apiQuickBtn" onclick="toggleApiQuickDropdown()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover border border-gray-200/80 dark:border-white/10 text-xs sm:text-sm font-medium transition-colors max-w-[155px] sm:max-w-[210px]" title="Đổi API Key nhanh">
+                    <button type="button" id="apiQuickBtn" onclick="toggleApiQuickDropdown()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover border border-gray-200/80 dark:border-white/10 text-xs sm:text-sm font-medium transition-colors max-w-[155px] sm:max-w-[210px] outline-none" title="Đổi API Key nhanh">
                         <span id="apiDot" class="w-2 h-2 rounded-full shrink-0 bg-amber-400"></span>
                         <span id="activeApiNameBadge" class="truncate">Chưa có API Key</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 shrink-0"></i>
@@ -882,12 +872,12 @@
                 const isActive = item.id === getActiveApiObj()?.id;
                 const masked = item.key.length > 10 ? `${item.key.slice(0, 6)}...${item.key.slice(-4)}` : '••••••';
                 return `
-                    <button type="button" onclick="switchApiKey('${escapeHtml(item.id)}')" class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 transition-colors ${isActive ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/5'}">
+                    <button type="button" onclick="switchApiKey('${escapeHtml(item.id)}')" class="api-option-btn w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 transition-colors ${isActive ? 'bg-black/[0.05] dark:bg-white/[0.07] text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/[0.04]'}">
                         <div class="min-w-0">
                             <div class="text-sm font-medium truncate">${escapeHtml(item.name)}</div>
                             <div class="text-[11px] font-mono text-gray-400 truncate">${escapeHtml(masked)}</div>
                         </div>
-                        ${isActive ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0"></i>' : ''}
+                        ${isActive ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 dark:text-blue-400 shrink-0"></i>' : ''}
                     </button>`;
             }).join('');
         }
@@ -963,7 +953,7 @@
                 const masked = item.key.length > 12 ? `${item.key.slice(0, 8)}••••${item.key.slice(-4)}` : '••••••';
                 return `
                     <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isActive ? 'border-blue-500/50 bg-blue-500/10' : 'border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#282a2c]/60'}">
-                        <button type="button" onclick="switchApiKey('${escapeHtml(item.id)}')" class="flex-1 text-left min-w-0">
+                        <button type="button" onclick="switchApiKey('${escapeHtml(item.id)}')" class="flex-1 text-left min-w-0 outline-none">
                             <div class="flex items-center gap-2">
                                 <span class="text-sm font-medium truncate">${escapeHtml(item.name)}</span>
                                 ${isActive ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-600 text-white font-medium">Đang dùng</span>' : ''}
@@ -1079,7 +1069,7 @@
                     const isSelected = state.model === m.id;
                     const isNew = newSet.has(m.id);
                     return `
-                        <button type="button" data-model-id="${escapeHtml(m.id)}" onclick="selectModel(this.dataset.modelId)" class="w-full text-left px-3 py-2.5 rounded-xl flex items-start justify-between gap-2 transition-colors ${isSelected ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/5'}">
+                        <button type="button" data-model-id="${escapeHtml(m.id)}" onclick="selectModel(this.dataset.modelId)" class="model-option-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-colors ${isSelected ? 'bg-black/[0.05] dark:bg-white/[0.07] text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/[0.04]'}">
                             <div class="min-w-0">
                                 <div class="text-sm font-medium flex items-center gap-1.5 flex-wrap">
                                     <span class="truncate">${escapeHtml(m.name || m.id)}</span>
@@ -1088,7 +1078,7 @@
                                 </div>
                                 <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(m.desc || m.id)}</div>
                             </div>
-                            ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0 mt-0.5"></i>' : ''}
+                            ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 dark:text-blue-400 shrink-0"></i>' : ''}
                         </button>`;
                 }).join('');
             }
@@ -1163,7 +1153,7 @@
                 const isNew = newSet.has(m.id);
                 const isCurrent = m.id === state.model;
                 return `
-                    <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-colors ${isChecked ? 'border-blue-500/35 bg-blue-500/5 dark:bg-blue-500/10' : 'border-gray-200/70 dark:border-white/5 hover:bg-gray-50 dark:hover:bg-white/5'}">
+                    <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl transition-colors ${isChecked ? 'bg-black/[0.04] dark:bg-white/[0.06]' : 'hover:bg-gray-100/70 dark:hover:bg-white/[0.03]'}">
                         <label class="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer select-none">
                             <input type="checkbox" ${isChecked ? 'checked' : ''} data-model-id="${escapeHtml(m.id)}" onchange="toggleModelVisibility(this.dataset.modelId, this.checked)" class="mt-0.5 w-4 h-4 accent-blue-600 cursor-pointer shrink-0">
                             <div class="min-w-0 flex-1">
@@ -1606,7 +1596,6 @@
             const text = String(chunk || '').replace(/\r\n/g, '\n');
             if (!text.trim()) return [];
 
-            // 1) Ưu tiên tách tài liệu HTML dán trực tiếp (kể cả cùng dòng với câu hỏi)
             const htmlStartMatch = text.match(/<!DOCTYPE\s+html|<html[\s>]/i);
             if (htmlStartMatch && typeof htmlStartMatch.index === 'number') {
                 const startIdx = htmlStartMatch.index;
@@ -1630,7 +1619,6 @@
                 }
             }
 
-            // 2) JSON nhiều dòng hoặc dài
             const trimmed = text.trim();
             if (/^[\[{][\s\S]*[\]}]$/.test(trimmed) && (trimmed.includes('\n') || trimmed.length >= 80)) {
                 try {
@@ -1639,7 +1627,6 @@
                 } catch {}
             }
 
-            // 3) Nhận diện code theo dòng
             const lines = text.split('\n');
             if (lines.length < 3) return [{ type: 'text', content: trimmed }];
 
@@ -1666,13 +1653,11 @@
             const looksLikeCode = strongCount >= 2 || (strongCount >= 1 && weakCount >= 3 && codeRatio >= 0.45);
             if (!looksLikeCode) return [{ type: 'text', content: trimmed }];
 
-            // Mở rộng ngược lên nếu có dòng thụt lề / khai báo yếu ngay sát trên
             let startLine = firstStrong === -1 ? 0 : firstStrong;
             while (startLine > 0 && flags[startLine - 1].weak && !flags[startLine - 1].empty) {
                 startLine--;
             }
 
-            // Chỉ tách phần chữ tiếng Việt cuối nếu sau code có dòng trống rõ ràng
             let endLine = lines.length - 1;
             if (lastCodeIdx >= startLine && lastCodeIdx < lines.length - 1) {
                 const hasBlankGap = flags.slice(lastCodeIdx + 1, lines.length).some(f => f.empty);
@@ -1695,7 +1680,6 @@
             const raw = String(text || '').replace(/\r\n/g, '\n');
             if (!raw.trim()) return [];
 
-            // Ưu tiên tách các khối ```lang ... ```
             if (raw.includes('```')) {
                 const segments = [];
                 const regex = /```([^\n`]*)\n([\s\S]*?)(?:```|$)/g;
