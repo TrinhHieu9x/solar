@@ -1,4 +1,788 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Gemini AI - Trợ lý thông minh</title>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        gemini: {
+                            darkBg: '#0b0c10',
+                            darkSidebar: '#16171d',
+                            darkSurface: '#1e2028',
+                            darkHover: '#282b36',
+                            lightBg: '#ffffff',
+                            lightSidebar: '#f0f4f9',
+                            lightSurface: '#e9eef6',
+                            lightHover: '#dde3ea',
+                            accent: '#3b66f5',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Marked.js for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- DOMPurify for XSS Protection -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+
+    <!-- Highlight.js for Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <style>
+        /* Khóa khung nhìn và chống overscroll */
+        html, body {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: pan-x pan-y;
+            -webkit-text-size-adjust: 100%;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #chatContainer {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Hiệu ứng phát sáng nhẹ ở đáy khung chat */
+        .dark .gemini-app-glow {
+            background: radial-gradient(120% 55% at 50% 100%, rgba(37, 65, 178, 0.38) 0%, rgba(18, 25, 62, 0.18) 48%, rgba(11, 12, 16, 0) 100%);
+        }
+        .gemini-app-glow {
+            background: radial-gradient(120% 55% at 50% 100%, rgba(66, 133, 244, 0.12) 0%, rgba(255, 255, 255, 0) 100%);
+        }
+
+        /* Thanh cuộn tinh tế */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.25);
+            border-radius: 9999px;
+        }
+
+        /* Hiệu ứng sparkle khi đang tạo phản hồi */
+        @keyframes sparklePulse {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.18) rotate(180deg); opacity: 0.85; }
+        }
+        .sparkle-generating {
+            animation: sparklePulse 2s infinite ease-in-out;
+        }
+
+        /* Kiểu chữ Markdown */
+        .markdown-body {
+            line-height: 1.65;
+            font-size: var(--chat-font-size, 0.96rem);
+            word-wrap: break-word;
+        }
+        .user-msg-bubble {
+            font-size: var(--chat-font-size, 0.96rem);
+        }
+        .markdown-body p { margin-bottom: 0.85rem; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+            font-weight: 600;
+            margin-top: 1.25rem;
+            margin-bottom: 0.6rem;
+            line-height: 1.3;
+        }
+        .markdown-body h1 { font-size: 1.4rem; }
+        .markdown-body h2 { font-size: 1.22rem; }
+        .markdown-body h3 { font-size: 1.08rem; }
+        .markdown-body ul, .markdown-body ol {
+            padding-left: 1.4rem;
+            margin-bottom: 0.85rem;
+        }
+        .markdown-body ul { list-style-type: disc; }
+        .markdown-body ol { list-style-type: decimal; }
+        .markdown-body li { margin-bottom: 0.35rem; }
+        .markdown-body blockquote {
+            border-left: 3px solid #6366f1;
+            padding-left: 1rem;
+            margin: 0.85rem 0;
+            opacity: 0.85;
+            font-style: italic;
+        }
+        .markdown-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.88rem;
+        }
+        .markdown-body th, .markdown-body td {
+            border: 1px solid rgba(156, 163, 175, 0.25);
+            padding: 0.5rem 0.7rem;
+            text-align: left;
+        }
+        .markdown-body th {
+            background-color: rgba(156, 163, 175, 0.12);
+            font-weight: 600;
+        }
+        .markdown-body a {
+            color: #60a5fa;
+            text-decoration: underline;
+        }
+        .markdown-body :not(pre) > code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.375rem;
+            background-color: rgba(156, 163, 175, 0.18);
+        }
+
+        /* Khối code giới hạn chiều rộng 90% căn phải */
+        .code-block-wrapper {
+            width: 90%;
+            max-width: 90%;
+            min-width: 0;
+            margin-left: auto;
+            margin-right: 0;
+            max-height: 80dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .markdown-body pre,
+        .user-code-pre {
+            margin: 0;
+            border-radius: 0;
+            overflow-x: auto;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            background-color: #16181d !important;
+            width: 100%;
+            max-width: 100%;
+            max-height: calc(80dvh - 38px);
+            flex: 1;
+        }
+        .markdown-body pre code,
+        .user-code-pre code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.84rem;
+            padding: 0.9rem !important;
+            display: block;
+            width: max-content;
+            min-width: 100%;
+            white-space: pre !important;
+            background: transparent !important;
+        }
+        .user-msg-bubble {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+    </style>
+</head>
+<body class="bg-gemini-lightBg dark:bg-gemini-darkBg text-gray-800 dark:text-gray-100 fixed inset-0 w-full h-[100dvh] flex overflow-hidden overscroll-none selection:bg-blue-500/30 transition-colors duration-200">
+
+    <!-- Gradient SVG dùng chung (không dùng display:none để url(#...) hoạt động trên mọi trình duyệt) -->
+    <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
+        <defs>
+            <linearGradient id="geminiSparkleGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#EA4335"/>
+                <stop offset="35%" stop-color="#FBBC05"/>
+                <stop offset="68%" stop-color="#34A853"/>
+                <stop offset="100%" stop-color="#4285F4"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- Lớp phủ Sidebar trên di động -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden backdrop-blur-sm transition-opacity"></div>
+
+    <!-- Sidebar trái -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-gemini-lightSidebar dark:bg-gemini-darkSidebar flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out border-r border-gray-200/70 dark:border-white/10">
+
+        <!-- Phần đầu Sidebar -->
+        <div class="p-3.5 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <button type="button" onclick="toggleSidebar()" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors" title="Đóng/Mở thanh bên">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                    Nhớ ngữ cảnh
+                </span>
+            </div>
+
+            <button type="button" onclick="createNewChat()" class="flex items-center gap-3 w-full px-4 py-3 rounded-2xl bg-gemini-lightSurface dark:bg-gemini-darkSurface hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm font-medium shadow-sm transition-all active:scale-95 border border-gray-200/60 dark:border-white/5">
+                <i data-lucide="square-pen" class="w-4 h-4 text-blue-500"></i>
+                <span>Cuộc trò chuyện mới</span>
+            </button>
+        </div>
+
+        <!-- Danh sách lịch sử chat -->
+        <div class="flex-1 overflow-y-auto overscroll-contain px-3 py-1">
+            <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 px-3 mb-2 uppercase tracking-wider">Đoạn chat gần đây</div>
+            <div id="chatHistoryList" class="flex flex-col gap-1"></div>
+        </div>
+
+        <!-- Điều khiển dưới cùng Sidebar -->
+        <div class="p-3 border-t border-gray-200/70 dark:border-white/10 flex flex-col gap-1">
+            <!-- Chọn cỡ chữ -->
+            <div class="px-3 py-2 rounded-xl bg-gray-200/40 dark:bg-white/5 mb-1">
+                <div class="flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 mb-2">
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <i data-lucide="type" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Cỡ chữ hiển thị</span>
+                    </span>
+                    <span id="fontSizeLabel" class="font-semibold text-blue-500">Chuẩn</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1 bg-gray-200/70 dark:bg-black/30 p-1 rounded-lg">
+                    <button type="button" onclick="setFontSize('small')" id="fontBtn-small" class="font-size-btn py-1 text-xs rounded-md transition-all">Nhỏ</button>
+                    <button type="button" onclick="setFontSize('normal')" id="fontBtn-normal" class="font-size-btn py-1 text-xs rounded-md transition-all">Chuẩn</button>
+                    <button type="button" onclick="setFontSize('large')" id="fontBtn-large" class="font-size-btn py-1 text-xs rounded-md transition-all">Lớn</button>
+                    <button type="button" onclick="setFontSize('xlarge')" id="fontBtn-xlarge" class="font-size-btn py-1 text-xs rounded-md transition-all">Rất lớn</button>
+                </div>
+            </div>
+
+            <button type="button" onclick="openQuotaManagerModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
+                <i data-lucide="brain-circuit" class="w-4 h-4 text-purple-400"></i>
+                <span>Model &amp; Quota Manager</span>
+            </button>
+            <button type="button" onclick="openSettingsModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
+                <i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i>
+                <span>Cài đặt API Key &amp; Vai trò</span>
+            </button>
+            <button type="button" onclick="toggleTheme()" class="flex items-center justify-between w-full px-3 py-2.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors">
+                <div class="flex items-center gap-3">
+                    <i id="themeIcon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+                    <span id="themeText">Giao diện Sáng</span>
+                </div>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Khu vực chat chính -->
+    <main class="flex-1 flex flex-col h-full relative min-w-0 gemini-app-glow">
+
+        <!-- Thanh tiêu đề trên cùng -->
+        <header class="h-16 px-3.5 sm:px-5 flex items-center justify-between shrink-0 z-20">
+            <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="toggleSidebar()" class="md:hidden w-10 h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center shrink-0 transition-colors active:scale-95" title="Mở lịch sử chat">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Dropdown chọn Model -->
+                <div class="relative min-w-0">
+                    <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full hover:bg-gray-200/60 dark:hover:bg-white/10 transition-colors max-w-[180px] sm:max-w-xs">
+                        <span id="currentModelBadge" class="text-sm sm:text-base font-medium truncate text-gray-800 dark:text-gray-200">
+                            gemini-2.5-flash
+                        </span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
+                    </button>
+
+                    <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-80 rounded-2xl bg-white dark:bg-[#1a1c23] shadow-2xl border border-gray-200 dark:border-white/15 z-50 flex flex-col max-h-[70dvh] overflow-hidden">
+                        <div class="px-3.5 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between shrink-0">
+                            <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chọn Model AI</span>
+                            <button type="button" onclick="fetchAvailableModels(true)" id="refreshModelsBtn" class="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-blue-500/10 transition-colors" title="Kiểm tra danh sách model từ API Key">
+                                <i id="refreshModelsIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Quét API</span>
+                            </button>
+                        </div>
+
+                        <div id="modelListContainer" class="overflow-y-auto overscroll-contain p-2 space-y-1 flex-1"></div>
+
+                        <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/50 dark:bg-black/25 shrink-0">
+                            <label class="text-[11px] text-gray-500 dark:text-gray-400 block mb-1">Hoặc nhập ID Model tùy chỉnh:</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="customModelInput" placeholder="vd: gemini-2.5-flash" class="w-full text-[16px] sm:text-xs px-2.5 py-1.5 rounded-lg bg-gemini-lightSurface dark:bg-gemini-darkSurface border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
+                                <button type="button" onclick="applyCustomModel()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shrink-0">Lưu</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="createNewChat()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 flex items-center justify-center transition-colors active:scale-95" title="Cuộc trò chuyện mới">
+                    <i data-lucide="square-pen" class="w-4 h-4"></i>
+                </button>
+
+                <!-- DROPDOWN CHỌN PROJECT NHANH Ở HEADER -->
+                <div class="relative">
+                    <select id="quickProjectSelect" onchange="handleQuickProjectChange(this.value)" class="text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 border border-gray-300/50 dark:border-white/10 text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer" title="Chuyển nhanh Project">
+                    </select>
+                </div>
+
+                <button type="button" onclick="openQuotaManagerModal()" id="purpleBrainQuotaBtn" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all" title="Model & Quota Manager">
+                    <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+                    <span id="quotaStatusDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0b0c10]"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Khung hiển thị tin nhắn -->
+        <div id="chatContainer" onscroll="handleChatScroll()" class="flex-1 overflow-y-auto overscroll-contain pl-2 pr-3 sm:px-6 pb-6 scroll-smooth">
+            <div class="max-w-3xl mx-auto min-h-full flex flex-col">
+
+                <!-- Màn hình chào mừng -->
+                <div id="welcomeScreen" class="my-auto py-6 flex flex-col items-center justify-center text-center px-2">
+                    <div class="mb-5">
+                        <svg class="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-[0_0_15px_rgba(99,102,241,0.35)]" viewBox="0 0 28 28" fill="none">
+                            <path d="M14 0C14.4 9.2 18.8 13.6 28 14C18.8 14.4 14.4 18.8 14 28C13.6 18.8 9.2 14.4 0 14C9.2 13.6 13.6 9.2 14 0Z" fill="url(#geminiSparkleGrad)"/>
+                        </svg>
+                    </div>
+
+                    <h1 class="text-2xl sm:text-4xl font-medium tracking-tight text-gray-900 dark:text-white leading-snug mb-6">
+                        Tôi có thể giúp gì cho bạn?
+                    </h1>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2 max-w-xl">
+                        <button type="button" onclick="usePromptSuggestion('Tóm tắt và phân tích các ý chính trong tài liệu tôi sắp tải lên.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i>
+                            <span>Phân tích tài liệu / ảnh</span>
+                        </button>
+                        <button type="button" onclick="usePromptSuggestion('Viết một trang HTML + CSS + JS hoàn chỉnh chạy được ngay và giải thích ngắn gọn.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
+                            <i data-lucide="code-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Viết &amp; sửa lỗi code</span>
+                        </button>
+                        <button type="button" onclick="usePromptSuggestion('Giải thích cách bạn ghi nhớ thông tin trong suốt cuộc trò chuyện này.')" class="px-3.5 py-2 rounded-full bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
+                            <span>Kiểm tra trí nhớ AI</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danh sách tin nhắn -->
+                <div id="messagesList" class="flex flex-col gap-6 pt-2 hidden"></div>
+
+            </div>
+        </div>
+
+        <!-- Khu vực nhập tin nhắn dưới cùng -->
+        <div class="px-3.5 sm:px-4 pb-3 pt-1 shrink-0 z-20 relative">
+            <!-- Nút cuộn xuống dưới cùng -->
+            <button type="button" id="scrollToBottomBtn" onclick="scrollToBottom(true)" class="hidden absolute -top-12 right-4 sm:right-6 w-10 h-10 rounded-full bg-[#1e2336]/95 dark:bg-[#252b42]/95 text-white border border-white/15 shadow-xl flex items-center justify-center transition-all active:scale-90 backdrop-blur-md z-30" title="Cuộn xuống dưới cùng">
+                <i data-lucide="arrow-down" class="w-5 h-5"></i>
+            </button>
+
+            <div class="max-w-3xl mx-auto">
+
+                <!-- Trạng thái ngữ cảnh -->
+                <div class="flex justify-center mb-2">
+                    <button type="button" onclick="openQuotaManagerModal()" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 dark:bg-black/60 border border-white/10 text-[11px] font-medium text-gray-600 dark:text-gray-300 backdrop-blur-md">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="contextStats">Chat liền mạch • 0 lượt nhớ</span>
+                    </button>
+                </div>
+
+                <!-- Banner đang chỉnh sửa -->
+                <div id="editingBanner" class="hidden items-center justify-between px-4 py-2 mb-2 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs">
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span>Đang chỉnh sửa tin nhắn cũ — gửi sẽ tạo nhánh mới từ đây</span>
+                    </span>
+                    <button type="button" onclick="cancelEditMessage()" class="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-white">Hủy</button>
+                </div>
+
+                <!-- Khung nhập liệu -->
+                <div id="inputBoxWrapper" class="relative rounded-[28px] bg-gemini-lightSidebar dark:bg-[#1b2238]/90 border border-gray-300/80 dark:border-blue-400/20 focus-within:border-blue-500/60 shadow-lg backdrop-blur-md transition-all">
+
+                    <!-- Xem trước tệp đính kèm -->
+                    <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-4 pt-3 pb-1"></div>
+
+                    <!-- Hàng nhập chính -->
+                    <div class="flex items-end gap-2 p-2.5 pb-1">
+                        <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.md,.json,.csv,.js,.py,.html,.css,.c,.cpp,.h,.ino,.xml,.yaml,.yml,.sql,.log" class="hidden" onchange="handleFileSelect(event)">
+
+                        <button type="button" onclick="document.getElementById('fileInput').click()" class="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-200 transition-colors shrink-0" title="Thêm ảnh hoặc tài liệu">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+
+                        <textarea id="promptInput" rows="2" placeholder="Hỏi Gemini" class="w-full min-w-0 bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-2 px-1 text-[16px] max-h-44 leading-relaxed text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
+
+                        <button type="button" id="sendBtn" onclick="handleSendOrStop()" class="w-10 h-10 rounded-full bg-[#3b66f5] hover:bg-blue-600 text-white flex items-center justify-center transition-all shrink-0 shadow-sm active:scale-95" title="Gửi tin nhắn">
+                            <i id="sendIcon" data-lucide="arrow-up" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Thanh công cụ phụ -->
+                    <div class="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1 border-t border-gray-300/50 dark:border-white/5">
+                        <details class="relative shrink-0">
+                            <summary class="list-none cursor-pointer select-none h-8 px-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Công cụ</span><i data-lucide="chevron-down" class="w-3 h-3"></i>
+                            </summary>
+                            <div class="absolute bottom-10 left-0 z-40 min-w-44 p-2 rounded-2xl bg-white dark:bg-[#242936] border border-gray-200 dark:border-white/10 shadow-2xl flex flex-col gap-1">
+                                <button type="button" id="imageModeBtn" onclick="toggleImageGenMode(); this.closest('details').open=false" class="w-full h-10 px-3 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 flex items-center gap-2 text-left text-sm text-gray-700 dark:text-gray-200">
+                                    <i data-lucide="image-plus" class="w-4 h-4 text-purple-400"></i><span>Tạo ảnh</span>
+                                </button>
+                                <button type="button" id="silentCodeBtn" onclick="toggleSilentCodeMode(); this.closest('details').open=false" class="w-full h-10 px-3 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 flex items-center gap-2 text-left text-sm text-gray-700 dark:text-gray-200">
+                                    <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i><span>Gom code</span>
+                                </button>
+                            </div>
+                        </details>
+
+                        <label for="thinkingModeSelect" class="sr-only">Mức độ tư duy</label>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <i data-lucide="brain-circuit" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+                            <select id="thinkingModeSelect" onchange="setThinkingMode(this.value)" class="max-w-[155px] h-8 px-2 rounded-full bg-gray-100 dark:bg-white/10 border border-gray-300/70 dark:border-white/10 text-xs font-medium text-gray-700 dark:text-gray-200 focus:outline-none focus:border-blue-500">
+                                <option value="auto">Tư duy: Tự động</option>
+                                <option value="low">Tư duy: Thấp</option>
+                                <option value="medium">Tư duy: Trung bình</option>
+                                <option value="high">Tư duy: Cao</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Khung thông báo Toast -->
+    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-max max-w-[90vw]"></div>
+
+    <!-- Modal Cài đặt API Key -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#181a20] w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/15 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-blue-500/15 text-blue-500">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </div>
+                    <h2 class="text-lg font-semibold">Cấu hình API Key &amp; Trợ lý</h2>
+                </div>
+                <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Google Gemini API Key (để trống nếu dùng môi trường sẵn)</label>
+                    <div class="relative">
+                        <input type="password" id="apiKeyInput" placeholder="AIzaSy... (hoặc để trống)" class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 font-mono text-[16px] sm:text-sm">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                            <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">
+                        Lấy API Key tại <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:underline">Google AI Studio</a>. Khi có Key riêng, hệ thống sẽ tự động quét danh sách model khả dụng.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1.5">Chỉ dẫn hệ thống (System Instruction - Tùy chọn)</label>
+                    <textarea id="systemInstructionInput" rows="3" placeholder="Ví dụ: Bạn là trợ lý AI thân thiện, trả lời ngắn gọn, dễ hiểu bằng tiếng Việt..." class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-[#23262f] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 text-[16px] sm:text-sm"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5 mt-6">
+                <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">Hủy</button>
+                <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl text-sm font-medium bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm transition-colors">Lưu &amp; Quét Model</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal MODEL & QUOTA MANAGER -->
+    <div id="quotaManagerModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white dark:bg-[#14161d] w-full max-w-4xl max-h-[92dvh] rounded-3xl shadow-2xl border border-gray-200 dark:border-white/15 flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 bg-gray-50/70 dark:bg-[#191c25]">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-purple-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-base sm:text-lg font-bold tracking-tight truncate">MODEL &amp; QUOTA MANAGER</h2>
+                        <p class="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 truncate">Quản lý danh sách model, Google Cloud Project &amp; hạn mức RPM / TPM / RPD</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="checkRateLimitsExternal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-300 border border-amber-500/30 transition-colors" title="Mở Google AI Studio để đối chiếu Rate Limits thực tế">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span>CHECK RATE LIMITS</span>
+                    </button>
+                    <button type="button" onclick="closeQuotaManagerModal()" class="p-2 rounded-full hover:bg-gray-200/70 dark:hover:bg-white/10 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh chọn Project & đồng bộ & Quản lý Key trực tiếp -->
+            <div class="px-4 sm:px-6 py-3.5 bg-blue-500/5 border-b border-gray-200/80 dark:border-white/10 flex flex-col gap-3 shrink-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                            <i data-lucide="folder-kanban" class="w-3.5 h-3.5 text-blue-400"></i>
+                            <span>Project:</span>
+                        </span>
+                        <select id="qmProjectSelect" onchange="handleQmProjectChange(this.value)" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-xl bg-white dark:bg-[#202430] border border-gray-300 dark:border-white/15 focus:outline-none focus:border-blue-500">
+                        </select>
+                        <button type="button" onclick="promptRenameActiveProject()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-gray-200/70 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-gray-700 dark:text-gray-200 transition-colors" title="Đổi tên Project">
+                            <i data-lucide="pencil" class="w-3 h-3 inline mr-0.5"></i> Đổi tên
+                        </button>
+                        <button type="button" onclick="promptCreateQuotaProject()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-blue-500/15 hover:bg-blue-500/25 text-blue-500 dark:text-blue-300 border border-blue-500/25 transition-colors">
+                            + Tạo mới
+                        </button>
+                        <button type="button" onclick="deleteActiveProject()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-red-500/15 hover:bg-red-500/25 text-red-500 dark:text-red-300 border border-red-500/25 transition-colors" title="Xóa Project này">
+                            <i data-lucide="trash-2" class="w-3 h-3 inline mr-0.5"></i> Xóa
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="syncModelsForQuotaManager(true)" id="qmSyncModelsBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm transition-colors">
+                        <i id="qmSyncIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Đồng bộ Models API</span>
+                    </button>
+                </div>
+
+                <!-- Ô nhập & ẩn hiện API Key trực tiếp của Project -->
+                <div class="flex items-center gap-2 pt-1 border-t border-gray-200/60 dark:border-white/5">
+                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400 shrink-0">API Key:</span>
+                    <div class="relative flex-1">
+                        <input type="password" id="qmProjectApiKeyInput" placeholder="Nhập API Key cho project này (AIzaSy...)" class="w-full px-3 py-1.5 pr-9 rounded-xl bg-white dark:bg-[#202430] border border-gray-300 dark:border-white/15 font-mono text-xs focus:outline-none focus:border-blue-500">
+                        <button type="button" onclick="toggleQmApiKeyVisibility()" class="absolute right-2.5 top-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" title="Hiện/Ẩn API Key">
+                            <i id="qmEyeIcon" data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <button type="button" onclick="saveQmProjectApiKey()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 shadow-sm transition-colors">
+                        Lưu Key
+                    </button>
+                </div>
+            </div>
+
+            <!-- Các tab điều hướng -->
+            <div class="px-4 sm:px-6 pt-2 border-b border-gray-200 dark:border-white/10 flex items-center gap-1 overflow-x-auto shrink-0">
+                <button type="button" onclick="switchQmTab('models')" id="qmTabBtn-models" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-semibold border-b-2 border-blue-500 text-blue-500 whitespace-nowrap">
+                    Danh sách Model &amp; Hạn mức
+                </button>
+                <button type="button" onclick="switchQmTab('editor')" id="qmTabBtn-editor" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap">
+                    Cấu hình thủ công (RPM/TPM/RPD)
+                </button>
+                <button type="button" onclick="switchQmTab('debug')" id="qmTabBtn-debug" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap">
+                    DEBUG Routing &amp; Lỗi API
+                </button>
+                <button type="button" onclick="switchQmTab('context')" id="qmTabBtn-context" class="qm-tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 whitespace-nowrap">
+                    Ngữ cảnh phiên hiện tại
+                </button>
+            </div>
+
+            <!-- Nội dung Modal -->
+            <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+
+                <!-- TAB 1: Danh sách Model -->
+                <div id="qmTabPanel-models" class="space-y-4">
+                    <div class="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/25 text-xs text-gray-700 dark:text-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                            <div class="font-semibold text-purple-400">Quy tắc phân biệt trạng thái hạn mức:</div>
+                            <div>
+                                • <span class="font-mono px-1 rounded bg-white/10">Chưa cấu hình (null)</span>: Chưa nhập thông số từ AI Studio.<br>
+                                • <span class="font-mono px-1 rounded bg-red-500/20 text-red-300">0</span>: Khóa hoàn toàn (không có quota).<br>
+                                • <span class="font-mono px-1 rounded bg-emerald-500/20 text-emerald-300">Unlimited</span>: Không giới hạn.
+                            </div>
+                        </div>
+                        <div class="text-[11px] text-gray-400 shrink-0">
+                            Google AI Studio không có API đọc quota tự động — hãy đối chiếu bằng nút <b>CHECK RATE LIMITS</b>.
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="qmSearchInput" oninput="renderQuotaManagerModelsTable()" placeholder="Tìm tên model hoặc Model ID..." class="flex-1 px-3.5 py-2 rounded-xl bg-gemini-lightSurface dark:bg-[#202430] border border-gray-300 dark:border-white/10 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
+                        <select id="qmTypeFilter" onchange="renderQuotaManagerModelsTable()" class="px-3 py-2 rounded-xl bg-gemini-lightSurface dark:bg-[#202430] border border-gray-300 dark:border-white/10 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
+                            <option value="ALL">Tất cả loại model</option>
+                            <option value="Text">Text / Multimodal</option>
+                            <option value="Image">Image Generation</option>
+                            <option value="Live">Live / Realtime</option>
+                            <option value="Other">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-gray-100/80 dark:bg-[#1d202b] text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-white/10">
+                                    <th class="py-2.5 px-3 font-semibold">Bật</th>
+                                    <th class="py-2.5 px-3 font-semibold">Model &amp; ID</th>
+                                    <th class="py-2.5 px-3 font-semibold">Loại</th>
+                                    <th class="py-2.5 px-3 font-semibold">Context / Out</th>
+                                    <th class="py-2.5 px-3 font-semibold">RPM / TPM / RPD</th>
+                                    <th class="py-2.5 px-3 font-semibold text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="qmModelsTableBody" class="divide-y divide-gray-200/70 dark:divide-white/5">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Cấu hình thủ công -->
+                <div id="qmTabPanel-editor" class="hidden space-y-4">
+                    <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span>Mở <b>Google AI Studio &gt; Rate Limits</b> để xem chính xác thông số của từng model trong Project, sau đó nhập vào form bên dưới.</span>
+                        <button type="button" onclick="checkRateLimitsExternal()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black font-semibold shrink-0 transition-colors">
+                            Mở AI Studio Rate Limits ↗
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold mb-1 text-gray-500 dark:text-gray-400">Chọn Model cần cấu hình (thuộc Project đang chọn)</label>
+                            <select id="qmEditorModelSelect" onchange="loadModelIntoQuotaEditor(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-gemini-lightSurface dark:bg-[#202430] border border-gray-300 dark:border-white/15 text-sm font-medium focus:outline-none focus:border-blue-500">
+                            </select>
+                        </div>
+
+                        <!-- RPM -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-blue-400">RPM (Requests Per Minute)</label>
+                                <select id="qmMode-rpm" onchange="toggleQuotaFieldMode('rpm')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0 (Khóa / Không có quota)</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-rpm" min="1" step="1" placeholder="Nhập số nguyên (vd: 15)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                        </div>
+
+                        <!-- TPM -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-purple-400">TPM (Tokens Per Minute)</label>
+                                <select id="qmMode-tpm" onchange="toggleQuotaFieldMode('tpm')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0 (Khóa / Không có quota)</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-tpm" min="1" step="1" placeholder="Nhập số nguyên (vd: 250000)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                        </div>
+
+                        <!-- RPD -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-emerald-400">RPD (Requests Per Day)</label>
+                                <select id="qmMode-rpd" onchange="toggleQuotaFieldMode('rpd')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0 (Khóa / Không có quota)</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-rpd" min="1" step="1" placeholder="Nhập số nguyên (vd: 1500)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                        </div>
+
+                        <!-- Múi giờ reset RPD -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <label class="block text-xs font-bold text-amber-400">Chu kỳ Reset RPD (Múi giờ)</label>
+                            <select id="qmResetTimezone" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-xs sm:text-sm">
+                                <option value="America/Los_Angeles">00:00 Pacific Time (America/Los_Angeles - Mặc định Google)</option>
+                                <option value="UTC">00:00 UTC</option>
+                                <option value="Asia/Ho_Chi_Minh">00:00 Giờ Việt Nam (Asia/Ho_Chi_Minh)</option>
+                            </select>
+                            <p class="text-[11px] text-gray-400">Không tự reset theo giờ VN nếu chưa cấu hình.</p>
+                        </div>
+
+                        <!-- Context Window -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-cyan-400">Context Window (Input Limit)</label>
+                                <select id="qmMode-contextWindow" onchange="toggleQuotaFieldMode('contextWindow')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-contextWindow" min="1" step="1" placeholder="vd: 1048576" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                            <p id="qmApiContextHint" class="text-[11px] text-gray-400">Thông tin từ API: chưa có</p>
+                        </div>
+
+                        <!-- Output Token Limit -->
+                        <div class="p-3.5 rounded-2xl bg-gray-100/70 dark:bg-[#1b1e29] border border-gray-200 dark:border-white/10 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-pink-400">Output Token Limit</label>
+                                <select id="qmMode-outputTokenLimit" onchange="toggleQuotaFieldMode('outputTokenLimit')" class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-[#252a38] border border-gray-300 dark:border-white/15">
+                                    <option value="null">Chưa cấu hình (null)</option>
+                                    <option value="number">Số nguyên</option>
+                                    <option value="unlimited">Unlimited</option>
+                                    <option value="zero">0</option>
+                                </select>
+                            </div>
+                            <input type="number" id="qmVal-outputTokenLimit" min="1" step="1" placeholder="vd: 65536" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#14161d] border border-gray-300 dark:border-white/15 text-sm font-mono disabled:opacity-40">
+                            <p id="qmApiOutputHint" class="text-[11px] text-gray-400">Thông tin từ API: chưa có</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                        <button type="button" onclick="applyApiMetadataLimitsToEditor()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition-colors">
+                            Điền Context &amp; Output từ Metadata API
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="resetCurrentModelQuotaToNull()" class="px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-white/10 text-gray-400 transition-colors">
+                                Đặt về Chưa cấu hình (null)
+                            </button>
+                            <button type="button" onclick="saveQuotaEditorForm()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#3b66f5] hover:bg-blue-600 text-white shadow-sm transition-colors">
+                                Lưu cấu hình Model
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: Ngữ cảnh phiên hiện tại -->
+                <div id="qmTabPanel-context" class="hidden space-y-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                    <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 space-y-2">
+                        <div class="font-semibold text-purple-300">Cơ chế nhớ ngữ cảnh liền mạch</div>
+                        <p class="text-xs sm:text-sm">
+                            Mỗi cuộc trò chuyện lưu toàn bộ mảng lịch sử <code class="text-xs bg-white/10 px-1.5 py-0.5 rounded">contents</code> (bao gồm tin nhắn của bạn, câu trả lời của AI, hình ảnh và nội dung tài liệu đã gửi) trong IndexedDB trên trình duyệt. Để tránh tràn dung lượng, chỉ ảnh AI tạo gần nhất mới được gửi kèm lại ở các lượt sau.
+                        </p>
+                        <p id="modalContextDetail" class="text-xs font-semibold text-purple-400 pt-1">Phiên hiện tại: 0 tin nhắn trong bộ nhớ ngữ cảnh</p>
+                    </div>
+                </div>
+
+                <!-- TAB 4: DEBUG Routing & API Diagnostic Logs -->
+                <div id="qmTabPanel-debug" class="hidden space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-blue-500/10 border border-blue-500/25 text-xs">
+                        <span class="text-blue-300 font-medium">Chế độ chẩn đoán trực tiếp: Không tự đổi model, không tự ghi API Key.</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="copyLastDebugLog()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">Sao chép Log</button>
+                            <button type="button" onclick="clearDebugLogs()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300">Xóa Log</button>
+                        </div>
+                    </div>
+                    <div id="qmDebugLogsContainer" class="space-y-3 font-mono text-xs">
+                        <div class="p-4 rounded-2xl bg-black/30 text-gray-400 text-center">Chưa có request nào được gửi trong phiên này.</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+     <script>
         // ==========================================
         // 1. CONSTANTS & INDEXEDDB PERSISTENCE
         // ==========================================
