@@ -268,62 +268,62 @@
     <!-- KHUNG CHÍNH -->
     <main id="mainContent" class="flex-1 flex flex-col h-full relative min-w-0">
 
-        <!-- HEADER CHUẨN GEMINI -->
-        <header class="h-14 sm:h-16 px-3 sm:px-5 flex items-center justify-between shrink-0 z-20">
-            <div class="flex items-center gap-2 min-w-0">
-                <!-- Nút mở sidebar khi sidebar đang ẩn -->
+        <!-- HEADER: Căn giữa tuyệt đối nút chọn Model -->
+        <header class="h-14 sm:h-16 px-2.5 sm:px-5 grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2 shrink-0 z-20">
+            <!-- Cột trái: Menu -->
+            <div class="flex items-center justify-start min-w-0">
                 <button type="button" id="headerMenuBtn" onclick="toggleSidebar()" class="w-10 h-10 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover flex items-center justify-center shrink-0 transition-colors" title="Mở thanh bên">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
+            </div>
 
-                <!-- Logo Gemini + Dropdown chọn Model -->
-                <div class="relative min-w-0 flex items-center">
-                    <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="relative flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors max-w-[215px] sm:max-w-xs outline-none">
-                        <span class="text-lg font-medium tracking-tight text-gray-800 dark:text-[#e3e3e3] shrink-0">Gemini</span>
-                        <span id="currentModelBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-200/80 dark:bg-[#282a2c] text-gray-600 dark:text-gray-300 truncate">2.5 Flash</span>
-                        <span id="newModelDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Có model mới từ hãng"></span>
-                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
-                    </button>
+            <!-- Cột giữa: Model luôn nằm chính giữa trên cùng -->
+            <div class="relative flex items-center justify-center min-w-0">
+                <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-gemini-lightSidebar/80 dark:bg-gemini-darkSidebar/80 hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors max-w-[46vw] sm:max-w-[300px] outline-none" title="Chọn Model">
+                    <span class="hidden sm:inline text-sm font-medium tracking-tight text-gray-600 dark:text-gray-300 shrink-0">Gemini</span>
+                    <span id="currentModelBadge" class="text-xs sm:text-sm font-medium text-gray-900 dark:text-[#e3e3e3] truncate">2.5 Flash</span>
+                    <span id="newModelDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Có model mới từ hãng"></span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0"></i>
+                </button>
 
-                    <!-- Dropdown chọn Model -->
-                    <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto top-14 sm:top-full sm:mt-1.5 sm:w-80 rounded-2xl bg-white dark:bg-[#1e1f20] shadow-2xl border border-gray-200 dark:border-white/10 z-50 flex flex-col max-h-[72dvh] overflow-hidden">
-                        <div class="px-3.5 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
-                            <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chọn Model</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="fetchAvailableModels(true)" class="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-blue-500/10 transition-colors" title="Quét danh sách model từ API Key hiện tại">
-                                    <i id="refreshModelsIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                                    <span>Quét</span>
-                                </button>
-                                <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'models')" class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 hover:text-blue-500 dark:hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors" title="Chọn model hiển thị bên ngoài">
-                                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                                    <span>Lọc</span>
-                                </button>
-                            </div>
+                <!-- Dropdown chọn Model (căn giữa) -->
+                <div id="modelDropdown" class="hidden fixed left-3 right-3 sm:absolute sm:left-1/2 sm:right-auto sm:-translate-x-1/2 top-14 sm:top-full sm:mt-1.5 sm:w-80 rounded-2xl bg-white dark:bg-[#1e1f20] shadow-2xl border border-gray-200 dark:border-white/10 z-50 flex flex-col max-h-[72dvh] overflow-hidden">
+                    <div class="px-3.5 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
+                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chọn Model</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="fetchAvailableModels(true)" class="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-blue-500/10 transition-colors" title="Quét danh sách model từ API Key hiện tại">
+                                <i id="refreshModelsIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Quét</span>
+                            </button>
+                            <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'models')" class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 hover:text-blue-500 dark:hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors" title="Chọn model hiển thị bên ngoài">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                                <span>Lọc</span>
+                            </button>
                         </div>
+                    </div>
 
-                        <div id="modelListContainer" class="overflow-y-auto p-1.5 space-y-0.5 flex-1"></div>
+                    <div id="modelListContainer" class="overflow-y-auto p-1.5 space-y-0.5 flex-1"></div>
 
-                        <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/70 dark:bg-[#171819] shrink-0 space-y-2">
-                            <div id="modelDropdownSummary" class="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400 px-0.5">
-                                <span>Đang hiện 3/3 model</span>
-                                <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'models')" class="text-blue-500 hover:underline font-medium">Quản lý hiển thị</button>
-                            </div>
-                            <div class="flex gap-1.5">
-                                <input type="text" id="customModelInput" placeholder="Nhập model tuỳ ý (vd: gemini-2.5-pro)" onkeydown="if(event.key==='Enter') applyCustomModel()" class="w-full text-sm sm:text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-[#282a2c] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
-                                <button type="button" onclick="applyCustomModel()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shrink-0 transition-colors">Dùng</button>
-                            </div>
+                    <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/70 dark:bg-[#171819] shrink-0 space-y-2">
+                        <div id="modelDropdownSummary" class="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400 px-0.5">
+                            <span>Đang hiện 3/3 model</span>
+                            <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'models')" class="text-blue-500 hover:underline font-medium">Quản lý hiển thị</button>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="customModelInput" placeholder="Nhập model tuỳ ý (vd: gemini-2.5-pro)" onkeydown="if(event.key==='Enter') applyCustomModel()" class="w-full text-sm sm:text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-[#282a2c] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
+                            <button type="button" onclick="applyCustomModel()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shrink-0 transition-colors">Dùng</button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Góc phải Header: Đổi nhanh API Key & Tạo chat mới -->
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <div class="relative">
-                    <button type="button" id="apiQuickBtn" onclick="toggleApiQuickDropdown()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover border border-gray-200/80 dark:border-white/10 text-xs sm:text-sm font-medium transition-colors max-w-[155px] sm:max-w-[210px] outline-none" title="Đổi API Key nhanh">
+            <!-- Cột phải: Đổi nhanh API Key & Tạo chat mới -->
+            <div class="flex items-center justify-end gap-1 sm:gap-2 min-w-0">
+                <div class="relative min-w-0">
+                    <button type="button" id="apiQuickBtn" onclick="toggleApiQuickDropdown()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover border border-gray-200/80 dark:border-white/10 text-xs sm:text-sm font-medium transition-colors max-w-[104px] sm:max-w-[200px] outline-none" title="Đổi API Key nhanh">
                         <span id="apiDot" class="w-2 h-2 rounded-full shrink-0 bg-amber-400"></span>
-                        <span id="activeApiNameBadge" class="truncate">Chưa có API Key</span>
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 shrink-0"></i>
+                        <span id="activeApiNameBadge" class="truncate">API Key</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 shrink-0 hidden sm:inline"></i>
                     </button>
 
                     <!-- Menu chuyển đổi API Key nhanh -->
@@ -342,7 +342,7 @@
                     </div>
                 </div>
 
-                <button type="button" onclick="createNewChat()" class="w-9 h-9 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover flex items-center justify-center transition-colors md:hidden" title="Cuộc trò chuyện mới">
+                <button type="button" onclick="createNewChat()" class="w-9 h-9 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover flex items-center justify-center shrink-0 transition-colors md:hidden" title="Cuộc trò chuyện mới">
                     <i data-lucide="square-pen" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -420,18 +420,18 @@
                     <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-1.5 px-2 text-[16px] max-h-44 leading-relaxed text-gray-900 dark:text-[#e3e3e3] placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this); updateContextMeter();" onkeydown="handleInputKeydown(event)"></textarea>
 
                     <div class="flex items-center justify-between gap-2 pt-1">
-                        <div class="flex items-center gap-1">
+                        <div class="flex items-center gap-1 min-w-0">
                             <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.c,.cpp,.h,.xml,.yaml,.yml,.sql,.log" class="hidden" onchange="handleFileSelect(event)">
-                            <button type="button" onclick="document.getElementById('fileInput').click()" class="w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 transition-colors" title="Thêm ảnh hoặc tệp">
+                            <button type="button" onclick="document.getElementById('fileInput').click()" class="w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 transition-colors shrink-0" title="Thêm ảnh hoặc tệp">
                                 <i data-lucide="plus" class="w-5 h-5"></i>
                             </button>
 
-                            <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-9 px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors" title="Bật/Tắt chế độ tạo ảnh">
+                            <button type="button" id="imageModeBtn" onclick="toggleImageGenMode()" class="h-9 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors shrink-0" title="Bật/Tắt chế độ tạo ảnh">
                                 <i data-lucide="image" class="w-4 h-4"></i>
                                 <span class="hidden sm:inline">Tạo ảnh</span>
                             </button>
 
-                            <select id="thinkingModeSelect" onchange="setThinkingMode(this.value)" class="h-9 px-2.5 rounded-full bg-transparent hover:bg-black/5 dark:hover:bg-white/10 text-xs font-medium text-gray-600 dark:text-gray-300 focus:outline-none cursor-pointer" title="Mức độ tư duy (với model hỗ trợ Thinking)">
+                            <select id="thinkingModeSelect" onchange="setThinkingMode(this.value)" class="h-9 px-2 rounded-full bg-transparent hover:bg-black/5 dark:hover:bg-white/10 text-xs font-medium text-gray-600 dark:text-gray-300 focus:outline-none cursor-pointer max-w-[120px] sm:max-w-none" title="Mức độ tư duy (với model hỗ trợ Thinking)">
                                 <option value="auto" class="dark:bg-[#1e1f20]">Tư duy: Tự động</option>
                                 <option value="low" class="dark:bg-[#1e1f20]">Tư duy: Nhanh</option>
                                 <option value="medium" class="dark:bg-[#1e1f20]">Tư duy: Cân bằng</option>
@@ -439,8 +439,8 @@
                             </select>
 
                             <!-- Bộ đếm ngữ cảnh tự động tóm tắt & chống tràn 250k TPM -->
-                            <span id="contextMeterBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/5 text-[11px] font-mono text-gray-500 dark:text-gray-400" title="Ngữ cảnh gửi đi (tự động tóm tắt >120k token & giữ dưới 175k token)">
-                                ~0k tok
+                            <span id="contextMeterBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[10px] sm:text-[11px] font-mono text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap" title="Ngữ cảnh gửi đi (tự động tóm tắt >95k token & giữ dưới 140k token)">
+                                ~0k
                             </span>
                         </div>
 
@@ -520,7 +520,6 @@
 
             <!-- TAB 2: QUẢN LÝ HIỂN THỊ MODEL -->
             <div id="settingsTabModels" class="hidden flex-1 flex flex-col min-h-0 gap-3">
-                <!-- Tuỳ chọn tự động hiển thị model mới -->
                 <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-gray-100 dark:bg-[#282a2c] shrink-0">
                     <div class="min-w-0">
                         <div class="text-xs sm:text-sm font-medium">Tự động hiện model mới từ hãng</div>
@@ -529,7 +528,6 @@
                     <input type="checkbox" id="autoShowNewModelsToggle" onchange="toggleAutoShowNewModels(this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer shrink-0">
                 </div>
 
-                <!-- Thanh tìm kiếm & nút Quét -->
                 <div class="flex gap-2 shrink-0">
                     <div class="relative flex-1">
                         <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-2.5 pointer-events-none"></i>
@@ -541,7 +539,6 @@
                     </button>
                 </div>
 
-                <!-- Bộ lọc & thao tác nhanh -->
                 <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-1">
                         <button type="button" data-filter="all" onclick="setModelSettingsFilter('all')" class="model-filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors">Tất cả</button>
@@ -556,13 +553,10 @@
                     </div>
                 </div>
 
-                <!-- Số lượng tóm tắt -->
                 <div id="modelSettingsCounter" class="text-[11px] text-gray-500 dark:text-gray-400 px-0.5 shrink-0"></div>
 
-                <!-- Danh sách tick chọn Model -->
                 <div id="modelSettingsList" class="flex-1 overflow-y-auto space-y-1 pr-1 min-h-[160px]"></div>
 
-                <!-- Thêm model tuỳ chỉnh -->
                 <div class="flex gap-1.5 pt-2 border-t border-gray-200 dark:border-white/10 shrink-0">
                     <input type="text" id="settingsCustomModelInput" placeholder="Thêm model tuỳ chỉnh (vd: gemini-2.5-flash)" onkeydown="if(event.key==='Enter') applyCustomModelFromSettings()" class="flex-1 text-xs px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#282a2c] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-blue-500">
                     <button type="button" onclick="applyCustomModelFromSettings()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium shrink-0 transition-colors">Thêm</button>
@@ -604,6 +598,7 @@
         }
 
         function forceStopGeneration() {
+            state.runId++;
             if (state.abortController) {
                 try { state.abortController.abort(); } catch {}
                 state.abortController = null;
@@ -643,15 +638,16 @@
         ];
 
         const MAX_AUTO_CONTINUATIONS = 8;
-        // Giới hạn ngân sách ngữ cảnh gửi lên API (~175,000 token) để không bao giờ vượt trần 250k TPM Free Tier
-        const MAX_SAFE_CONTEXT_TOKENS = 175000;
-        const SUMMARY_TRIGGER_TOKENS = 120000;
-        const SUMMARY_KEEP_RECENT_MSGS = 6;
+        // Ngưỡng an toàn để không vượt trần 250k TPM kể cả khi tự động viết tiếp / retry ngay lập tức
+        const MAX_SAFE_CONTEXT_TOKENS = 140000;
+        const SUMMARY_TRIGGER_TOKENS = 95000;
+        const OLD_MSG_COMPACT_THRESHOLD = 5000;
+        const SUMMARY_KEEP_RECENT_MSGS = 4;
         const SUMMARY_MODEL = 'gemini-2.5-flash-lite';
         const MD_FENCE_OPEN_RE = /^[ \t]*(`{3,})([a-zA-Z0-9_+#.-]{0,20})[ \t]*$/;
         const MD_FENCE_CLOSE_RE = /^[ \t]*(`{3,})[ \t]*$/;
 
-        // IndexedDB lưu lịch sử trò chuyện bền vững (hỗ trợ ảnh/file lớn)
+        // IndexedDB lưu lịch sử trò chuyện bền vững
         const ChatDB = {
             dbName: 'GeminiAppDB',
             dbVersion: 1,
@@ -744,7 +740,8 @@
             editingIndex: null,
             isGenerating: false,
             userScrolledUp: false,
-            abortController: null
+            abortController: null,
+            runId: 0
         };
 
         function persistModelPrefs() {
@@ -802,17 +799,74 @@
             if (window.lucide) lucide.createIcons();
         }
 
+        // ============ XỬ LÝ LỖI API & RETRY DELAY ============
+        function stripErrorFooter(text) {
+            return String(text || '')
+                .replace(/\n*\s*(?:⚠️|⏳)\s*\*\*(?:Lỗi:|Hết hạn mức)[\s\S]*$/i, '')
+                .replace(/\n*\s*\*\[Đã dừng\]\*\s*$/i, '')
+                .trim();
+        }
+
+        function parseRetryDelaySec(res, errData) {
+            const header = res?.headers?.get('retry-after');
+            if (header && !Number.isNaN(Number(header))) {
+                return Math.max(1, Math.ceil(Number(header)));
+            }
+            const details = errData?.error?.details || [];
+            for (const d of details) {
+                if (d?.retryDelay) {
+                    const m = String(d.retryDelay).match(/([\d.]+)s/);
+                    if (m) return Math.max(1, Math.ceil(parseFloat(m[1])));
+                }
+            }
+            const msgMatch = String(errData?.error?.message || '').match(/retry in\s+([\d.]+)s/i);
+            if (msgMatch) return Math.max(1, Math.ceil(parseFloat(msgMatch[1])));
+            return 0;
+        }
+
+        function createApiError(res, errData, usedModel, usedKeyName, approxTokens) {
+            const rawMsg = errData?.error?.message || `HTTP ${res?.status || 'Error'}`;
+            const err = new Error(rawMsg);
+            err.status = res?.status || 0;
+            err.retrySec = parseRetryDelaySec(res, errData);
+            err.usedModel = usedModel;
+            err.usedKeyName = usedKeyName;
+            err.approxTokens = approxTokens;
+            return err;
+        }
+
+        function formatDisplayError(err, fallbackModel, fallbackKeyName, fallbackTokens) {
+            const usedModel = err.usedModel || fallbackModel;
+            const usedKey = err.usedKeyName || fallbackKeyName || 'API Key';
+            const approxTok = typeof err.approxTokens === 'number' ? err.approxTokens : fallbackTokens;
+            const tokStr = approxTok ? ` · ~${approxTok.toLocaleString()} tok gửi đi` : '';
+            const rawMsg = err.message || 'Lỗi không xác định';
+
+            if (err.status === 429 || /quota|rate.?limit|429|resource_exhausted/i.test(rawMsg)) {
+                const waitText = err.retrySec
+                    ? `Vui lòng chờ khoảng **${err.retrySec}s** rồi thử lại.`
+                    : 'Vui lòng chờ một lát rồi thử lại.';
+                const isTPM = /token|tpm|250/i.test(rawMsg);
+                const hint = isTPM
+                    ? 'Lý do: Vượt giới hạn **token/phút (TPM)**. App đã tự thu gọn lịch sử cũ; bạn có thể chờ hết cooldown hoặc mở cuộc trò chuyện mới nếu file quá nặng.'
+                    : 'Lý do: Chạm giới hạn lượt gọi (**RPM/RPD**). Nếu đổi model vẫn báo hết, có thể các model đó đang dùng **chung hạn mức Project/API Key** — hãy thử đổi sang API Key khác.';
+                return `⏳ **Hết hạn mức (429)** — Model: \`${usedModel}\` · Key: **${usedKey}**${tokStr}\n\n${waitText}\n\n${hint}\n\n> ${rawMsg}`;
+            }
+
+            return `⚠️ **Lỗi:** [\`${usedModel}\` · **${usedKey}**${tokStr}] ${rawMsg}`;
+        }
+
         // ============ ƯỚC LƯỢNG TOKEN, TÓM TẮT & CHỐNG TRÀN 250K ============
         function estimateTextTokens(str) {
             if (!str) return 0;
-            // Tiếng Việt + code thường tốn khoảng 1 token / 2.6 ký tự (ước lượng an toàn)
             return Math.ceil(String(str).length / 2.6);
         }
 
         function estimateMessageTokens(msg, compactOldCode = false) {
             let tokens = 16;
             if (msg.text) {
-                const txt = compactOldCode ? compactLargeCodeForHistory(msg.text) : msg.text;
+                const clean = stripErrorFooter(msg.text);
+                const txt = compactOldCode ? compactLargeCodeForHistory(clean) : clean;
                 tokens += estimateTextTokens(txt);
             }
             if (msg.attachments?.length) {
@@ -831,11 +885,10 @@
 
         function compactLargeCodeForHistory(text) {
             const raw = String(text || '');
-            // Nếu tin nhắn cũ trong lịch sử chứa đoạn code/HTML > 10.000 ký tự, rút gọn bớt phần giữa để không làm tràn 250k TPM
-            if (raw.length <= 10000) return raw;
-            const head = raw.slice(0, 3500);
-            const tail = raw.slice(-2500);
-            const omitted = raw.length - 6000;
+            if (raw.length <= OLD_MSG_COMPACT_THRESHOLD) return raw;
+            const head = raw.slice(0, 1800);
+            const tail = raw.slice(-1200);
+            const omitted = raw.length - 3000;
             return `${head}\n\n... [Đã tự động thu gọn ${omitted} ký tự code cũ trong lịch sử để tránh vượt 250k token/phút] ...\n\n${tail}`;
         }
 
@@ -850,7 +903,7 @@
             return total;
         }
 
-        async function ensureSessionSummary(session, upToIdx, apiKey) {
+        async function ensureSessionSummary(session, upToIdx, apiKey, fallbackModel, signal) {
             const keepFrom = Math.max(0, upToIdx - SUMMARY_KEEP_RECENT_MSGS);
             const older = session.messages.slice(0, keepFrom);
             if (older.length < 4) return;
@@ -860,15 +913,13 @@
             if (delta.length === 0) return;
 
             const deltaTokens = delta.reduce((sum, m) => sum + estimateMessageTokens(m, true), 0);
-            if (deltaTokens < 12000 && !session.summary) return;
+            if (deltaTokens < 10000 && !session.summary) return;
 
             const transcript = delta.map(m => {
-                const clean = compactLargeCodeForHistory(m.text || '')
-                    .replace(/\n*\s*⚠️\s*\*\*Lỗi:\*\*[\s\S]*$/i, '')
-                    .replace(/\n*\s*\*\[Đã dừng\]\*\s*$/i, '')
-                    .slice(0, 2500);
+                const clean = compactLargeCodeForHistory(stripErrorFooter(m.text || '')).slice(0, 2200);
                 return `${m.role === 'user' ? 'User' : 'Assistant'}: ${clean}`;
-            }).join('\n');
+            }).filter(line => !line.endsWith(': ')).join('\n');
+            if (!transcript) return;
 
             const prompt = [
                 'Hãy cập nhật bản tóm tắt ngắn gọn (tiếng Việt, gạch đầu dòng) cho cuộc trò chuyện kỹ thuật dưới đây.',
@@ -877,25 +928,30 @@
                 `Lượt mới cần gộp:\n${transcript}`
             ].filter(Boolean).join('\n\n');
 
-            try {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(SUMMARY_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
-                    signal: state.abortController?.signal
-                });
-                if (!res.ok) return;
-                const data = await res.json();
-                const summaryText = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
-                if (summaryText) {
-                    session.summary = summaryText.slice(0, 8000);
-                    session.summarizedUntilIdx = keepFrom;
-                    await saveSessions();
-                    showToast('Đã tự động tóm tắt lịch sử cũ để tiết kiệm ngữ cảnh', 'info');
+            const tryModels = [...new Set([SUMMARY_MODEL, fallbackModel].filter(Boolean))];
+            for (const mId of tryModels) {
+                if (signal?.aborted) return;
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
+                        signal
+                    });
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    const summaryText = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+                    if (summaryText) {
+                        session.summary = summaryText.slice(0, 8000);
+                        session.summarizedUntilIdx = keepFrom;
+                        await saveSessions();
+                        showToast('Đã tự động tóm tắt lịch sử cũ để tiết kiệm ngữ cảnh', 'info');
+                        return;
+                    }
+                } catch {
+                    if (signal?.aborted) return;
                 }
-            } catch {
-                // Fallback về sliding window + rút gọn code cũ
             }
         }
 
@@ -922,22 +978,23 @@
 
             const kVal = Math.round(effectiveTokens / 1000);
             const hasSummary = Boolean(session?.summary);
+            const isSmall = window.innerWidth < 640;
             if (effectiveTokens > MAX_SAFE_CONTEXT_TOKENS) {
-                badge.textContent = `~${kVal}k (tự nén ≤175k)`;
-                badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-500 text-[11px] font-mono';
+                badge.textContent = isSmall ? `~${kVal}k↓` : `~${kVal}k (tự nén ≤140k)`;
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[10px] sm:text-[11px] font-mono shrink-0 whitespace-nowrap';
             } else if (hasSummary) {
-                badge.textContent = `~${kVal}k · tóm tắt`;
-                badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-mono';
+                badge.textContent = isSmall ? `~${kVal}k✓` : `~${kVal}k · tóm tắt`;
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] sm:text-[11px] font-mono shrink-0 whitespace-nowrap';
             } else if (rawTokens > SUMMARY_TRIGGER_TOKENS) {
-                badge.textContent = `~${kVal}k (sắp tóm tắt)`;
-                badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-400 text-[11px] font-mono';
+                badge.textContent = isSmall ? `~${kVal}k*` : `~${kVal}k (sắp tóm tắt)`;
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 text-[10px] sm:text-[11px] font-mono shrink-0 whitespace-nowrap';
             } else {
-                badge.textContent = `~${kVal}k tok`;
-                badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/5 text-[11px] font-mono text-gray-500 dark:text-gray-400';
+                badge.textContent = isSmall ? `~${kVal}k` : `~${kVal}k tok`;
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-[10px] sm:text-[11px] font-mono text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap';
             }
         }
 
-        // ============ SIDEBAR (HOẠT ĐỘNG CHUẨN CẢ PC & MOBILE) ============
+        // ============ SIDEBAR ============
         function applySidebarState() {
             const sidebar = document.getElementById('sidebar');
             const headerMenuBtn = document.getElementById('headerMenuBtn');
@@ -969,7 +1026,7 @@
                 overlay.classList.toggle('hidden', !willOpen);
             }
         }
-        window.addEventListener('resize', applySidebarState);
+        window.addEventListener('resize', () => { applySidebarState(); updateContextMeter(); });
 
         // ============ THEME ============
         function initTheme() {
@@ -998,7 +1055,7 @@
                     badge.textContent = active.name || 'API Key';
                     dot.className = 'w-2 h-2 rounded-full shrink-0 bg-emerald-400';
                 } else {
-                    badge.textContent = 'Nhập API Key';
+                    badge.textContent = 'API Key';
                     dot.className = 'w-2 h-2 rounded-full shrink-0 bg-amber-400';
                 }
             }
@@ -1041,9 +1098,7 @@
         }
 
         function switchApiKey(id) {
-            if (state.isGenerating) {
-                forceStopGeneration();
-            }
+            if (state.isGenerating) forceStopGeneration();
             state.activeApiId = id;
             localStorage.setItem(STORAGE_KEYS.ACTIVE_API_ID, id);
             updateApiUI();
@@ -1442,9 +1497,7 @@
         }
 
         function selectModel(modelId) {
-            if (state.isGenerating) {
-                forceStopGeneration();
-            }
+            if (state.isGenerating) forceStopGeneration();
             state.model = String(modelId || '').replace(/^models\//, '').trim();
             localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
             updateModelBadgeUI();
@@ -1993,7 +2046,7 @@
             return chunk;
         }
 
-        // ============ HIỂN THỊ TIN NHẮN CHUẨN APP HÃNG ============
+        // ============ HIỂN THỊ TIN NHẮN ============
         function renderActiveSession() {
             const session = getCurrentSession();
             const welcome = document.getElementById('welcomeScreen');
@@ -2047,7 +2100,7 @@
                         ${attHtml}
                         ${bodyHtml}
                         <div class="flex items-center gap-1 opacity-70 md:opacity-0 group-hover:opacity-100 transition-opacity">
-                            ${userText ? `<button type="button" onclick="copyMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Sao chép toàn bộ"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>` : ''}
+                            ${userText ? `<button type="button" onclick="copyMessage(${idx}, this)" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Sao chép toàn bộ"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>` : ''}
                             <button type="button" onclick="editUserMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Chỉnh sửa"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>`;
@@ -2075,7 +2128,7 @@
                 const actionsHtml = !isStreaming ? `
                     <div class="flex items-center gap-1 mt-2 text-gray-400">
                         ${msg.text ? `<button type="button" onclick="copyMessage(${idx}, this)" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 hover:text-gray-700 dark:hover:text-gray-200 transition-colors" title="Sao chép"><i data-lucide="copy" class="w-4 h-4"></i></button>` : ''}
-                        <button type="button" onclick="retryModelMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 hover:text-gray-700 dark:hover:text-gray-200 transition-colors" title="Tạo lại câu trả lời"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+                        <button type="button" onclick="retryModelMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 hover:text-gray-700 dark:hover:text-gray-200 transition-colors" title="Thực hiện lại với model & key hiện tại"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
                         ${(msg.isTruncated || msg.hasError) ? `<button type="button" onclick="continueGeneration()" class="ml-1 px-3 py-1 rounded-full text-xs font-medium bg-blue-500/15 text-blue-400 hover:bg-blue-500/25">Viết tiếp</button>` : ''}
                     </div>` : '';
 
@@ -2108,7 +2161,9 @@
                 const match = code?.className?.match(/language-([\w+-]+)/);
                 const lang = match ? match[1] : 'code';
                 if (!skipHighlight && code && window.hljs) {
-                    try { hljs.highlightElement(code); } catch {}
+                    try {
+                        if (code.textContent.length <= 120000) hljs.highlightElement(code);
+                    } catch {}
                 }
                 const wrapper = document.createElement('div');
                 wrapper.className = 'code-block-wrapper';
@@ -2131,10 +2186,10 @@
             const btn = document.getElementById('imageModeBtn');
             const input = document.getElementById('promptInput');
             if (state.imageGenMode) {
-                btn.className = 'h-9 px-3 rounded-full bg-purple-500/20 text-purple-500 dark:text-purple-300 flex items-center gap-1.5 text-xs font-semibold transition-colors';
+                btn.className = 'h-9 px-2.5 sm:px-3 rounded-full bg-purple-500/20 text-purple-500 dark:text-purple-300 flex items-center gap-1.5 text-xs font-semibold transition-colors shrink-0';
                 input.placeholder = 'Mô tả hình ảnh bạn muốn tạo...';
             } else {
-                btn.className = 'h-9 px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors';
+                btn.className = 'h-9 px-2.5 sm:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors shrink-0';
                 input.placeholder = 'Hỏi Gemini';
             }
         }
@@ -2211,11 +2266,10 @@
                 ]
                 : [];
             const summaryTokens = summaryPrefix.reduce((sum, item) => sum + estimateTextTokens(item.parts[0].text), 0);
-            const budget = Math.max(20000, MAX_SAFE_CONTEXT_TOKENS - sysTokens - summaryTokens - extraTailTokens);
+            const budget = Math.max(15000, MAX_SAFE_CONTEXT_TOKENS - sysTokens - summaryTokens - extraTailTokens);
 
             const startFrom = Math.min(session?.summarizedUntilIdx || 0, Math.max(0, messagesSlice.length - 1));
 
-            // Duyệt ngược từ tin nhắn mới nhất về cũ nhất để giữ trọn ngữ cảnh mới trong ngưỡng an toàn 175k token
             const selected = [];
             let usedTokens = 0;
             let trimmedOld = false;
@@ -2223,8 +2277,9 @@
             for (let i = messagesSlice.length - 1; i >= startFrom; i--) {
                 const msg = messagesSlice[i];
                 const isLatestUserMsg = (i === messagesSlice.length - 1);
-                const msgTokens = estimateMessageTokens(msg, !isLatestUserMsg);
+                if (!isLatestUserMsg && msg.hasError && !stripErrorFooter(msg.text || '')) continue;
 
+                const msgTokens = estimateMessageTokens(msg, !isLatestUserMsg);
                 if (!isLatestUserMsg && usedTokens + msgTokens > budget) {
                     trimmedOld = true;
                     break;
@@ -2233,7 +2288,6 @@
                 selected.unshift({ msg, origIdx: i, isLatestUserMsg });
             }
 
-            // Đảm bảo lượt đầu gửi lên API luôn bắt đầu bằng role 'user' (yêu cầu của Gemini API)
             while (selected.length > 1 && selected[0].msg.role !== 'user') {
                 selected.shift();
                 trimmedOld = true;
@@ -2257,10 +2311,7 @@
                     msg.generatedImages.forEach(img => parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } }));
                 }
                 if (msg.text) {
-                    const cleanMsgText = msg.text
-                        .replace(/\n*\s*⚠️\s*\*\*Lỗi:\*\*[\s\S]*$/i, '')
-                        .replace(/\n*\s*\*\[Đã dừng\]\*\s*$/i, '')
-                        .trim();
+                    const cleanMsgText = stripErrorFooter(msg.text);
                     if (cleanMsgText) {
                         parts.push({ text: isLatestUserMsg ? cleanMsgText : compactLargeCodeForHistory(cleanMsgText) });
                     }
@@ -2270,6 +2321,17 @@
             });
 
             return [...summaryPrefix, ...msgContents];
+        }
+
+        function estimateContentsTokens(contents) {
+            let total = estimateTextTokens(state.systemInstruction);
+            for (const item of contents || []) {
+                for (const p of item.parts || []) {
+                    if (p.text) total += estimateTextTokens(p.text);
+                    else if (p.inlineData) total += 600;
+                }
+            }
+            return total;
         }
 
         async function sendMessage() {
@@ -2302,6 +2364,12 @@
                 updateEditingBanner();
             }
 
+            if (session.messages.length === 0) {
+                const titleSeed = text || attachments[0]?.name || 'Cuộc trò chuyện mới';
+                session.title = titleSeed.replace(/\s+/g, ' ').slice(0, 48);
+                renderSidebarHistory();
+            }
+
             session.messages.push({ role: 'user', text, attachments });
             session.messages.push({ role: 'model', text: '', thinkingText: '', generatedImages: [], isTruncated: false, hasError: false });
 
@@ -2309,9 +2377,7 @@
         }
 
         async function retryModelMessage(idx) {
-            if (state.isGenerating) {
-                forceStopGeneration();
-            }
+            if (state.isGenerating) forceStopGeneration();
             const session = getCurrentSession();
             if (!session || session.messages[idx]?.role !== 'model') return;
             session.messages = session.messages.slice(0, idx + 1);
@@ -2319,31 +2385,26 @@
         }
 
         async function continueGeneration() {
-            if (state.isGenerating) {
-                forceStopGeneration();
-            }
+            if (state.isGenerating) forceStopGeneration();
             const session = getCurrentSession();
             if (!session) return;
             const idx = session.messages.length - 1;
             const msg = session.messages[idx];
             if (msg?.role !== 'model') return;
 
-            if (msg.text) {
-                msg.text = msg.text
-                    .replace(/\n*\s*⚠️\s*\*\*Lỗi:\*\*[\s\S]*$/i, '')
-                    .replace(/\n*\s*\*\[Đã dừng\]\*\s*$/i, '')
-                    .trimEnd();
-            }
+            if (msg.text) msg.text = stripErrorFooter(msg.text);
             const shouldContinue = Boolean(msg.text && msg.text.length > 0);
             await executeTurn(session, idx, shouldContinue);
         }
 
         async function executeTurn(session, modelMsgIdx, continueExisting) {
-            const apiKey = getActiveApiKey();
+            const activeApiObj = getActiveApiObj();
+            const apiKey = (activeApiObj?.key || '').trim();
+            const usedKeyName = activeApiObj?.name || 'API Key';
+            const usedModel = state.model;
             if (!apiKey) { openApiModal(true, 'api'); return; }
 
             const modelMsg = session.messages[modelMsgIdx];
-            const userMsg = session.messages[modelMsgIdx - 1] || {};
             if (!continueExisting) {
                 modelMsg.text = '';
                 modelMsg.thinkingText = '';
@@ -2352,10 +2413,12 @@
             modelMsg.isTruncated = false;
             modelMsg.hasError = false;
 
+            const myRunId = ++state.runId;
+            const myController = new AbortController();
+            state.abortController = myController;
             state.isGenerating = true;
             requestWakeLock();
             state.userScrolledUp = false;
-            state.abortController = new AbortController();
             updateSendButtonUI();
             renderActiveSession();
 
@@ -2363,21 +2426,24 @@
             const markdownBox = lastEl?.querySelector('.markdown-body');
             const thinkingBox = lastEl?.querySelector('.thinking-container');
 
-            const isImageTask = state.imageGenMode || state.model.toLowerCase().includes('image') || state.model.toLowerCase().includes('imagen');
+            const isImageTask = state.imageGenMode || usedModel.toLowerCase().includes('image') || usedModel.toLowerCase().includes('imagen');
             const historySlice = session.messages.slice(0, modelMsgIdx);
-            const preTokens = estimatePayloadTokensForSession(session, modelMsgIdx);
-            if (!isImageTask && preTokens > SUMMARY_TRIGGER_TOKENS) {
-                if (markdownBox) markdownBox.innerHTML = `<span class="text-sm text-blue-400">Đang tóm tắt ngữ cảnh cũ...</span>`;
-                await ensureSessionSummary(session, modelMsgIdx, apiKey);
-            }
-
-            const extraTailTokens = continueExisting ? estimateTextTokens(modelMsg.text) + 120 : 0;
-            const contents = buildContentsPayload(session, historySlice, extraTailTokens);
+            let lastApproxTokens = estimatePayloadTokensForSession(session, modelMsgIdx);
 
             try {
+                if (!isImageTask && lastApproxTokens > SUMMARY_TRIGGER_TOKENS) {
+                    if (markdownBox) markdownBox.innerHTML = `<span class="text-sm text-blue-400">Đang tóm tắt ngữ cảnh cũ...</span>`;
+                    await ensureSessionSummary(session, modelMsgIdx, apiKey, usedModel, myController.signal);
+                    if (myController.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+                }
+
+                const extraTailTokens = continueExisting ? estimateTextTokens(modelMsg.text) + 120 : 0;
+                const contents = buildContentsPayload(session, historySlice, extraTailTokens);
+                lastApproxTokens = estimateContentsTokens(contents);
+
                 if (isImageTask) {
-                    const imgModel = state.model.toLowerCase().includes('image')
-                        ? state.model
+                    const imgModel = usedModel.toLowerCase().includes('image')
+                        ? usedModel
                         : (state.availableModels.find(m => m.id.toLowerCase().includes('image'))?.id || 'gemini-2.5-flash-image');
                     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imgModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
                     if (markdownBox) markdownBox.innerHTML = `<span class="text-sm text-purple-400">Đang tạo hình ảnh...</span>`;
@@ -2386,26 +2452,29 @@
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ contents, generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }),
-                        signal: state.abortController.signal
+                        signal: myController.signal
                     });
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw createApiError(res, data, imgModel, usedKeyName, lastApproxTokens);
                     for (const part of (data.candidates?.[0]?.content?.parts || [])) {
                         if (part.thought) continue;
                         if (part.text) modelMsg.text += part.text;
                         if (part.inlineData?.data) modelMsg.generatedImages.push({ mimeType: part.inlineData.mimeType || 'image/png', base64: part.inlineData.data });
                     }
                 } else {
-                    const modelMeta = state.availableModels.find(m => m.id === state.model);
+                    const modelMeta = state.availableModels.find(m => m.id === usedModel);
                     let thinkingIconInitialized = Boolean(thinkingBox?.querySelector('details'));
 
                     const streamCall = async (reqContents, isContinuationRound = false) => {
-                        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+                        const reqApproxTokens = estimateContentsTokens(reqContents);
+                        lastApproxTokens = reqApproxTokens;
+
+                        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(usedModel)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
                         const body = { contents: reqContents, generationConfig: { temperature: 0.7 } };
                         if (modelMeta?.outputTokenLimit && modelMeta.outputTokenLimit > 0) {
                             body.generationConfig.maxOutputTokens = modelMeta.outputTokenLimit;
                         }
-                        const thinkCfg = buildThinkingConfig(state.model);
+                        const thinkCfg = buildThinkingConfig(usedModel);
                         if (thinkCfg) body.generationConfig.thinkingConfig = thinkCfg;
                         if (state.systemInstruction) body.systemInstruction = { parts: [{ text: state.systemInstruction }] };
 
@@ -2413,11 +2482,11 @@
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(body),
-                            signal: state.abortController.signal
+                            signal: myController.signal
                         });
                         if (!res.ok) {
                             const errData = await res.json().catch(() => ({}));
-                            throw new Error(errData.error?.message || `HTTP ${res.status}`);
+                            throw createApiError(res, errData, usedModel, usedKeyName, reqApproxTokens);
                         }
 
                         const reader = res.body.getReader();
@@ -2429,6 +2498,7 @@
                         const baseText = modelMsg.text;
 
                         const updateLiveUI = (force = false) => {
+                            if (state.runId !== myRunId) return;
                             const now = Date.now();
                             if (!force && now - lastRender < 120) return;
                             lastRender = now;
@@ -2521,137 +2591,187 @@
                     modelMsg.isTruncated = finishReason === 'MAX_TOKENS';
                 }
             } catch (err) {
+                if (state.runId !== myRunId) return;
                 if (err.name === 'AbortError') {
                     modelMsg.text += (modelMsg.text ? '\n\n' : '') + '*[Đã dừng]*';
                     modelMsg.hasError = true;
                 } else {
-                    modelMsg.text += (modelMsg.text ? '\n\n' : '') + `⚠️ **Lỗi:** ${err.message}`;
+                    const errText = formatDisplayError(err, usedModel, usedKeyName, lastApproxTokens);
+                    modelMsg.text += (modelMsg.text ? '\n\n' : '') + errText;
                     modelMsg.hasError = true;
                 }
             } finally {
-                state.isGenerating = false;
-                releaseWakeLock();
-                state.abortController = null;
-                updateSendButtonUI();
-                if (session.title === 'Cuộc trò chuyện mới' && userMsg.text) {
-                    session.title = userMsg.text.trim().slice(0, 42);
-                }
                 session.updatedAt = Date.now();
                 await saveSessions();
-                renderSidebarHistory();
-                renderActiveSession();
-                updateContextMeter();
+                if (state.runId === myRunId) {
+                    state.isGenerating = false;
+                    state.abortController = null;
+                    releaseWakeLock();
+                    updateSendButtonUI();
+                    renderActiveSession();
+                }
             }
         }
 
-        // ============ TIỆN ÍCH ============
+        // ============ CHỈNH SỬA, SAO CHÉP, CUỘN & TIỆN ÍCH ============
+        function updateEditingBanner() {
+            const banner = document.getElementById('editingBanner');
+            if (!banner) return;
+            const active = state.editingIndex !== null;
+            banner.classList.toggle('hidden', !active);
+            banner.classList.toggle('flex', active);
+        }
+
         function editUserMessage(idx) {
-            if (state.isGenerating) return;
-            const msg = getCurrentSession()?.messages?.[idx];
+            const session = getCurrentSession();
+            const msg = session?.messages?.[idx];
             if (!msg || msg.role !== 'user') return;
-            state.editingIndex = idx;
-            state.pendingAttachments = [...(msg.attachments || [])];
-            renderAttachmentsPreview();
-            updateEditingBanner();
+            if (state.isGenerating) forceStopGeneration();
+
             const input = document.getElementById('promptInput');
-            input.value = msg.text || '';
-            autoResizeTextarea(input);
+            if (input) {
+                input.value = msg.text || '';
+                autoResizeTextarea(input);
+                input.focus();
+            }
+            state.pendingAttachments = Array.isArray(msg.attachments) ? [...msg.attachments] : [];
+            renderAttachmentsPreview();
+            state.editingIndex = idx;
+            updateEditingBanner();
             updateContextMeter();
-            input.focus();
         }
 
         function cancelEditMessage() {
             state.editingIndex = null;
             state.pendingAttachments = [];
             renderAttachmentsPreview();
-            updateEditingBanner();
             const input = document.getElementById('promptInput');
-            input.value = '';
-            autoResizeTextarea(input);
+            if (input) {
+                input.value = '';
+                autoResizeTextarea(input);
+            }
+            updateEditingBanner();
             updateContextMeter();
-        }
-
-        function updateEditingBanner() {
-            const b = document.getElementById('editingBanner');
-            if (!b) return;
-            b.classList.toggle('hidden', state.editingIndex === null);
-            b.classList.toggle('flex', state.editingIndex !== null);
         }
 
         function usePromptSuggestion(text) {
             const input = document.getElementById('promptInput');
+            if (!input) return;
             input.value = text;
             autoResizeTextarea(input);
-            updateContextMeter();
             input.focus();
+            updateContextMeter();
         }
 
-        function handleChatScroll() {
-            const c = document.getElementById('chatContainer');
-            const btn = document.getElementById('scrollToBottomBtn');
-            if (!c || !btn) return;
-            const far = (c.scrollHeight - c.scrollTop - c.clientHeight) > 120;
-            state.userScrolledUp = far;
-            btn.classList.toggle('hidden', !far);
+        async function writeTextToClipboard(text) {
+            if (navigator.clipboard?.writeText) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch {}
+            }
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                return ok;
+            } catch {
+                return false;
+            }
         }
 
-        function scrollToBottom(force = false) {
-            const c = document.getElementById('chatContainer');
-            if (!c) return;
-            if (force) state.userScrolledUp = false;
-            if (!state.userScrolledUp || force) c.scrollTop = c.scrollHeight;
-            handleChatScroll();
-        }
-
-        function copyMessage(idx, btn = null) {
-            const text = getCurrentSession()?.messages?.[idx]?.text || '';
-            if (!text) return;
-            navigator.clipboard.writeText(text).then(() => {
-                showToast('Đã sao chép!', 'success');
-                if (btn) {
-                    btn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>';
-                    refreshIcons();
-                    setTimeout(() => { btn.innerHTML = '<i data-lucide="copy" class="w-4 h-4"></i>'; refreshIcons(); }, 1500);
-                }
-            });
-        }
-
-        function copyCodeBlock(btn) {
-            const code = btn.closest('.code-block-wrapper')?.querySelector('pre code')?.textContent;
-            if (!code) return;
-            navigator.clipboard.writeText(code).then(() => {
-                btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i><span>Đã chép</span>';
+        async function copyMessage(idx, btn) {
+            const msg = getCurrentSession()?.messages?.[idx];
+            if (!msg?.text) return;
+            const ok = await writeTextToClipboard(msg.text);
+            if (!ok) { showToast('Không sao chép được', 'error'); return; }
+            showToast('Đã sao chép', 'success');
+            if (btn) {
+                const orig = btn.innerHTML;
+                btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i>';
                 refreshIcons();
-                setTimeout(() => { btn.innerHTML = '<i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Sao chép</span>'; refreshIcons(); }, 1500);
-            });
+                setTimeout(() => { btn.innerHTML = orig; refreshIcons(); }, 1200);
+            }
+        }
+
+        async function copyCodeBlock(btn) {
+            const wrapper = btn?.closest('.code-block-wrapper');
+            const codeEl = wrapper?.querySelector('pre code');
+            if (!codeEl) return;
+            const ok = await writeTextToClipboard(codeEl.textContent || '');
+            if (!ok) { showToast('Không sao chép được code', 'error'); return; }
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i><span>Đã chép</span>';
+            refreshIcons();
+            setTimeout(() => { btn.innerHTML = orig; refreshIcons(); }, 1400);
         }
 
         function downloadImage(msgIdx, imgIdx) {
             const img = getCurrentSession()?.messages?.[msgIdx]?.generatedImages?.[imgIdx];
-            if (!img) return;
+            if (!img?.base64) return;
+            const ext = (img.mimeType || 'image/png').split('/')[1] || 'png';
             const a = document.createElement('a');
-            a.href = `data:${img.mimeType};base64,${img.base64}`;
-            a.download = `gemini-image-${Date.now()}.png`;
+            a.href = `data:${img.mimeType || 'image/png'};base64,${img.base64}`;
+            a.download = `gemini-${Date.now()}.${ext}`;
+            document.body.appendChild(a);
             a.click();
+            document.body.removeChild(a);
         }
 
-        function showToast(msg, type = 'info') {
-            const box = document.getElementById('toastContainer');
-            if (!box) return;
-            const colors = {
+        function handleChatScroll() {
+            const el = document.getElementById('chatContainer');
+            const btn = document.getElementById('scrollToBottomBtn');
+            if (!el) return;
+            const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+            state.userScrolledUp = distance > 120;
+            btn?.classList.toggle('hidden', distance <= 160);
+        }
+
+        function scrollToBottom(force = false) {
+            const el = document.getElementById('chatContainer');
+            if (!el) return;
+            if (!force && state.userScrolledUp) return;
+            el.scrollTop = el.scrollHeight;
+            if (force) {
+                state.userScrolledUp = false;
+                document.getElementById('scrollToBottomBtn')?.classList.add('hidden');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const styles = {
                 success: 'bg-emerald-600 text-white',
                 error: 'bg-red-600 text-white',
-                info: 'bg-[#282a2c] text-gray-100 border border-white/10'
+                info: 'bg-gray-900/95 dark:bg-[#282a2c] text-white border border-white/10'
             };
-            const el = document.createElement('div');
-            el.className = `px-4 py-2 rounded-full text-xs sm:text-sm font-medium shadow-xl transition-all ${colors[type] || colors.info}`;
-            el.textContent = msg;
-            box.appendChild(el);
-            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 2500);
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-2 rounded-full text-xs font-medium shadow-xl transition-all duration-200 opacity-0 -translate-y-2 ${styles[type] || styles.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', '-translate-y-2');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 220);
+            }, 2600);
         }
 
         function escapeHtml(str) {
-            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
     </script>
 </body>
