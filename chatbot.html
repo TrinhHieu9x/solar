@@ -3564,41 +3564,57 @@
                         scrollToBottom();
                     };
 
-                    const processSSELine = (line) => {
-                        const trimmed = line.trim();
-                        if (!trimmed.startsWith('data: ')) return;
-                        const jsonStr = trimmed.slice(6);
-                        if (jsonStr === '[DONE]') return;
-                        try {
-                            const parsed = JSON.parse(jsonStr);
-                            if (parsed.usageMetadata) {
-                                latestUsageMetadata = parsed.usageMetadata;
-                                debugEntry.response.rawBody = { usageMetadata: parsed.usageMetadata };
-                            }
-                            const candidate = parsed.candidates?.[0];
-                            if (candidate) {
-                                if (candidate.finishReason) {
-                                    finishReasonInThisCall = candidate.finishReason;
-                                }
-                                const parts = candidate.content?.parts || [];
-                                for (const part of parts) {
-                                    if (part.text) {
-                                        hasReceivedPartialContent = true;
-                                        receivedTextInThisCall += part.text;
-                                        if (isContinuation) {
-                                            modelMessageObj.text = mergeContinuationText(baseBeforeThisCall, receivedTextInThisCall);
-                                        } else {
-                                            modelMessageObj.text = baseBeforeThisCall + receivedTextInThisCall;
-                                        }
-                                    }
-                                }
-                                if (candidate.finishReason === 'MAX_TOKENS') {
-                                    modelMessageObj.isTruncated = true;
-                                }
-                                renderLiveStreamUI(false);
-                            }
-                        } catch (e) {}
-                    };
+        const processSSELine = (line) => {
+    const trimmed = line.trim();
+    if (!/^data:\s*/.test(trimmed)) return;
+    const jsonStr = trimmed.replace(/^data:\s*/, '');
+    if (!jsonStr || jsonStr === '[DONE]') return;
+
+    let parsed;
+    try {
+        parsed = JSON.parse(jsonStr);
+    } catch (e) {
+        console.warn('SSE JSON parse error:', e, jsonStr);
+        return;
+    }
+
+    if (parsed.error) {
+        const err = new Error(parsed.error.message || `API Error ${parsed.error.code || ''}`);
+        err.status = parsed.error.code || 500;
+        err.diagnostic = parseGoogleApiErrorDiagnostics(err.status, JSON.stringify(parsed));
+        throw err;
+    }
+
+    if (parsed.promptFeedback?.blockReason) {
+        const err = new Error(`Nội dung bị chặn (${parsed.promptFeedback.blockReason}).`);
+        err.status = 400;
+        throw err;
+    }
+
+    if (parsed.usageMetadata) {
+        latestUsageMetadata = parsed.usageMetadata;
+        debugEntry.response.rawBody = { usageMetadata: parsed.usageMetadata };
+    }
+
+    const candidate = parsed.candidates?.[0];
+    if (!candidate) return;
+    if (candidate.finishReason) finishReasonInThisCall = candidate.finishReason;
+
+    const parts = candidate.content?.parts || [];
+    for (const part of parts) {
+        if (part.thought) continue; // Không trộn suy nghĩ nội bộ vào câu trả lời
+        if (part.text) {
+            hasReceivedPartialContent = true;
+            receivedTextInThisCall += part.text;
+            modelMessageObj.text = isContinuation
+                ? mergeContinuationText(baseBeforeThisCall, receivedTextInThisCall)
+                : baseBeforeThisCall + receivedTextInThisCall;
+        }
+    }
+    if (candidate.finishReason === 'MAX_TOKENS') modelMessageObj.isTruncated = true;
+    renderLiveStreamUI(false);
+};
+
 
                     while (true) {
                         const { done, value } = await reader.read();
