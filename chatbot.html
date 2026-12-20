@@ -628,6 +628,8 @@
         ];
 
         const MAX_AUTO_CONTINUATIONS = 8;
+        const MD_FENCE_OPEN_RE = /^[ \t]*(`{3,})([a-zA-Z0-9_+#.-]{0,20})[ \t]*$/;
+        const MD_FENCE_CLOSE_RE = /^[ \t]*(`{3,})[ \t]*$/;
 
         // IndexedDB lưu lịch sử trò chuyện bền vững (hỗ trợ ảnh/file lớn)
         const ChatDB = {
@@ -1587,19 +1589,16 @@
             if (!t) return false;
             return /^(\s{2,}|\t)/.test(line)
                 || /^[)}\]"'`,;]+$/.test(t)
-                || /^[\w.-]+\s*[:=]\s*[^]/.test(t)
+                || /^[\w.-]+\s*[:=]\s*.+/.test(t)
                 || /<\/?[a-z][\w-]*[^>]*>/i.test(t)
                 || /[(){}[\]]/.test(t);
         }
-
-        const MD_FENCE_OPEN_RE = /^[ \t]*(`{3,})([a-zA-Z0-9_+#.-]{0,20})[ \t]*$/;
-        const MD_FENCE_CLOSE_RE = /^[ \t]*(`{3,})[ \t]*$/;
 
         function splitPlainTextAndRawCode(chunk) {
             const text = String(chunk || '').replace(/\r\n/g, '\n');
             if (!text.trim()) return [];
 
-            // 1) Tách tài liệu HTML dán trực tiếp (dùng lần đóng </html> cuối cùng để không dính chuỗi JS bên trong)
+            // 1) Tách tài liệu HTML dán trực tiếp (dùng thẻ đóng </html> cuối cùng để không bị cắt giữa chừng)
             const htmlStartMatch = text.match(/<!DOCTYPE\s+html|<html[\s>]/i);
             if (htmlStartMatch && typeof htmlStartMatch.index === 'number') {
                 const startIdx = htmlStartMatch.index;
@@ -1689,12 +1688,11 @@
             if (!raw.trim()) return [];
 
             const lines = raw.split('\n');
-            // Kiểm tra fence Markdown hợp lệ: chỉ tính khi dấu mở nằm RIÊNG 1 dòng ở đầu dòng
-            const firstNonEmpty = lines.find(l => l.trim()) || '';
-            const startsWithFence = MD_FENCE_OPEN_RE.test(firstNonEmpty);
+            const firstFenceLineIdx = lines.findIndex(l => MD_FENCE_OPEN_RE.test(l));
+            const htmlLineIdx = lines.findIndex(l => /<!DOCTYPE\s+html|<html[\s>]/i.test(l));
 
-            // Nếu là file HTML dán thẳng (không bọc fence), tách thẳng để backtick bên trong JS không phá vỡ khối code
-            if (!startsWithFence && /<!DOCTYPE\s+html|<html[\s>]/i.test(raw) && /<\/html>/i.test(raw)) {
+            // Nếu HTML dán thẳng xuất hiện trước mọi dòng mở fence -> tách trực tiếp để backtick trong JS không phá vỡ code
+            if (htmlLineIdx !== -1 && /<\/html>/i.test(raw) && (firstFenceLineIdx === -1 || htmlLineIdx < firstFenceLineIdx)) {
                 return splitPlainTextAndRawCode(raw);
             }
 
@@ -1754,12 +1752,14 @@
             const lineCount = cleanCode.split('\n').length;
             const langLabel = (lang || detectCodeLanguage(cleanCode) || 'code').toLowerCase();
             let highlighted = '';
-            if (cleanCode.length <= 50000 && window.hljs) {
+            if (window.hljs) {
                 try {
-                    if (langLabel !== 'code' && hljs.getLanguage(langLabel)) {
+                    if (langLabel !== 'code' && hljs.getLanguage(langLabel) && cleanCode.length <= 120000) {
                         highlighted = hljs.highlight(cleanCode, { language: langLabel, ignoreIllegals: true }).value;
-                    } else {
+                    } else if (cleanCode.length <= 30000) {
                         highlighted = hljs.highlightAuto(cleanCode).value;
+                    } else {
+                        highlighted = escapeHtml(cleanCode);
                     }
                 } catch {
                     highlighted = escapeHtml(cleanCode);
@@ -1782,6 +1782,46 @@
                     </div>
                     <pre><code class="hljs language-${escapeHtml(langLabel)}">${highlighted}</code></pre>
                 </div>`;
+        }
+
+        // ============ HỖ TRỢ TỰ ĐỘNG VIẾT TIẾP LIỀN MẠCH ============
+        function hasUnclosedCodeFence(text) {
+            const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+            let inFence = false;
+            let fenceLen = 0;
+            for (const line of lines) {
+                if (!inFence) {
+                    const m = line.match(MD_FENCE_OPEN_RE);
+                    if (m) { inFence = true; fenceLen = m[1].length; }
+                } else {
+                    const m = line.match(MD_FENCE_CLOSE_RE);
+                    if (m && m[1].length >= fenceLen) { inFence = false; fenceLen = 0; }
+                }
+            }
+            return inFence;
+        }
+
+        function sanitizeContinuationChunk(existingText, incomingChunk) {
+            let chunk = String(incomingChunk || '');
+            if (!chunk) return '';
+
+            // Nếu đoạn trước đang dở trong khối code mà AI tự mở lại fence ở đầu đoạn nối -> loại bỏ phần mở lặp
+            if (hasUnclosedCodeFence(existingText)) {
+                const dupFence = chunk.match(/^(?:[^\n]{0,100}\r?\n)?[ \t]*`{3,}[a-zA-Z0-9_+#.-]*[ \t]*\r?\n/);
+                if (dupFence) chunk = chunk.slice(dupFence[0].length);
+            }
+
+            // Cắt phần trùng lặp giữa cuối đoạn cũ và đầu đoạn mới (tối đa 600 ký tự)
+            const maxOverlap = Math.min(600, existingText.length, chunk.length);
+            for (let len = maxOverlap; len >= 12; len--) {
+                const suffix = existingText.slice(-len);
+                if (!suffix.trim()) continue;
+                if (chunk.startsWith(suffix)) {
+                    chunk = chunk.slice(len);
+                    break;
+                }
+            }
+            return chunk;
         }
 
         // ============ HIỂN THỊ TIN NHẮN CHUẨN APP HÃNG ============
@@ -1949,7 +1989,7 @@
         }
 
         function handleInputKeydown(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
                 e.preventDefault();
                 if (!state.isGenerating) sendMessage();
             }
@@ -2059,46 +2099,6 @@
             if (session.messages[idx]?.role !== 'model') return;
             await executeTurn(session, idx, true);
         }
-        
-                function hasUnclosedCodeFence(text) {
-            const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
-            let inFence = false;
-            let fenceLen = 0;
-            for (const line of lines) {
-                if (!inFence) {
-                    const m = line.match(MD_FENCE_OPEN_RE);
-                    if (m) { inFence = true; fenceLen = m[1].length; }
-                } else {
-                    const m = line.match(MD_FENCE_CLOSE_RE);
-                    if (m && m[1].length >= fenceLen) { inFence = false; fenceLen = 0; }
-                }
-            }
-            return inFence;
-        }
-
-        function sanitizeContinuationChunk(existingText, incomingChunk) {
-            let chunk = String(incomingChunk || '');
-            if (!chunk) return '';
-
-            // Nếu phần trước đang dở khối code mà AI tự mở lại fence ở đầu đoạn nối -> bỏ phần mở lặp
-            if (hasUnclosedCodeFence(existingText)) {
-                const dupFence = chunk.match(/^(?:[^\n]{0,100}\r?\n)?[ \t]*`{3,}[a-zA-Z0-9_+#.-]*[ \t]*\r?\n/);
-                if (dupFence) chunk = chunk.slice(dupFence[0].length);
-            }
-
-            // Cắt phần trùng lặp giữa cuối đoạn cũ và đầu đoạn mới (tối đa 600 ký tự)
-            const maxOverlap = Math.min(600, existingText.length, chunk.length);
-            for (let len = maxOverlap; len >= 12; len--) {
-                const suffix = existingText.slice(-len);
-                if (!suffix.trim()) continue;
-                if (chunk.startsWith(suffix)) {
-                    chunk = chunk.slice(len);
-                    break;
-                }
-            }
-            return chunk;
-        }
-
 
         async function executeTurn(session, modelMsgIdx, continueExisting) {
             const apiKey = getActiveApiKey();
@@ -2150,6 +2150,8 @@
                     }
                 } else {
                     const modelMeta = state.availableModels.find(m => m.id === state.model);
+                    let thinkingIconInitialized = Boolean(thinkingBox?.querySelector('details'));
+
                     const streamCall = async (reqContents, isContinuationRound = false) => {
                         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
                         const body = { contents: reqContents, generationConfig: { temperature: 0.7 } };
@@ -2192,6 +2194,10 @@
                                         </summary>
                                         <div class="px-3.5 pb-3 pt-1 text-xs text-gray-600 dark:text-gray-400 whitespace-pre-wrap leading-relaxed border-t border-gray-200/50 dark:border-white/5">${escapeHtml(modelMsg.thinkingText)}</div>
                                     </details>`;
+                                if (!thinkingIconInitialized) {
+                                    thinkingIconInitialized = true;
+                                    refreshIcons();
+                                }
                             }
                             if (markdownBox) {
                                 markdownBox.innerHTML = renderMarkdown(modelMsg.text, !force) || '<span class="text-sm text-gray-400">Đang suy nghĩ...</span>';
@@ -2247,10 +2253,12 @@
                         ? [...contents, { role: 'model', parts: [{ text: modelMsg.text }] }, { role: 'user', parts: [{ text: buildContinuePrompt(modelMsg.text) }] }]
                         : contents;
 
+                    let prevWasContinue = continueExisting;
                     let { finishReason, addedChars } = await streamCall(reqContents, continueExisting);
                     let rounds = 0;
+
                     while (finishReason === 'MAX_TOKENS' && rounds < MAX_AUTO_CONTINUATIONS) {
-                        if (rounds > 0 && addedChars === 0) break; // Dừng ngay nếu model đốt hết token mà không thêm chữ nào
+                        if (prevWasContinue && addedChars === 0) break;
                         rounds++;
                         showToast(`Đang tự động viết tiếp (lần ${rounds}/${MAX_AUTO_CONTINUATIONS})...`, 'info');
                         const nextContents = [
@@ -2258,10 +2266,11 @@
                             { role: 'model', parts: [{ text: modelMsg.text }] },
                             { role: 'user', parts: [{ text: buildContinuePrompt(modelMsg.text) }] }
                         ];
+                        prevWasContinue = true;
                         ({ finishReason, addedChars } = await streamCall(nextContents, true));
                     }
                     modelMsg.isTruncated = finishReason === 'MAX_TOKENS';
-             }
+                }
             } catch (err) {
                 if (err.name === 'AbortError') {
                     modelMsg.text += (modelMsg.text ? '\n\n' : '') + '*[Đã dừng]*';
