@@ -182,6 +182,40 @@
             font-size: 0.8rem;
             padding: 0.85rem 1rem !important;
         }
+        /* Làm phẳng & bỏ khung viền sáng khi chọn model trong dropdown */
+        #modelListContainer > button,
+        #modelListContainer > div {
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+            --tw-ring-shadow: 0 0 #0000 !important;
+            --tw-ring-offset-shadow: 0 0 #0000 !important;
+            border-radius: 0.75rem !important;
+            transition: background-color 0.15s ease;
+        }
+        
+        /* Chuyển nền xanh đậm của mục đang chọn thành nền xám mờ tinh tế */
+        #modelListContainer > button[class*="bg-blue"],
+        #modelListContainer > div[class*="bg-blue"],
+        #modelListContainer > button[class*="border-blue"],
+        #modelListContainer > div[class*="border-blue"] {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        
+        /* Hiệu ứng khi di chuột hoặc chạm vào các model khác */
+        #modelListContainer > button:hover,
+        #modelListContainer > div:hover {
+            background-color: rgba(255, 255, 255, 0.05) !important;
+        }
+        
+        /* Làm gọn nút chọn model trên thanh Header */
+        #modelSelectorBtn {
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+            --tw-ring-shadow: 0 0 #0000 !important;
+        }
+
     </style>
 </head>
 <body class="bg-gemini-lightBg dark:bg-gemini-darkBg text-gray-900 dark:text-[#e3e3e3] flex overflow-hidden transition-colors duration-200 selection:bg-blue-500/30">
