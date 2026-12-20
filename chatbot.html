@@ -144,6 +144,7 @@
             background-color: rgba(156, 163, 175, 0.18);
         }
 
+        /* Khung code dùng chung cho cả AI & tin nhắn người dùng */
         .code-block-wrapper {
             width: 100%;
             margin: 0.9rem 0;
@@ -151,19 +152,35 @@
             overflow: hidden;
             background-color: #1e1f20;
             border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #e3e3e3;
+            text-align: left;
         }
-        .markdown-body pre {
+        .code-block-wrapper pre {
             margin: 0;
-            overflow-x: auto;
+            overflow: auto;
             max-height: 70dvh;
             background-color: #18191a !important;
         }
-        .markdown-body pre code {
+        .code-block-wrapper pre code {
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.85rem;
+            line-height: 1.6;
             padding: 1rem !important;
             display: block;
             background: transparent !important;
+            white-space: pre;
+            word-break: normal;
+            overflow-wrap: normal;
+        }
+        .user-code-block {
+            margin: 0;
+        }
+        .user-code-block pre {
+            max-height: 40dvh;
+        }
+        .user-code-block pre code {
+            font-size: 0.8rem;
+            padding: 0.85rem 1rem !important;
         }
     </style>
 </head>
@@ -531,15 +548,12 @@
     </div>
 
     <script>
-    
-    
-    let wakeLockSentinel = null;
+        let wakeLockSentinel = null;
 
         async function requestWakeLock() {
             if (!('wakeLock' in navigator) || wakeLockSentinel) return;
             try {
                 const sentinel = await navigator.wakeLock.request('screen');
-                // Nếu AI đã trả lời xong đúng lúc vừa xin quyền xong thì nhả ngay
                 if (!state.isGenerating) {
                     await sentinel.release();
                     return;
@@ -548,11 +562,9 @@
                 sentinel.addEventListener('release', () => {
                     if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
                 });
-            } catch {
-                // Bỏ qua nếu thiết bị đang bật tiết kiệm pin hoặc trình duyệt từ chối
-            }
+            } catch {}
         }
-        
+
         async function releaseWakeLock() {
             if (!wakeLockSentinel) return;
             try {
@@ -561,8 +573,7 @@
                 await sentinel.release();
             } catch {}
         }
-        
-        // Tự xin giữ sáng lại nếu người dùng chuyển tab rồi quay lại khi AI vẫn đang trả lời
+
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible' && state.isGenerating) {
                 requestWakeLock();
@@ -635,7 +646,6 @@
             }
         };
 
-        // Hàm đọc JSON an toàn từ localStorage
         function readJsonStorage(key, fallback) {
             try {
                 const raw = localStorage.getItem(key);
@@ -1521,6 +1531,198 @@
             refreshIcons();
         }
 
+        // ============ TÁCH & HIỂN THỊ CODE TRONG TIN NHẮN NGƯỜI DÙNG ============
+        function detectCodeLanguage(code) {
+            const s = String(code || '').trim();
+            if (/<!doctype\s+html|<html[\s>]|<\/html>|<\/body>|<\/div>/i.test(s)) return 'html';
+            if (/<\?php/i.test(s)) return 'php';
+            if (/^\s*[\[{]/.test(s)) {
+                try { JSON.parse(s); return 'json'; } catch {}
+            }
+            if (/#include\s*<|std::|printf\s*\(|int\s+main\s*\(/.test(s)) return 'cpp';
+            if (/^\s*(SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|CREATE\s+TABLE|ALTER\s+TABLE)\b/im.test(s)) return 'sql';
+            if (/^\s*(def\s+\w+\s*\(|from\s+[\w.]+\s+import|import\s+\w+|if\s+__name__\s*==)/m.test(s)) return 'python';
+            if (/\b(const|let|var|function|async|await|document\.|window\.|console\.log)\b|=>/.test(s)) return 'javascript';
+            if (/^\s*([.#@]?[\w-]+\s*\{[^}]*:[^}]*\}|@(media|keyframes|import))/m.test(s)) return 'css';
+            if (/^\s*public\s+(class|static\s+void\s+main)\b/m.test(s)) return 'java';
+            if (/^\s*(#!\/bin\/(ba)?sh|sudo\s+|apt(-get)?\s+|npm\s+|git\s+|curl\s+)/m.test(s)) return 'bash';
+            return 'code';
+        }
+
+        function isStrongCodeLine(line) {
+            const t = line.trim();
+            if (!t) return false;
+            return /^(<!DOCTYPE\b|<\/?[a-z][\w:-]*(\s|>|\/)|import\s+|export\s+|from\s+\S+\s+import|const\s+|let\s+|var\s+|function\b|async\s+function|class\s+|def\s+|return\b|#include\b|using\s+namespace|public\s+|private\s+|protected\s+|void\s+|int\s+\w+\s*[=(]|<\?php|SELECT\s+|INSERT\s+INTO|UPDATE\s+|DELETE\s+FROM|CREATE\s+TABLE|@(media|keyframes|import)|console\.log|document\.|window\.|printf\s*\(|print\s*\(|\/\/|\/\*|\*\/|<!--)/i.test(t)
+                || /[{}];?\s*$/.test(t)
+                || /;\s*$/.test(t)
+                || /(=>|===|!==|&&|\|\||::|->|\/>)/.test(t);
+        }
+
+        function isWeakCodeLine(line) {
+            const t = line.trim();
+            if (!t) return false;
+            return /^(\s{2,}|\t)/.test(line)
+                || /^[)}\]"'`,;]+$/.test(t)
+                || /^[\w.-]+\s*[:=]\s*[^]/.test(t)
+                || /<\/?[a-z][\w-]*[^>]*>/i.test(t)
+                || /[(){}[\]]/.test(t);
+        }
+
+        function splitPlainTextAndRawCode(chunk) {
+            const text = String(chunk || '').replace(/\r\n/g, '\n');
+            if (!text.trim()) return [];
+
+            // 1) Ưu tiên tách tài liệu HTML dán trực tiếp (kể cả cùng dòng với câu hỏi)
+            const htmlStartMatch = text.match(/<!DOCTYPE\s+html|<html[\s>]/i);
+            if (htmlStartMatch && typeof htmlStartMatch.index === 'number') {
+                const startIdx = htmlStartMatch.index;
+                const before = text.slice(0, startIdx).trim();
+                const rest = text.slice(startIdx);
+                const hasMoreTags = /<\/(html|head|body|script|style|div|main|section)>/i.test(rest) || (rest.match(/<[a-z][\w-]*[\s>]/gi) || []).length >= 3;
+                if (hasMoreTags) {
+                    const out = [];
+                    if (before) out.push({ type: 'text', content: before });
+                    const closeHtml = rest.match(/<\/html>\s*/i);
+                    if (closeHtml && typeof closeHtml.index === 'number') {
+                        const endIdx = closeHtml.index + closeHtml[0].length;
+                        const codePart = rest.slice(0, endIdx).trim();
+                        const after = rest.slice(endIdx).trim();
+                        out.push({ type: 'code', lang: 'html', content: codePart });
+                        if (after) out.push(...splitPlainTextAndRawCode(after));
+                    } else {
+                        out.push({ type: 'code', lang: 'html', content: rest.trim() });
+                    }
+                    return out;
+                }
+            }
+
+            // 2) JSON nhiều dòng hoặc dài
+            const trimmed = text.trim();
+            if (/^[\[{][\s\S]*[\]}]$/.test(trimmed) && (trimmed.includes('\n') || trimmed.length >= 80)) {
+                try {
+                    JSON.parse(trimmed);
+                    return [{ type: 'code', lang: 'json', content: trimmed }];
+                } catch {}
+            }
+
+            // 3) Nhận diện code theo dòng
+            const lines = text.split('\n');
+            if (lines.length < 3) return [{ type: 'text', content: trimmed }];
+
+            let strongCount = 0;
+            let weakCount = 0;
+            let firstStrong = -1;
+            let lastCodeIdx = -1;
+            const flags = lines.map((line, i) => {
+                const strong = isStrongCodeLine(line);
+                const weak = isWeakCodeLine(line);
+                if (strong) {
+                    strongCount++;
+                    if (firstStrong === -1) firstStrong = i;
+                }
+                if (strong || weak) {
+                    weakCount++;
+                    lastCodeIdx = i;
+                }
+                return { strong, weak, empty: !line.trim() };
+            });
+
+            const nonEmpty = lines.filter(l => l.trim()).length;
+            const codeRatio = nonEmpty > 0 ? weakCount / nonEmpty : 0;
+            const looksLikeCode = strongCount >= 2 || (strongCount >= 1 && weakCount >= 3 && codeRatio >= 0.45);
+            if (!looksLikeCode) return [{ type: 'text', content: trimmed }];
+
+            // Mở rộng ngược lên nếu có dòng thụt lề / khai báo yếu ngay sát trên
+            let startLine = firstStrong === -1 ? 0 : firstStrong;
+            while (startLine > 0 && flags[startLine - 1].weak && !flags[startLine - 1].empty) {
+                startLine--;
+            }
+
+            // Chỉ tách phần chữ tiếng Việt cuối nếu sau code có dòng trống rõ ràng
+            let endLine = lines.length - 1;
+            if (lastCodeIdx >= startLine && lastCodeIdx < lines.length - 1) {
+                const hasBlankGap = flags.slice(lastCodeIdx + 1, lines.length).some(f => f.empty);
+                if (hasBlankGap) endLine = lastCodeIdx;
+            }
+
+            const before = lines.slice(0, startLine).join('\n').trim();
+            const code = lines.slice(startLine, endLine + 1).join('\n').trim();
+            const after = lines.slice(endLine + 1).join('\n').trim();
+
+            if (!code) return [{ type: 'text', content: trimmed }];
+            const out = [];
+            if (before) out.push({ type: 'text', content: before });
+            out.push({ type: 'code', lang: detectCodeLanguage(code), content: code });
+            if (after) out.push({ type: 'text', content: after });
+            return out;
+        }
+
+        function parseUserMessageSegments(text) {
+            const raw = String(text || '').replace(/\r\n/g, '\n');
+            if (!raw.trim()) return [];
+
+            // Ưu tiên tách các khối ```lang ... ```
+            if (raw.includes('```')) {
+                const segments = [];
+                const regex = /```([^\n`]*)\n([\s\S]*?)(?:```|$)/g;
+                let lastIndex = 0;
+                let match;
+                while ((match = regex.exec(raw)) !== null) {
+                    if (match.index > lastIndex) {
+                        const before = raw.slice(lastIndex, match.index);
+                        segments.push(...splitPlainTextAndRawCode(before));
+                    }
+                    const fenceLang = (match[1] || '').trim().split(/\s+/)[0] || '';
+                    const codeContent = match[2].replace(/\n$/, '');
+                    if (codeContent.trim()) {
+                        segments.push({ type: 'code', lang: fenceLang || detectCodeLanguage(codeContent), content: codeContent });
+                    }
+                    lastIndex = regex.lastIndex;
+                }
+                if (lastIndex < raw.length) {
+                    segments.push(...splitPlainTextAndRawCode(raw.slice(lastIndex)));
+                }
+                if (segments.length > 0) return segments;
+            }
+
+            return splitPlainTextAndRawCode(raw);
+        }
+
+        function buildUserCodeBlockHtml(code, lang) {
+            const cleanCode = String(code || '').replace(/\r\n/g, '\n');
+            const lineCount = cleanCode.split('\n').length;
+            const langLabel = (lang || detectCodeLanguage(cleanCode) || 'code').toLowerCase();
+            let highlighted = '';
+            if (cleanCode.length <= 50000 && window.hljs) {
+                try {
+                    if (langLabel !== 'code' && hljs.getLanguage(langLabel)) {
+                        highlighted = hljs.highlight(cleanCode, { language: langLabel, ignoreIllegals: true }).value;
+                    } else {
+                        highlighted = hljs.highlightAuto(cleanCode).value;
+                    }
+                } catch {
+                    highlighted = escapeHtml(cleanCode);
+                }
+            } else {
+                highlighted = escapeHtml(cleanCode);
+            }
+
+            return `
+                <div class="code-block-wrapper user-code-block w-full shadow-sm">
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#282a2c] text-gray-300 text-xs font-mono border-b border-white/5">
+                        <span class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="code-2" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                            <span class="truncate font-medium">${escapeHtml(langLabel)}</span>
+                            <span class="text-gray-400 text-[11px] shrink-0">· ${lineCount} dòng</span>
+                        </span>
+                        <button type="button" onclick="copyCodeBlock(this)" class="flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-white/10 hover:text-white transition-colors shrink-0">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Sao chép</span>
+                        </button>
+                    </div>
+                    <pre><code class="hljs language-${escapeHtml(langLabel)}">${highlighted}</code></pre>
+                </div>`;
+        }
+
         // ============ HIỂN THỊ TIN NHẮN CHUẨN APP HÃNG ============
         function renderActiveSession() {
             const session = getCurrentSession();
@@ -1551,35 +1753,29 @@
             if (msg.role === 'user') {
                 div.className = 'w-full flex flex-col items-end group min-w-0';
                 const attHtml = msg.attachments?.length
-                    ? `<div class="flex flex-wrap gap-2 justify-end mb-2 max-w-full">${msg.attachments.map(a => a.type === 'image'
+                    ? `<div class="flex flex-wrap gap-2 justify-end max-w-full">${msg.attachments.map(a => a.type === 'image'
                         ? `<img src="data:${escapeHtml(a.mimeType)};base64,${a.base64}" class="max-h-56 rounded-2xl border border-white/10 object-contain">`
                         : `<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gemini-lightSurface dark:bg-gemini-darkSurface text-xs max-w-full"><i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i><span class="truncate">${escapeHtml(a.name)}</span></div>`
                     ).join('')}</div>` : '';
 
                 const userText = msg.text || '';
-                const lineCount = userText.split('\n').length;
-                const isLongMsg = lineCount > 6 || userText.length > 320;
-                const collapsedLabel = lineCount > 1 ? `Xem thêm (${lineCount} dòng)` : 'Xem thêm';
+                const segments = parseUserMessageSegments(userText);
+                const hasCode = segments.some(s => s.type === 'code');
 
-                const textBubbleHtml = userText ? `
-                    <div class="user-msg-bubble w-fit max-w-full rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-gemini-darkSurface text-gray-900 dark:text-[#e3e3e3] overflow-hidden">
-                        <div class="relative">
-                            <div class="user-msg-text px-4 py-2.5 whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed text-[0.95rem] ${isLongMsg ? 'max-h-40 overflow-hidden' : ''}" data-expanded="false">${escapeHtml(userText)}</div>
-                            ${isLongMsg ? `<div class="user-msg-fade pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-gemini-lightSurface dark:from-gemini-darkSurface to-transparent"></div>` : ''}
-                        </div>
-                        ${isLongMsg ? `
-                            <button type="button" data-collapsed-label="${escapeHtml(collapsedLabel)}" onclick="toggleUserMsgExpand(this)" class="w-full px-4 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-black/5 dark:hover:bg-white/5 border-t border-gray-300/40 dark:border-white/5 flex items-center justify-center gap-1 transition-colors">
-                                <span class="toggle-label">${escapeHtml(collapsedLabel)}</span>
-                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
-                            </button>` : ''}
-                    </div>` : '';
+                const bodyHtml = segments.map(seg => {
+                    if (seg.type === 'code') {
+                        return buildUserCodeBlockHtml(seg.content, seg.lang);
+                    }
+                    const textMaxW = hasCode ? 'max-w-[92%] sm:max-w-[82%]' : 'max-w-full';
+                    return `<div class="w-fit ${textMaxW} px-4 py-2.5 rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-gemini-darkSurface text-gray-900 dark:text-[#e3e3e3] whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed text-[0.95rem] max-h-[40dvh] overflow-y-auto">${escapeHtml(seg.content)}</div>`;
+                }).join('');
 
                 div.innerHTML = `
-                    <div class="max-w-[88%] sm:max-w-[75%] min-w-0 flex flex-col items-end">
+                    <div class="${hasCode ? 'w-full max-w-[96%] sm:max-w-[88%]' : 'max-w-[88%] sm:max-w-[75%]'} min-w-0 flex flex-col items-end gap-2">
                         ${attHtml}
-                        ${textBubbleHtml}
-                        <div class="flex items-center gap-1 mt-1 opacity-70 md:opacity-0 group-hover:opacity-100 transition-opacity">
-                            ${userText ? `<button type="button" onclick="copyMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Sao chép"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>` : ''}
+                        ${bodyHtml}
+                        <div class="flex items-center gap-1 opacity-70 md:opacity-0 group-hover:opacity-100 transition-opacity">
+                            ${userText ? `<button type="button" onclick="copyMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Sao chép toàn bộ"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>` : ''}
                             <button type="button" onclick="editUserMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Chỉnh sửa"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>`;
@@ -1627,33 +1823,6 @@
 
             list.appendChild(div);
             return div;
-        }
-
-        function toggleUserMsgExpand(btn) {
-            const bubble = btn.closest('.user-msg-bubble');
-            const textEl = bubble?.querySelector('.user-msg-text');
-            const fadeEl = bubble?.querySelector('.user-msg-fade');
-            const labelEl = btn.querySelector('.toggle-label');
-            const iconEl = btn.querySelector('svg, i');
-            if (!textEl) return;
-
-            const willExpand = textEl.dataset.expanded !== 'true';
-            textEl.dataset.expanded = willExpand ? 'true' : 'false';
-
-            if (willExpand) {
-                textEl.classList.remove('max-h-40', 'overflow-hidden');
-                textEl.classList.add('max-h-[60dvh]', 'overflow-y-auto');
-                fadeEl?.classList.add('hidden');
-                if (labelEl) labelEl.textContent = 'Thu gọn';
-                iconEl?.classList.add('rotate-180');
-            } else {
-                textEl.classList.add('max-h-40', 'overflow-hidden');
-                textEl.classList.remove('max-h-[60dvh]', 'overflow-y-auto');
-                fadeEl?.classList.remove('hidden');
-                if (labelEl) labelEl.textContent = btn.dataset.collapsedLabel || 'Xem thêm';
-                iconEl?.classList.remove('rotate-180');
-                textEl.scrollTop = 0;
-            }
         }
 
         function renderMarkdown(text, skipHighlight = false) {
@@ -2061,7 +2230,7 @@
         }
 
         function copyCodeBlock(btn) {
-            const code = btn.closest('.code-block-wrapper')?.querySelector('pre code')?.innerText;
+            const code = btn.closest('.code-block-wrapper')?.querySelector('pre code')?.textContent;
             if (!code) return;
             navigator.clipboard.writeText(code).then(() => {
                 btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i><span>Đã chép</span>';
