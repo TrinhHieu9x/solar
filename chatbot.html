@@ -417,7 +417,7 @@
                 <div id="inputBoxWrapper" class="rounded-[28px] bg-gemini-lightSidebar dark:bg-gemini-darkSidebar border border-transparent focus-within:border-gray-300 dark:focus-within:border-white/15 transition-all px-3 py-2 shadow-sm">
                     <div id="attachmentsPreview" class="hidden flex-wrap gap-2 px-2 pt-1 pb-2"></div>
 
-                    <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-1.5 px-2 text-[16px] max-h-44 leading-relaxed text-gray-900 dark:text-[#e3e3e3] placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this)" onkeydown="handleInputKeydown(event)"></textarea>
+                    <textarea id="promptInput" rows="1" placeholder="Hỏi Gemini" class="w-full bg-transparent border-0 focus:ring-0 focus:outline-none resize-none py-1.5 px-2 text-[16px] max-h-44 leading-relaxed text-gray-900 dark:text-[#e3e3e3] placeholder-gray-500 dark:placeholder-gray-400" oninput="autoResizeTextarea(this); updateContextMeter();" onkeydown="handleInputKeydown(event)"></textarea>
 
                     <div class="flex items-center justify-between gap-2 pt-1">
                         <div class="flex items-center gap-1">
@@ -437,6 +437,11 @@
                                 <option value="medium" class="dark:bg-[#1e1f20]">Tư duy: Cân bằng</option>
                                 <option value="high" class="dark:bg-[#1e1f20]">Tư duy: Sâu</option>
                             </select>
+
+                            <!-- Bộ đếm ngữ cảnh tự động tóm tắt & chống tràn 250k TPM -->
+                            <span id="contextMeterBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/5 text-[11px] font-mono text-gray-500 dark:text-gray-400" title="Ngữ cảnh gửi đi (tự động tóm tắt >120k token & giữ dưới 175k token)">
+                                ~0k tok
+                            </span>
                         </div>
 
                         <button type="button" id="sendBtn" onclick="handleSendOrStop()" class="w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-all shrink-0 active:scale-95 disabled:opacity-40" title="Gửi">
@@ -638,6 +643,11 @@
         ];
 
         const MAX_AUTO_CONTINUATIONS = 8;
+        // Giới hạn ngân sách ngữ cảnh gửi lên API (~175,000 token) để không bao giờ vượt trần 250k TPM Free Tier
+        const MAX_SAFE_CONTEXT_TOKENS = 175000;
+        const SUMMARY_TRIGGER_TOKENS = 120000;
+        const SUMMARY_KEEP_RECENT_MSGS = 6;
+        const SUMMARY_MODEL = 'gemini-2.5-flash-lite';
         const MD_FENCE_OPEN_RE = /^[ \t]*(`{3,})([a-zA-Z0-9_+#.-]{0,20})[ \t]*$/;
         const MD_FENCE_CLOSE_RE = /^[ \t]*(`{3,})[ \t]*$/;
 
@@ -769,6 +779,7 @@
             renderSidebarHistory();
             renderActiveSession();
             setupPasteAndDrop();
+            updateContextMeter();
 
             document.addEventListener('click', (e) => {
                 const mDrop = document.getElementById('modelDropdown');
@@ -789,6 +800,141 @@
 
         function refreshIcons() {
             if (window.lucide) lucide.createIcons();
+        }
+
+        // ============ ƯỚC LƯỢNG TOKEN, TÓM TẮT & CHỐNG TRÀN 250K ============
+        function estimateTextTokens(str) {
+            if (!str) return 0;
+            // Tiếng Việt + code thường tốn khoảng 1 token / 2.6 ký tự (ước lượng an toàn)
+            return Math.ceil(String(str).length / 2.6);
+        }
+
+        function estimateMessageTokens(msg, compactOldCode = false) {
+            let tokens = 16;
+            if (msg.text) {
+                const txt = compactOldCode ? compactLargeCodeForHistory(msg.text) : msg.text;
+                tokens += estimateTextTokens(txt);
+            }
+            if (msg.attachments?.length) {
+                msg.attachments.forEach(att => {
+                    if (att.type === 'document' && att.textContent) {
+                        tokens += compactOldCode ? 80 : estimateTextTokens(att.textContent);
+                    } else if (att.type === 'image') {
+                        tokens += 600;
+                    } else if (att.type === 'pdf') {
+                        tokens += 4000;
+                    }
+                });
+            }
+            return tokens;
+        }
+
+        function compactLargeCodeForHistory(text) {
+            const raw = String(text || '');
+            // Nếu tin nhắn cũ trong lịch sử chứa đoạn code/HTML > 10.000 ký tự, rút gọn bớt phần giữa để không làm tràn 250k TPM
+            if (raw.length <= 10000) return raw;
+            const head = raw.slice(0, 3500);
+            const tail = raw.slice(-2500);
+            const omitted = raw.length - 6000;
+            return `${head}\n\n... [Đã tự động thu gọn ${omitted} ký tự code cũ trong lịch sử để tránh vượt 250k token/phút] ...\n\n${tail}`;
+        }
+
+        function estimatePayloadTokensForSession(session, upToIdx) {
+            const slice = session.messages.slice(0, upToIdx);
+            const startIdx = Math.min(session.summarizedUntilIdx || 0, slice.length);
+            let total = estimateTextTokens(state.systemInstruction);
+            if (session.summary) total += estimateTextTokens(session.summary) + 120;
+            for (let i = startIdx; i < slice.length; i++) {
+                total += estimateMessageTokens(slice[i], i < slice.length - 1);
+            }
+            return total;
+        }
+
+        async function ensureSessionSummary(session, upToIdx, apiKey) {
+            const keepFrom = Math.max(0, upToIdx - SUMMARY_KEEP_RECENT_MSGS);
+            const older = session.messages.slice(0, keepFrom);
+            if (older.length < 4) return;
+
+            const alreadyIdx = Math.min(session.summarizedUntilIdx || 0, keepFrom);
+            const delta = session.messages.slice(alreadyIdx, keepFrom);
+            if (delta.length === 0) return;
+
+            const deltaTokens = delta.reduce((sum, m) => sum + estimateMessageTokens(m, true), 0);
+            if (deltaTokens < 12000 && !session.summary) return;
+
+            const transcript = delta.map(m => {
+                const clean = compactLargeCodeForHistory(m.text || '')
+                    .replace(/\n*\s*⚠️\s*\*\*Lỗi:\*\*[\s\S]*$/i, '')
+                    .replace(/\n*\s*\*\[Đã dừng\]\*\s*$/i, '')
+                    .slice(0, 2500);
+                return `${m.role === 'user' ? 'User' : 'Assistant'}: ${clean}`;
+            }).join('\n');
+
+            const prompt = [
+                'Hãy cập nhật bản tóm tắt ngắn gọn (tiếng Việt, gạch đầu dòng) cho cuộc trò chuyện kỹ thuật dưới đây.',
+                'Giữ lại: mục tiêu, kiến trúc, tên file/hàm/register, lỗi đã gặp, quyết định đã chốt. Bỏ qua lời chào.',
+                session.summary ? `Tóm tắt cũ:\n${session.summary}\n` : '',
+                `Lượt mới cần gộp:\n${transcript}`
+            ].filter(Boolean).join('\n\n');
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(SUMMARY_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
+                    signal: state.abortController?.signal
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                const summaryText = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+                if (summaryText) {
+                    session.summary = summaryText.slice(0, 8000);
+                    session.summarizedUntilIdx = keepFrom;
+                    await saveSessions();
+                    showToast('Đã tự động tóm tắt lịch sử cũ để tiết kiệm ngữ cảnh', 'info');
+                }
+            } catch {
+                // Fallback về sliding window + rút gọn code cũ
+            }
+        }
+
+        function updateContextMeter() {
+            const badge = document.getElementById('contextMeterBadge');
+            if (!badge) return;
+            const session = getCurrentSession();
+            const inputVal = document.getElementById('promptInput')?.value || '';
+            let rawTokens = estimateTextTokens(inputVal) + estimateTextTokens(state.systemInstruction);
+            let effectiveTokens = rawTokens;
+
+            if (session?.messages?.length) {
+                session.messages.forEach(m => { rawTokens += estimateMessageTokens(m, false); });
+                effectiveTokens += estimatePayloadTokensForSession(session, session.messages.length) - estimateTextTokens(state.systemInstruction);
+            }
+            state.pendingAttachments.forEach(att => {
+                let attTok = 0;
+                if (att.type === 'document') attTok = estimateTextTokens(att.textContent || '');
+                else if (att.type === 'image') attTok = 600;
+                else if (att.type === 'pdf') attTok = 4000;
+                rawTokens += attTok;
+                effectiveTokens += attTok;
+            });
+
+            const kVal = Math.round(effectiveTokens / 1000);
+            const hasSummary = Boolean(session?.summary);
+            if (effectiveTokens > MAX_SAFE_CONTEXT_TOKENS) {
+                badge.textContent = `~${kVal}k (tự nén ≤175k)`;
+                badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-500 text-[11px] font-mono';
+            } else if (hasSummary) {
+                badge.textContent = `~${kVal}k · tóm tắt`;
+                badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-mono';
+            } else if (rawTokens > SUMMARY_TRIGGER_TOKENS) {
+                badge.textContent = `~${kVal}k (sắp tóm tắt)`;
+                badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-400 text-[11px] font-mono';
+            } else {
+                badge.textContent = `~${kVal}k tok`;
+                badge.className = 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/5 text-[11px] font-mono text-gray-500 dark:text-gray-400';
+            }
         }
 
         // ============ SIDEBAR (HOẠT ĐỘNG CHUẨN CẢ PC & MOBILE) ============
@@ -1017,6 +1163,7 @@
         function saveSystemInstruction() {
             state.systemInstruction = (document.getElementById('systemInstructionInput')?.value || '').trim();
             localStorage.setItem(STORAGE_KEYS.SYS_PROMPT, state.systemInstruction);
+            updateContextMeter();
             closeApiModal();
             showToast('Đã lưu tuỳ chỉnh!', 'success');
         }
@@ -1472,11 +1619,13 @@
                 state.pendingAttachments.push({ name: file.name, mimeType: file.type || 'text/plain', type: 'document', textContent: textContent.slice(0, 120000) });
             }
             renderAttachmentsPreview();
+            updateContextMeter();
         }
 
         function removeAttachment(idx) {
             state.pendingAttachments.splice(idx, 1);
             renderAttachmentsPreview();
+            updateContextMeter();
         }
 
         function renderAttachmentsPreview() {
@@ -1515,7 +1664,14 @@
 
         async function createNewChat(shouldRender = true) {
             if (state.isGenerating) forceStopGeneration();
-            const s = { id: 'chat_' + Date.now(), title: 'Cuộc trò chuyện mới', updatedAt: Date.now(), messages: [] };
+            const s = {
+                id: 'chat_' + Date.now(),
+                title: 'Cuộc trò chuyện mới',
+                updatedAt: Date.now(),
+                messages: [],
+                summary: '',
+                summarizedUntilIdx: 0
+            };
             state.sessions.unshift(s);
             state.activeSessionId = s.id;
             state.pendingAttachments = [];
@@ -1526,6 +1682,7 @@
             if (shouldRender) {
                 renderSidebarHistory();
                 renderActiveSession();
+                updateContextMeter();
                 if (window.innerWidth < 768) toggleSidebar(false);
             }
         }
@@ -1540,6 +1697,7 @@
             await saveSessions();
             renderSidebarHistory();
             renderActiveSession();
+            updateContextMeter();
             if (window.innerWidth < 768) toggleSidebar(false);
         }
 
@@ -1552,6 +1710,7 @@
             await saveSessions();
             renderSidebarHistory();
             renderActiveSession();
+            updateContextMeter();
         }
 
         function renderSidebarHistory() {
@@ -1614,7 +1773,6 @@
             const text = String(chunk || '').replace(/\r\n/g, '\n');
             if (!text.trim()) return [];
 
-            // 1) Tách tài liệu HTML dán trực tiếp (dùng thẻ đóng </html> cuối cùng để không bị cắt giữa chừng)
             const htmlStartMatch = text.match(/<!DOCTYPE\s+html|<html[\s>]/i);
             if (htmlStartMatch && typeof htmlStartMatch.index === 'number') {
                 const startIdx = htmlStartMatch.index;
@@ -1640,7 +1798,6 @@
                 }
             }
 
-            // 2) JSON nhiều dòng hoặc dài
             const trimmed = text.trim();
             if (/^[\[{][\s\S]*[\]}]$/.test(trimmed) && (trimmed.includes('\n') || trimmed.length >= 80)) {
                 try {
@@ -1649,7 +1806,6 @@
                 } catch {}
             }
 
-            // 3) Nhận diện code theo dòng
             const lines = text.split('\n');
             if (lines.length < 3) return [{ type: 'text', content: trimmed }];
 
@@ -1847,6 +2003,7 @@
                 list.classList.add('hidden');
                 list.innerHTML = '';
                 document.getElementById('scrollToBottomBtn')?.classList.add('hidden');
+                updateContextMeter();
                 return;
             }
             welcome.classList.add('hidden');
@@ -1856,6 +2013,7 @@
                 const isStreaming = state.isGenerating && idx === session.messages.length - 1 && msg.role === 'model';
                 appendMessageElement(msg, idx, isStreaming);
             });
+            updateContextMeter();
             refreshIcons();
             scrollToBottom();
         }
@@ -2039,27 +2197,79 @@
             refreshIcons();
         }
 
-        function buildContentsPayload(messagesSlice) {
+        function buildContentsPayload(session, messagesSlice, extraTailTokens = 0) {
             let lastImgIdx = -1;
             for (let i = messagesSlice.length - 1; i >= 0; i--) {
                 if (messagesSlice[i].generatedImages?.length) { lastImgIdx = i; break; }
             }
-            return messagesSlice.map((msg, i) => {
+
+            const sysTokens = estimateTextTokens(state.systemInstruction);
+            const summaryPrefix = session?.summary
+                ? [
+                    { role: 'user', parts: [{ text: `[Tóm tắt ngữ cảnh cũ]\n${session.summary}` }] },
+                    { role: 'model', parts: [{ text: 'Đã nắm rõ ngữ cảnh tóm tắt từ các lượt trước.' }] }
+                ]
+                : [];
+            const summaryTokens = summaryPrefix.reduce((sum, item) => sum + estimateTextTokens(item.parts[0].text), 0);
+            const budget = Math.max(20000, MAX_SAFE_CONTEXT_TOKENS - sysTokens - summaryTokens - extraTailTokens);
+
+            const startFrom = Math.min(session?.summarizedUntilIdx || 0, Math.max(0, messagesSlice.length - 1));
+
+            // Duyệt ngược từ tin nhắn mới nhất về cũ nhất để giữ trọn ngữ cảnh mới trong ngưỡng an toàn 175k token
+            const selected = [];
+            let usedTokens = 0;
+            let trimmedOld = false;
+
+            for (let i = messagesSlice.length - 1; i >= startFrom; i--) {
+                const msg = messagesSlice[i];
+                const isLatestUserMsg = (i === messagesSlice.length - 1);
+                const msgTokens = estimateMessageTokens(msg, !isLatestUserMsg);
+
+                if (!isLatestUserMsg && usedTokens + msgTokens > budget) {
+                    trimmedOld = true;
+                    break;
+                }
+                usedTokens += msgTokens;
+                selected.unshift({ msg, origIdx: i, isLatestUserMsg });
+            }
+
+            // Đảm bảo lượt đầu gửi lên API luôn bắt đầu bằng role 'user' (yêu cầu của Gemini API)
+            while (selected.length > 1 && selected[0].msg.role !== 'user') {
+                selected.shift();
+                trimmedOld = true;
+            }
+
+            if (trimmedOld) {
+                showToast('Ngữ cảnh dài: đã tự động rút gọn lịch sử cũ để tránh quá 250k token', 'info');
+            }
+
+            const msgContents = selected.map(({ msg, origIdx, isLatestUserMsg }) => {
                 const parts = [];
                 msg.attachments?.forEach(att => {
                     if ((att.type === 'image' || att.type === 'pdf') && att.base64) {
                         parts.push({ inlineData: { mimeType: att.mimeType, data: att.base64 } });
                     } else if (att.type === 'document' && att.textContent) {
-                        parts.push({ text: `[Tệp: ${att.name}]\n\`\`\`\n${att.textContent}\n\`\`\`` });
+                        const docBody = isLatestUserMsg ? att.textContent : compactLargeCodeForHistory(att.textContent);
+                        parts.push({ text: `[Tệp: ${att.name}]\n\`\`\`\n${docBody}\n\`\`\`` });
                     }
                 });
-                if (i === lastImgIdx && msg.generatedImages?.length) {
+                if (origIdx === lastImgIdx && msg.generatedImages?.length) {
                     msg.generatedImages.forEach(img => parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } }));
                 }
-                if (msg.text) parts.push({ text: msg.text });
+                if (msg.text) {
+                    const cleanMsgText = msg.text
+                        .replace(/\n*\s*⚠️\s*\*\*Lỗi:\*\*[\s\S]*$/i, '')
+                        .replace(/\n*\s*\*\[Đã dừng\]\*\s*$/i, '')
+                        .trim();
+                    if (cleanMsgText) {
+                        parts.push({ text: isLatestUserMsg ? cleanMsgText : compactLargeCodeForHistory(cleanMsgText) });
+                    }
+                }
                 if (parts.length === 0) parts.push({ text: ' ' });
                 return { role: msg.role, parts };
             });
+
+            return [...summaryPrefix, ...msgContents];
         }
 
         async function sendMessage() {
@@ -2085,6 +2295,9 @@
 
             if (state.editingIndex !== null && session.messages[state.editingIndex]) {
                 session.messages = session.messages.slice(0, state.editingIndex);
+                if ((session.summarizedUntilIdx || 0) > session.messages.length) {
+                    session.summarizedUntilIdx = session.messages.length;
+                }
                 state.editingIndex = null;
                 updateEditingBanner();
             }
@@ -2151,7 +2364,15 @@
             const thinkingBox = lastEl?.querySelector('.thinking-container');
 
             const isImageTask = state.imageGenMode || state.model.toLowerCase().includes('image') || state.model.toLowerCase().includes('imagen');
-            const contents = buildContentsPayload(session.messages.slice(0, modelMsgIdx));
+            const historySlice = session.messages.slice(0, modelMsgIdx);
+            const preTokens = estimatePayloadTokensForSession(session, modelMsgIdx);
+            if (!isImageTask && preTokens > SUMMARY_TRIGGER_TOKENS) {
+                if (markdownBox) markdownBox.innerHTML = `<span class="text-sm text-blue-400">Đang tóm tắt ngữ cảnh cũ...</span>`;
+                await ensureSessionSummary(session, modelMsgIdx, apiKey);
+            }
+
+            const extraTailTokens = continueExisting ? estimateTextTokens(modelMsg.text) + 120 : 0;
+            const contents = buildContentsPayload(session, historySlice, extraTailTokens);
 
             try {
                 if (isImageTask) {
@@ -2287,8 +2508,10 @@
                         if (prevWasContinue && addedChars === 0) break;
                         rounds++;
                         showToast(`Đang tự động viết tiếp (lần ${rounds}/${MAX_AUTO_CONTINUATIONS})...`, 'info');
+                        const nextTail = estimateTextTokens(modelMsg.text) + 120;
+                        const trimmedBase = buildContentsPayload(session, historySlice, nextTail);
                         const nextContents = [
-                            ...contents,
+                            ...trimmedBase,
                             { role: 'model', parts: [{ text: modelMsg.text }] },
                             { role: 'user', parts: [{ text: buildContinuePrompt(modelMsg.text) }] }
                         ];
@@ -2317,6 +2540,7 @@
                 await saveSessions();
                 renderSidebarHistory();
                 renderActiveSession();
+                updateContextMeter();
             }
         }
 
@@ -2332,6 +2556,7 @@
             const input = document.getElementById('promptInput');
             input.value = msg.text || '';
             autoResizeTextarea(input);
+            updateContextMeter();
             input.focus();
         }
 
@@ -2343,6 +2568,7 @@
             const input = document.getElementById('promptInput');
             input.value = '';
             autoResizeTextarea(input);
+            updateContextMeter();
         }
 
         function updateEditingBanner() {
@@ -2356,6 +2582,7 @@
             const input = document.getElementById('promptInput');
             input.value = text;
             autoResizeTextarea(input);
+            updateContextMeter();
             input.focus();
         }
 
