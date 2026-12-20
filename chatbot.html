@@ -206,7 +206,14 @@
 
         <!-- Cài đặt dưới đáy Sidebar -->
         <div class="p-3 flex flex-col gap-1 w-72 border-t border-gray-200/60 dark:border-white/5">
-            <button type="button" onclick="openApiModal()" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
+            <button type="button" onclick="openApiModal(false, 'models')" class="flex items-center justify-between w-full px-3 py-2.5 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
+                <span class="flex items-center gap-3">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-purple-400"></i>
+                    <span>Cài đặt hiển thị Model</span>
+                </span>
+                <span id="sidebarNewModelCount" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold"></span>
+            </button>
+            <button type="button" onclick="openApiModal(false, 'api')" class="flex items-center gap-3 w-full px-3 py-2.5 rounded-full hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover text-sm transition-colors text-left">
                 <i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i>
                 <span>Quản lý API Key &amp; Tuỳ chỉnh</span>
             </button>
@@ -230,28 +237,38 @@
 
                 <!-- Logo Gemini + Dropdown chọn Model -->
                 <div class="relative min-w-0 flex items-center">
-                    <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors max-w-[210px] sm:max-w-xs">
+                    <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="relative flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors max-w-[215px] sm:max-w-xs">
                         <span class="text-lg font-medium tracking-tight text-gray-800 dark:text-[#e3e3e3] shrink-0">Gemini</span>
                         <span id="currentModelBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-200/80 dark:bg-[#282a2c] text-gray-600 dark:text-gray-300 truncate">2.5 Flash</span>
+                        <span id="newModelDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Có model mới từ hãng"></span>
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
                     </button>
 
                     <!-- Dropdown chọn Model -->
                     <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto top-14 sm:top-full sm:mt-1.5 sm:w-80 rounded-2xl bg-white dark:bg-[#1e1f20] shadow-2xl border border-gray-200 dark:border-white/10 z-50 flex flex-col max-h-[72dvh] overflow-hidden">
-                        <div class="px-4 py-3 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between shrink-0">
+                        <div class="px-3.5 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
                             <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chọn Model</span>
-                            <button type="button" onclick="fetchAvailableModels(true)" class="flex items-center gap-1.5 text-xs text-blue-500 hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-blue-500/10 transition-colors" title="Tải danh sách model từ API Key hiện tại">
-                                <i id="refreshModelsIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                                <span>Quét từ API</span>
-                            </button>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="fetchAvailableModels(true)" class="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-blue-500/10 transition-colors" title="Quét danh sách model từ API Key hiện tại">
+                                    <i id="refreshModelsIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <span>Quét</span>
+                                </button>
+                                <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'models')" class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 hover:text-blue-500 dark:hover:text-blue-400 font-medium px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors" title="Chọn model hiển thị bên ngoài">
+                                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                                    <span>Lọc</span>
+                                </button>
+                            </div>
                         </div>
 
                         <div id="modelListContainer" class="overflow-y-auto p-1.5 space-y-0.5 flex-1"></div>
 
-                        <div class="border-t border-gray-200 dark:border-white/10 p-3 bg-gray-50/70 dark:bg-[#171819] shrink-0">
-                            <label class="text-[11px] text-gray-500 dark:text-gray-400 block mb-1.5">Nhập tên Model tuỳ ý:</label>
+                        <div class="border-t border-gray-200 dark:border-white/10 p-2.5 bg-gray-50/70 dark:bg-[#171819] shrink-0 space-y-2">
+                            <div id="modelDropdownSummary" class="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400 px-0.5">
+                                <span>Đang hiện 3/3 model</span>
+                                <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'models')" class="text-blue-500 hover:underline font-medium">Quản lý hiển thị</button>
+                            </div>
                             <div class="flex gap-1.5">
-                                <input type="text" id="customModelInput" placeholder="vd: gemini-2.5-pro" onkeydown="if(event.key==='Enter') applyCustomModel()" class="w-full text-sm sm:text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-[#282a2c] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
+                                <input type="text" id="customModelInput" placeholder="Nhập model tuỳ ý (vd: gemini-2.5-pro)" onkeydown="if(event.key==='Enter') applyCustomModel()" class="w-full text-sm sm:text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-[#282a2c] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500">
                                 <button type="button" onclick="applyCustomModel()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shrink-0 transition-colors">Dùng</button>
                             </div>
                         </div>
@@ -272,11 +289,11 @@
                     <div id="apiQuickDropdown" class="hidden absolute right-0 mt-1.5 w-72 rounded-2xl bg-white dark:bg-[#1e1f20] shadow-2xl border border-gray-200 dark:border-white/10 z-50 overflow-hidden">
                         <div class="px-4 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between">
                             <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">API Key đang dùng</span>
-                            <button type="button" onclick="closeAllDropdowns(); openApiModal()" class="text-xs text-blue-500 hover:underline font-medium">Quản lý</button>
+                            <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'api')" class="text-xs text-blue-500 hover:underline font-medium">Quản lý</button>
                         </div>
                         <div id="apiQuickList" class="max-h-60 overflow-y-auto p-1.5 space-y-0.5"></div>
                         <div class="p-2 border-t border-gray-200/70 dark:border-white/10">
-                            <button type="button" onclick="closeAllDropdowns(); openApiModal(true)" class="w-full py-2 px-3 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-500 dark:text-blue-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                            <button type="button" onclick="closeAllDropdowns(); openApiModal(true, 'api')" class="w-full py-2 px-3 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-500 dark:text-blue-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                 <span>Thêm / Đổi API Key mới</span>
                             </button>
@@ -397,23 +414,36 @@
     <!-- Toast thông báo -->
     <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none w-max max-w-[90vw]"></div>
 
-    <!-- MODAL QUẢN LÝ API KEY & TUỲ CHỈNH -->
-    <div id="apiModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-[#1e1f20] w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/10 max-h-[90dvh] flex flex-col">
-            <div class="flex items-center justify-between mb-4 shrink-0">
+    <!-- MODAL CÀI ĐẶT: API KEY & HIỂN THỊ MODEL -->
+    <div id="apiModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white dark:bg-[#1e1f20] w-full max-w-xl rounded-3xl p-4 sm:p-6 shadow-2xl border border-gray-200 dark:border-white/10 max-h-[90dvh] flex flex-col">
+            <div class="flex items-center justify-between mb-3 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <div class="p-2 rounded-xl bg-blue-500/15 text-blue-500">
-                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                        <i data-lucide="settings-2" class="w-5 h-5"></i>
                     </div>
-                    <h2 class="text-lg font-semibold">API Key &amp; Tuỳ chỉnh</h2>
+                    <h2 class="text-lg font-semibold">Cài đặt</h2>
                 </div>
                 <button type="button" onclick="closeApiModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <div class="overflow-y-auto space-y-5 pr-1 flex-1">
-                <!-- Danh sách API Key đã lưu -->
+            <!-- Thanh chuyển Tab -->
+            <div class="flex gap-1.5 p-1 rounded-2xl bg-gray-100 dark:bg-[#282a2c] mb-4 shrink-0">
+                <button type="button" id="tabBtnApi" onclick="switchSettingsTab('api')" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span>API Key &amp; Hệ thống</span>
+                </button>
+                <button type="button" id="tabBtnModels" onclick="switchSettingsTab('models')" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span>Hiển thị Model</span>
+                    <span id="tabNewModelBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold">0</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: API KEY & SYSTEM INSTRUCTION -->
+            <div id="settingsTabApi" class="overflow-y-auto space-y-5 pr-1 flex-1">
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <label class="text-sm font-medium">Danh sách API Key đã lưu</label>
@@ -421,7 +451,6 @@
                     </div>
                     <div id="savedApiKeysList" class="space-y-2 mb-3"></div>
 
-                    <!-- Form thêm API Key mới -->
                     <div class="p-3.5 rounded-2xl bg-gray-100 dark:bg-[#282a2c] space-y-2.5">
                         <div class="text-xs font-semibold text-gray-600 dark:text-gray-300">Thêm API Key mới</div>
                         <input type="text" id="newApiNameInput" placeholder="Tên gợi nhớ (vd: Key cá nhân, Key dự phòng...)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#131314] border border-gray-300 dark:border-white/10 text-sm focus:outline-none focus:border-blue-500">
@@ -437,26 +466,118 @@
                     </div>
                 </div>
 
-                <!-- System Instruction -->
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Chỉ dẫn hệ thống (System Instruction - Tuỳ chọn)</label>
                     <textarea id="systemInstructionInput" rows="3" placeholder="Ví dụ: Luôn trả lời ngắn gọn, súc tích bằng tiếng Việt..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#282a2c] border border-gray-300 dark:border-white/10 focus:outline-none focus:border-blue-500 text-sm"></textarea>
                 </div>
             </div>
 
-            <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-gray-200 dark:border-white/10 shrink-0">
+            <!-- TAB 2: QUẢN LÝ HIỂN THỊ MODEL -->
+            <div id="settingsTabModels" class="hidden flex-1 flex flex-col min-h-0 gap-3">
+                <!-- Tuỳ chọn tự động hiển thị model mới -->
+                <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-gray-100 dark:bg-[#282a2c] shrink-0">
+                    <div class="min-w-0">
+                        <div class="text-xs sm:text-sm font-medium">Tự động hiện model mới từ hãng</div>
+                        <div class="text-[11px] text-gray-500 dark:text-gray-400">Khi quét API có model trước đó chưa từng xuất hiện</div>
+                    </div>
+                    <input type="checkbox" id="autoShowNewModelsToggle" onchange="toggleAutoShowNewModels(this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer shrink-0">
+                </div>
+
+                <!-- Thanh tìm kiếm & nút Quét -->
+                <div class="flex gap-2 shrink-0">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-2.5 pointer-events-none"></i>
+                        <input type="text" id="modelSettingsSearch" oninput="renderModelSettingsList()" placeholder="Tìm theo tên hoặc mã model..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-100 dark:bg-[#282a2c] border border-gray-200 dark:border-white/10 text-xs sm:text-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <button type="button" onclick="fetchAvailableModels(true)" class="px-3 py-2 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-500 dark:text-blue-400 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors" title="Quét lại danh sách từ API">
+                        <i id="settingsRefreshModelsIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Quét API</span>
+                    </button>
+                </div>
+
+                <!-- Bộ lọc & thao tác nhanh -->
+                <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-1">
+                        <button type="button" data-filter="all" onclick="setModelSettingsFilter('all')" class="model-filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors">Tất cả</button>
+                        <button type="button" data-filter="visible" onclick="setModelSettingsFilter('visible')" class="model-filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors">Đang hiện</button>
+                        <button type="button" data-filter="new" onclick="setModelSettingsFilter('new')" class="model-filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors">Mới</button>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <button type="button" onclick="markAllNewModelsSeen()" id="markNewSeenBtn" class="hidden text-emerald-500 hover:underline font-medium">Đã xem hết Mới</button>
+                        <button type="button" onclick="resetVisibleModelsToDefault()" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 hover:underline">Mặc định</button>
+                        <button type="button" onclick="selectAllModels()" class="text-blue-500 hover:underline">Chọn hết</button>
+                        <button type="button" onclick="clearAllVisibleModels()" class="text-red-400 hover:underline">Bỏ hết</button>
+                    </div>
+                </div>
+
+                <!-- Số lượng tóm tắt -->
+                <div id="modelSettingsCounter" class="text-[11px] text-gray-500 dark:text-gray-400 px-0.5 shrink-0"></div>
+
+                <!-- Danh sách tick chọn Model -->
+                <div id="modelSettingsList" class="flex-1 overflow-y-auto space-y-1 pr-1 min-h-[160px]"></div>
+
+                <!-- Thêm model tuỳ chỉnh -->
+                <div class="flex gap-1.5 pt-2 border-t border-gray-200 dark:border-white/10 shrink-0">
+                    <input type="text" id="settingsCustomModelInput" placeholder="Thêm model tuỳ chỉnh (vd: gemini-2.5-flash)" onkeydown="if(event.key==='Enter') applyCustomModelFromSettings()" class="flex-1 text-xs px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#282a2c] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-blue-500">
+                    <button type="button" onclick="applyCustomModelFromSettings()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium shrink-0 transition-colors">Thêm</button>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-gray-200 dark:border-white/10 shrink-0">
                 <button type="button" onclick="closeApiModal()" class="px-4 py-2 rounded-full text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">Đóng</button>
-                <button type="button" onclick="saveSystemInstruction()" class="px-5 py-2 rounded-full text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors">Lưu tuỳ chỉnh</button>
+                <button type="button" id="saveSettingsBtn" onclick="saveSystemInstruction()" class="px-5 py-2 rounded-full text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors">Lưu tuỳ chỉnh</button>
             </div>
         </div>
     </div>
 
     <script>
+    
+    
+    let wakeLockSentinel = null;
+
+        async function requestWakeLock() {
+            if (!('wakeLock' in navigator) || wakeLockSentinel) return;
+            try {
+                const sentinel = await navigator.wakeLock.request('screen');
+                // Nếu AI đã trả lời xong đúng lúc vừa xin quyền xong thì nhả ngay
+                if (!state.isGenerating) {
+                    await sentinel.release();
+                    return;
+                }
+                wakeLockSentinel = sentinel;
+                sentinel.addEventListener('release', () => {
+                    if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+                });
+            } catch {
+                // Bỏ qua nếu thiết bị đang bật tiết kiệm pin hoặc trình duyệt từ chối
+            }
+        }
+        
+        async function releaseWakeLock() {
+            if (!wakeLockSentinel) return;
+            try {
+                const sentinel = wakeLockSentinel;
+                wakeLockSentinel = null;
+                await sentinel.release();
+            } catch {}
+        }
+        
+        // Tự xin giữ sáng lại nếu người dùng chuyển tab rồi quay lại khi AI vẫn đang trả lời
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && state.isGenerating) {
+                requestWakeLock();
+            }
+        });
+
         const STORAGE_KEYS = {
             API_KEYS_LIST: 'gemini_app_api_keys',
             ACTIVE_API_ID: 'gemini_app_active_api_id',
             MODEL: 'gemini_app_model',
             AVAILABLE_MODELS: 'gemini_app_available_models',
+            VISIBLE_MODELS: 'gemini_app_visible_models',
+            KNOWN_MODELS: 'gemini_app_known_models',
+            NEW_MODELS: 'gemini_app_new_models',
+            AUTO_SHOW_NEW_MODELS: 'gemini_app_auto_show_new_models',
             SYS_PROMPT: 'gemini_app_sys_prompt',
             SESSIONS: 'gemini_app_sessions',
             ACTIVE_SESSION: 'gemini_app_active_session',
@@ -471,8 +592,6 @@
             { id: 'gemini-2.5-flash-lite', name: '2.5 Flash-Lite', desc: 'Siêu nhanh và tiết kiệm hạn mức' }
         ];
 
-        const REQUEST_TIMEOUT_MS = 60000;
-        const STREAM_IDLE_TIMEOUT_MS = 60000;
         const MAX_AUTO_CONTINUATIONS = 8;
 
         // IndexedDB lưu lịch sử trò chuyện bền vững (hỗ trợ ảnh/file lớn)
@@ -516,11 +635,49 @@
             }
         };
 
+        // Hàm đọc JSON an toàn từ localStorage
+        function readJsonStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw !== null ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        const savedAvailableModels = readJsonStorage(STORAGE_KEYS.AVAILABLE_MODELS, null);
+        const initialAvailableModels = Array.isArray(savedAvailableModels) && savedAvailableModels.length > 0
+            ? savedAvailableModels
+            : [...DEFAULT_MODELS];
+
+        const savedVisibleRaw = readJsonStorage(STORAGE_KEYS.VISIBLE_MODELS, null);
+        const initialVisibleModels = Array.isArray(savedVisibleRaw)
+            ? savedVisibleRaw
+            : [...new Set([
+                ...DEFAULT_MODELS.map(m => m.id),
+                ...initialAvailableModels.filter(m => m.isCustom).map(m => m.id)
+            ])];
+
+        const savedKnownRaw = readJsonStorage(STORAGE_KEYS.KNOWN_MODELS, null);
+        const hasKnownCache = Array.isArray(savedKnownRaw) && savedKnownRaw.length > 0;
+        const initialKnownModels = hasKnownCache
+            ? savedKnownRaw
+            : [...new Set(initialAvailableModels.map(m => m.id))];
+
+        const savedNewRaw = readJsonStorage(STORAGE_KEYS.NEW_MODELS, []);
+
         let state = {
-            apiKeys: JSON.parse(localStorage.getItem(STORAGE_KEYS.API_KEYS_LIST) || '[]'),
+            apiKeys: readJsonStorage(STORAGE_KEYS.API_KEYS_LIST, []),
             activeApiId: localStorage.getItem(STORAGE_KEYS.ACTIVE_API_ID) || null,
             model: localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-2.5-flash',
-            availableModels: JSON.parse(localStorage.getItem(STORAGE_KEYS.AVAILABLE_MODELS) || 'null') || DEFAULT_MODELS,
+            availableModels: initialAvailableModels,
+            visibleModelIds: initialVisibleModels,
+            knownModelIds: initialKnownModels,
+            hasKnownCache: hasKnownCache,
+            newModelIds: Array.isArray(savedNewRaw) ? savedNewRaw : [],
+            autoShowNewModels: localStorage.getItem(STORAGE_KEYS.AUTO_SHOW_NEW_MODELS) !== 'false',
+            modelSettingsFilter: 'all',
+            activeSettingsTab: 'api',
             systemInstruction: localStorage.getItem(STORAGE_KEYS.SYS_PROMPT) || '',
             thinkingMode: localStorage.getItem(STORAGE_KEYS.THINKING_MODE) || 'auto',
             sidebarDesktopOpen: localStorage.getItem(STORAGE_KEYS.SIDEBAR_OPEN) !== 'false',
@@ -533,6 +690,14 @@
             userScrolledUp: false,
             abortController: null
         };
+
+        function persistModelPrefs() {
+            localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
+            localStorage.setItem(STORAGE_KEYS.VISIBLE_MODELS, JSON.stringify(state.visibleModelIds));
+            localStorage.setItem(STORAGE_KEYS.KNOWN_MODELS, JSON.stringify(state.knownModelIds));
+            localStorage.setItem(STORAGE_KEYS.NEW_MODELS, JSON.stringify(state.newModelIds));
+            localStorage.setItem(STORAGE_KEYS.AUTO_SHOW_NEW_MODELS, String(state.autoShowNewModels));
+        }
 
         function getActiveApiObj() {
             return state.apiKeys.find(k => k.id === state.activeApiId) || state.apiKeys[0] || null;
@@ -547,9 +712,12 @@
             applySidebarState();
             updateApiUI();
             updateModelBadgeUI();
+            updateNewModelIndicators();
             renderModelDropdownList();
             const thinkEl = document.getElementById('thinkingModeSelect');
             if (thinkEl) thinkEl.value = state.thinkingMode;
+            const autoToggle = document.getElementById('autoShowNewModelsToggle');
+            if (autoToggle) autoToggle.checked = state.autoShowNewModels;
 
             await loadSessions();
             renderSidebarHistory();
@@ -690,12 +858,38 @@
             if (obj?.key) fetchAvailableModels(false);
         }
 
-        function openApiModal(focusKeyInput = false) {
+        function openApiModal(focusKeyInput = false, tab = 'api') {
             document.getElementById('systemInstructionInput').value = state.systemInstruction;
+            const autoToggle = document.getElementById('autoShowNewModelsToggle');
+            if (autoToggle) autoToggle.checked = state.autoShowNewModels;
             renderSavedApiKeysModalList();
+            switchSettingsTab(tab);
             document.getElementById('apiModal')?.classList.remove('hidden');
+            if (window.innerWidth < 768) toggleSidebar(false);
             refreshIcons();
-            if (focusKeyInput) setTimeout(() => document.getElementById('newApiKeyInput')?.focus(), 100);
+            if (focusKeyInput && tab === 'api') setTimeout(() => document.getElementById('newApiKeyInput')?.focus(), 100);
+        }
+
+        function switchSettingsTab(tab = 'api') {
+            state.activeSettingsTab = tab === 'models' ? 'models' : 'api';
+            const apiTab = document.getElementById('settingsTabApi');
+            const modelsTab = document.getElementById('settingsTabModels');
+            const btnApi = document.getElementById('tabBtnApi');
+            const btnModels = document.getElementById('tabBtnModels');
+            const saveBtn = document.getElementById('saveSettingsBtn');
+
+            const isModels = state.activeSettingsTab === 'models';
+            apiTab?.classList.toggle('hidden', isModels);
+            modelsTab?.classList.toggle('hidden', !isModels);
+            saveBtn?.classList.toggle('hidden', isModels);
+
+            const activeCls = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all bg-white dark:bg-[#1e1f20] text-blue-600 dark:text-blue-400 shadow-sm';
+            const idleCls = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-all text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200';
+            if (btnApi) btnApi.className = isModels ? idleCls : activeCls;
+            if (btnModels) btnModels.className = isModels ? activeCls : idleCls;
+
+            if (isModels) renderModelSettingsList();
+            refreshIcons();
         }
 
         function closeApiModal() {
@@ -778,7 +972,40 @@
             showToast('Đã lưu tuỳ chỉnh!', 'success');
         }
 
-        // ============ CHỌN & QUÉT MODEL ============
+        // ============ CHỌN, LỌC HIỂN THỊ & QUÉT MODEL ============
+        function getOutsideModels() {
+            const visibleSet = new Set(state.visibleModelIds);
+            const newSet = new Set(state.newModelIds);
+            const filtered = state.availableModels.filter(m =>
+                visibleSet.has(m.id) || (state.autoShowNewModels && newSet.has(m.id))
+            );
+            return filtered.sort((a, b) => {
+                const aNew = newSet.has(a.id) ? 0 : 1;
+                const bNew = newSet.has(b.id) ? 0 : 1;
+                return aNew - bNew;
+            });
+        }
+
+        function updateNewModelIndicators() {
+            const availableSet = new Set(state.availableModels.map(m => m.id));
+            const activeNewCount = state.newModelIds.filter(id => availableSet.has(id)).length;
+
+            const dot = document.getElementById('newModelDot');
+            if (dot) dot.classList.toggle('hidden', activeNewCount === 0);
+
+            const sideBadge = document.getElementById('sidebarNewModelCount');
+            if (sideBadge) {
+                sideBadge.textContent = `${activeNewCount} mới`;
+                sideBadge.classList.toggle('hidden', activeNewCount === 0);
+            }
+
+            const tabBadge = document.getElementById('tabNewModelBadge');
+            if (tabBadge) {
+                tabBadge.textContent = String(activeNewCount);
+                tabBadge.classList.toggle('hidden', activeNewCount === 0);
+            }
+        }
+
         function toggleModelDropdown() {
             const drop = document.getElementById('modelDropdown');
             document.getElementById('apiQuickDropdown')?.classList.add('hidden');
@@ -789,21 +1016,233 @@
 
         function renderModelDropdownList() {
             const container = document.getElementById('modelListContainer');
+            const summary = document.getElementById('modelDropdownSummary');
             if (!container) return;
-            container.innerHTML = state.availableModels.map(m => {
-                const isSelected = state.model === m.id;
-                return `
-                    <button type="button" data-model-id="${escapeHtml(m.id)}" onclick="selectModel(this.dataset.modelId)" class="w-full text-left px-3 py-2.5 rounded-xl flex items-start justify-between gap-2 transition-colors ${isSelected ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/5'}">
-                        <div class="min-w-0">
-                            <div class="text-sm font-medium flex items-center gap-1.5">
-                                <span class="truncate">${escapeHtml(m.name || m.id)}</span>
-                                ${m.isCustom ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-400">Tuỳ chỉnh</span>' : ''}
+
+            const outsideModels = getOutsideModels();
+            const newSet = new Set(state.newModelIds);
+
+            if (outsideModels.length === 0) {
+                container.innerHTML = `
+                    <div class="px-4 py-6 text-center space-y-2">
+                        <div class="text-xs text-gray-500 dark:text-gray-400">Chưa có model nào được chọn hiển thị.</div>
+                        <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'models')" class="px-3 py-1.5 rounded-full bg-blue-600/15 text-blue-500 dark:text-blue-400 text-xs font-semibold hover:bg-blue-600/25 transition-colors">
+                            Mở cài đặt hiển thị Model
+                        </button>
+                    </div>`;
+            } else {
+                container.innerHTML = outsideModels.map(m => {
+                    const isSelected = state.model === m.id;
+                    const isNew = newSet.has(m.id);
+                    return `
+                        <button type="button" data-model-id="${escapeHtml(m.id)}" onclick="selectModel(this.dataset.modelId)" class="w-full text-left px-3 py-2.5 rounded-xl flex items-start justify-between gap-2 transition-colors ${isSelected ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'hover:bg-gray-100 dark:hover:bg-white/5'}">
+                            <div class="min-w-0">
+                                <div class="text-sm font-medium flex items-center gap-1.5 flex-wrap">
+                                    <span class="truncate">${escapeHtml(m.name || m.id)}</span>
+                                    ${isNew ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 font-semibold shrink-0">Mới</span>' : ''}
+                                    ${m.isCustom ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-400 shrink-0">Tuỳ chỉnh</span>' : ''}
+                                </div>
+                                <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(m.desc || m.id)}</div>
                             </div>
-                            <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(m.desc || m.id)}</div>
-                        </div>
-                        ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0 mt-0.5"></i>' : ''}
-                    </button>`;
+                            ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-blue-500 shrink-0 mt-0.5"></i>' : ''}
+                        </button>`;
+                }).join('');
+            }
+
+            if (summary) {
+                const newCount = outsideModels.filter(m => newSet.has(m.id)).length;
+                summary.innerHTML = `
+                    <span>Đang hiện <b>${outsideModels.length}</b>/${state.availableModels.length} model${newCount ? ` · <span class="text-emerald-500 font-medium">${newCount} mới</span>` : ''}</span>
+                    <button type="button" onclick="closeAllDropdowns(); openApiModal(false, 'models')" class="text-blue-500 hover:underline font-medium">Cài đặt</button>`;
+            }
+            refreshIcons();
+        }
+
+        function setModelSettingsFilter(filter) {
+            state.modelSettingsFilter = filter;
+            renderModelSettingsList();
+        }
+
+        function renderModelSettingsList() {
+            const container = document.getElementById('modelSettingsList');
+            const counter = document.getElementById('modelSettingsCounter');
+            const markBtn = document.getElementById('markNewSeenBtn');
+            const searchQuery = (document.getElementById('modelSettingsSearch')?.value || '').trim().toLowerCase();
+            if (!container) return;
+
+            const visibleSet = new Set(state.visibleModelIds);
+            const newSet = new Set(state.newModelIds);
+            const outsideModels = getOutsideModels();
+            const outsideSet = new Set(outsideModels.map(m => m.id));
+            const availableSet = new Set(state.availableModels.map(m => m.id));
+            const activeNewCount = state.newModelIds.filter(id => availableSet.has(id)).length;
+
+            document.querySelectorAll('.model-filter-btn').forEach(btn => {
+                const isActive = btn.dataset.filter === state.modelSettingsFilter;
+                btn.className = `model-filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${isActive
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 dark:bg-[#282a2c] text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#333537]'}`;
+            });
+
+            if (markBtn) markBtn.classList.toggle('hidden', activeNewCount === 0);
+
+            let list = state.availableModels.filter(m => {
+                if (state.modelSettingsFilter === 'visible' && !outsideSet.has(m.id)) return false;
+                if (state.modelSettingsFilter === 'new' && !newSet.has(m.id)) return false;
+                if (!searchQuery) return true;
+                return (m.id || '').toLowerCase().includes(searchQuery)
+                    || (m.name || '').toLowerCase().includes(searchQuery)
+                    || (m.desc || '').toLowerCase().includes(searchQuery);
+            });
+
+            list.sort((a, b) => {
+                const aNew = newSet.has(a.id) ? 0 : 1;
+                const bNew = newSet.has(b.id) ? 0 : 1;
+                if (aNew !== bNew) return aNew - bNew;
+                const aVis = outsideSet.has(a.id) ? 0 : 1;
+                const bVis = outsideSet.has(b.id) ? 0 : 1;
+                if (aVis !== bVis) return aVis - bVis;
+                return 0;
+            });
+
+            if (counter) {
+                counter.innerHTML = `Đang hiển thị bên ngoài: <b>${outsideModels.length}</b> / ${state.availableModels.length} model${activeNewCount ? ` · <span class="text-emerald-500 font-medium">${activeNewCount} model mới chưa xác nhận</span>` : ''}`;
+            }
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="py-8 text-center text-xs text-gray-400">Không tìm thấy model phù hợp.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(m => {
+                const isChecked = visibleSet.has(m.id) || (state.autoShowNewModels && newSet.has(m.id));
+                const isNew = newSet.has(m.id);
+                const isCurrent = m.id === state.model;
+                return `
+                    <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-colors ${isChecked ? 'border-blue-500/35 bg-blue-500/5 dark:bg-blue-500/10' : 'border-gray-200/70 dark:border-white/5 hover:bg-gray-50 dark:hover:bg-white/5'}">
+                        <label class="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer select-none">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} data-model-id="${escapeHtml(m.id)}" onchange="toggleModelVisibility(this.dataset.modelId, this.checked)" class="mt-0.5 w-4 h-4 accent-blue-600 cursor-pointer shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <div class="text-xs sm:text-sm font-medium flex items-center gap-1.5 flex-wrap">
+                                    <span class="truncate">${escapeHtml(m.name || m.id)}</span>
+                                    ${isNew ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 font-semibold">Mới</span>' : ''}
+                                    ${m.isCustom ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-400">Tuỳ chỉnh</span>' : ''}
+                                    ${isCurrent ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400">Đang dùng</span>' : ''}
+                                </div>
+                                <div class="text-[11px] font-mono text-gray-400 truncate">${escapeHtml(m.id)}</div>
+                                ${m.desc && m.desc !== m.id ? `<div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">${escapeHtml(m.desc)}</div>` : ''}
+                            </div>
+                        </label>
+                        ${m.isCustom ? `
+                            <button type="button" data-model-id="${escapeHtml(m.id)}" onclick="deleteCustomModel(this.dataset.modelId)" class="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 shrink-0 transition-colors" title="Xoá model tuỳ chỉnh">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>` : ''}
+                    </div>`;
             }).join('');
+            refreshIcons();
+        }
+
+        function toggleModelVisibility(modelId, checked) {
+            const visibleSet = new Set(state.visibleModelIds);
+            if (checked) visibleSet.add(modelId);
+            else visibleSet.delete(modelId);
+
+            state.newModelIds = state.newModelIds.filter(id => id !== modelId);
+            state.visibleModelIds = [...visibleSet];
+            persistModelPrefs();
+            updateNewModelIndicators();
+            renderModelDropdownList();
+            renderModelSettingsList();
+        }
+
+        function toggleAutoShowNewModels(enabled) {
+            state.autoShowNewModels = !!enabled;
+            persistModelPrefs();
+            renderModelDropdownList();
+            renderModelSettingsList();
+            showToast(enabled ? 'Đã bật tự động hiện model mới' : 'Đã tắt tự động hiện model mới', 'info');
+        }
+
+        function markAllNewModelsSeen() {
+            const visibleSet = new Set(state.visibleModelIds);
+            state.newModelIds.forEach(id => {
+                if (state.availableModels.some(m => m.id === id)) visibleSet.add(id);
+            });
+            state.visibleModelIds = [...visibleSet];
+            state.newModelIds = [];
+            persistModelPrefs();
+            updateNewModelIndicators();
+            renderModelDropdownList();
+            renderModelSettingsList();
+            showToast('Đã giữ tất cả model mới & xoá nhãn Mới', 'success');
+        }
+
+        function resetVisibleModelsToDefault() {
+            const availableSet = new Set(state.availableModels.map(m => m.id));
+            const defaultsInCatalog = DEFAULT_MODELS.map(m => m.id).filter(id => availableSet.has(id));
+            state.visibleModelIds = defaultsInCatalog.length > 0
+                ? defaultsInCatalog
+                : state.availableModels.slice(0, 3).map(m => m.id);
+            state.newModelIds = [];
+            persistModelPrefs();
+            updateNewModelIndicators();
+            renderModelDropdownList();
+            renderModelSettingsList();
+            showToast('Đã đặt lại về danh sách hiển thị mặc định', 'success');
+        }
+
+        function selectAllModels() {
+            state.visibleModelIds = state.availableModels.map(m => m.id);
+            state.newModelIds = [];
+            persistModelPrefs();
+            updateNewModelIndicators();
+            renderModelDropdownList();
+            renderModelSettingsList();
+        }
+
+        function clearAllVisibleModels() {
+            state.visibleModelIds = [];
+            state.newModelIds = [];
+            persistModelPrefs();
+            updateNewModelIndicators();
+            renderModelDropdownList();
+            renderModelSettingsList();
+        }
+
+        function addCustomModelByValue(rawValue) {
+            const val = (rawValue || '').replace(/^models\//, '').trim();
+            if (!val) return false;
+            if (!state.availableModels.some(m => m.id === val)) {
+                state.availableModels.unshift({ id: val, name: val, desc: 'Model nhập thủ công', isCustom: true });
+            }
+            if (!state.visibleModelIds.includes(val)) state.visibleModelIds.push(val);
+            if (!state.knownModelIds.includes(val)) state.knownModelIds.push(val);
+            state.newModelIds = state.newModelIds.filter(id => id !== val);
+            persistModelPrefs();
+            updateNewModelIndicators();
+            renderModelDropdownList();
+            renderModelSettingsList();
+            return true;
+        }
+
+        function deleteCustomModel(modelId) {
+            state.availableModels = state.availableModels.filter(m => !(m.id === modelId && m.isCustom));
+            state.visibleModelIds = state.visibleModelIds.filter(id => id !== modelId);
+            state.knownModelIds = state.knownModelIds.filter(id => id !== modelId);
+            state.newModelIds = state.newModelIds.filter(id => id !== modelId);
+            if (state.model === modelId) {
+                const fallback = getOutsideModels()[0] || state.availableModels[0];
+                if (fallback) {
+                    state.model = fallback.id;
+                    localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
+                }
+            }
+            persistModelPrefs();
+            updateModelBadgeUI();
+            updateNewModelIndicators();
+            renderModelDropdownList();
+            renderModelSettingsList();
+            showToast(`Đã xoá model "${modelId}"`, 'info');
         }
 
         function selectModel(modelId) {
@@ -818,12 +1257,18 @@
             const input = document.getElementById('customModelInput');
             const val = (input?.value || '').replace(/^models\//, '').trim();
             if (!val) return;
-            if (!state.availableModels.some(m => m.id === val)) {
-                state.availableModels.unshift({ id: val, name: val, desc: 'Model nhập thủ công', isCustom: true });
-                localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
-            }
+            addCustomModelByValue(val);
             input.value = '';
             selectModel(val);
+        }
+
+        function applyCustomModelFromSettings() {
+            const input = document.getElementById('settingsCustomModelInput');
+            const val = (input?.value || '').replace(/^models\//, '').trim();
+            if (!val) return;
+            addCustomModelByValue(val);
+            input.value = '';
+            showToast(`Đã thêm & hiển thị "${val}"`, 'success');
         }
 
         function updateModelBadgeUI() {
@@ -836,11 +1281,13 @@
         async function fetchAvailableModels(showFeedback = true) {
             const apiKey = getActiveApiKey();
             if (!apiKey) {
-                if (showFeedback) { showToast('Hãy nhập API Key trước để quét model!', 'info'); openApiModal(true); }
+                if (showFeedback) { showToast('Hãy nhập API Key trước để quét model!', 'info'); openApiModal(true, 'api'); }
                 return;
             }
             const icon = document.getElementById('refreshModelsIcon');
+            const settingsIcon = document.getElementById('settingsRefreshModelsIcon');
             icon?.classList.add('animate-spin');
+            settingsIcon?.classList.add('animate-spin');
 
             try {
                 let rawModels = [];
@@ -872,17 +1319,60 @@
                         const score = (id) => id === 'gemini-2.5-flash' ? 0 : id === 'gemini-2.5-pro' ? 1 : id.includes('2.5') ? 2 : id.includes('3') ? 3 : 4;
                         return score(a.id) - score(b.id) || a.id.localeCompare(b.id);
                     });
-                    const custom = state.availableModels.filter(m => m.isCustom && !supported.some(s => s.id === m.id));
+
+                    const supportedIdSet = new Set(supported.map(s => s.id));
+                    const custom = state.availableModels.filter(m => m.isCustom && !supportedIdSet.has(m.id));
+                    const prevApiIds = state.availableModels.filter(m => !m.isCustom).map(m => m.id);
+                    const removedIds = prevApiIds.filter(id => !supportedIdSet.has(id));
+
+                    const knownSet = new Set(state.knownModelIds);
+                    let newlyDiscovered = [];
+
+                    if (state.hasKnownCache) {
+                        newlyDiscovered = supported.map(m => m.id).filter(id => !knownSet.has(id));
+                        if (newlyDiscovered.length > 0) {
+                            const newSet = new Set(state.newModelIds);
+                            newlyDiscovered.forEach(id => {
+                                knownSet.add(id);
+                                newSet.add(id);
+                            });
+                            state.newModelIds = [...newSet];
+                        }
+                    } else {
+                        supported.forEach(m => knownSet.add(m.id));
+                        state.hasKnownCache = true;
+                    }
+
                     state.availableModels = [...custom, ...supported];
-                    localStorage.setItem(STORAGE_KEYS.AVAILABLE_MODELS, JSON.stringify(state.availableModels));
+                    state.knownModelIds = [...knownSet];
+
+                    const currentCatalogSet = new Set(state.availableModels.map(m => m.id));
+                    state.visibleModelIds = state.visibleModelIds.filter(id => currentCatalogSet.has(id));
+                    state.newModelIds = state.newModelIds.filter(id => currentCatalogSet.has(id));
+
+                    if (state.visibleModelIds.length === 0 && state.newModelIds.length === 0) {
+                        const fallbackDefaults = DEFAULT_MODELS.map(m => m.id).filter(id => currentCatalogSet.has(id));
+                        state.visibleModelIds = fallbackDefaults.length > 0 ? fallbackDefaults : [state.availableModels[0].id];
+                    }
+
+                    persistModelPrefs();
                     updateModelBadgeUI();
+                    updateNewModelIndicators();
                     renderModelDropdownList();
-                    if (showFeedback) showToast(`Đã cập nhật ${supported.length} model từ API!`, 'success');
+                    if (state.activeSettingsTab === 'models') renderModelSettingsList();
+
+                    if (newlyDiscovered.length > 0) {
+                        showToast(`Phát hiện ${newlyDiscovered.length} model mới từ hãng!`, 'success');
+                    } else if (showFeedback) {
+                        const extra = removedIds.length > 0 ? ` (đã gỡ ${removedIds.length} model cũ)` : '';
+                        showToast(`Đã cập nhật ${supported.length} model từ API${extra}`, 'success');
+                    }
                 }
             } catch (err) {
                 if (showFeedback) showToast(`Không quét được model: ${err.message}`, 'error');
             } finally {
                 icon?.classList.remove('animate-spin');
+                settingsIcon?.classList.remove('animate-spin');
             }
         }
 
@@ -1059,19 +1549,37 @@
             const div = document.createElement('div');
 
             if (msg.role === 'user') {
-                div.className = 'w-full flex flex-col items-end group';
+                div.className = 'w-full flex flex-col items-end group min-w-0';
                 const attHtml = msg.attachments?.length
-                    ? `<div class="flex flex-wrap gap-2 justify-end mb-2">${msg.attachments.map(a => a.type === 'image'
+                    ? `<div class="flex flex-wrap gap-2 justify-end mb-2 max-w-full">${msg.attachments.map(a => a.type === 'image'
                         ? `<img src="data:${escapeHtml(a.mimeType)};base64,${a.base64}" class="max-h-56 rounded-2xl border border-white/10 object-contain">`
-                        : `<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gemini-lightSurface dark:bg-gemini-darkSurface text-xs"><i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400"></i><span>${escapeHtml(a.name)}</span></div>`
+                        : `<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gemini-lightSurface dark:bg-gemini-darkSurface text-xs max-w-full"><i data-lucide="file-text" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i><span class="truncate">${escapeHtml(a.name)}</span></div>`
                     ).join('')}</div>` : '';
 
+                const userText = msg.text || '';
+                const lineCount = userText.split('\n').length;
+                const isLongMsg = lineCount > 6 || userText.length > 320;
+                const collapsedLabel = lineCount > 1 ? `Xem thêm (${lineCount} dòng)` : 'Xem thêm';
+
+                const textBubbleHtml = userText ? `
+                    <div class="user-msg-bubble w-fit max-w-full rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-gemini-darkSurface text-gray-900 dark:text-[#e3e3e3] overflow-hidden">
+                        <div class="relative">
+                            <div class="user-msg-text px-4 py-2.5 whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed text-[0.95rem] ${isLongMsg ? 'max-h-40 overflow-hidden' : ''}" data-expanded="false">${escapeHtml(userText)}</div>
+                            ${isLongMsg ? `<div class="user-msg-fade pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-gemini-lightSurface dark:from-gemini-darkSurface to-transparent"></div>` : ''}
+                        </div>
+                        ${isLongMsg ? `
+                            <button type="button" data-collapsed-label="${escapeHtml(collapsedLabel)}" onclick="toggleUserMsgExpand(this)" class="w-full px-4 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-black/5 dark:hover:bg-white/5 border-t border-gray-300/40 dark:border-white/5 flex items-center justify-center gap-1 transition-colors">
+                                <span class="toggle-label">${escapeHtml(collapsedLabel)}</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+                            </button>` : ''}
+                    </div>` : '';
+
                 div.innerHTML = `
-                    <div class="max-w-[85%] sm:max-w-[75%] flex flex-col items-end">
+                    <div class="max-w-[88%] sm:max-w-[75%] min-w-0 flex flex-col items-end">
                         ${attHtml}
-                        ${msg.text ? `<div class="px-4 py-2.5 rounded-3xl rounded-tr-md bg-gemini-lightSurface dark:bg-gemini-darkSurface text-gray-900 dark:text-[#e3e3e3] whitespace-pre-wrap leading-relaxed text-[0.97rem]">${escapeHtml(msg.text)}</div>` : ''}
+                        ${textBubbleHtml}
                         <div class="flex items-center gap-1 mt-1 opacity-70 md:opacity-0 group-hover:opacity-100 transition-opacity">
-                            ${msg.text ? `<button type="button" onclick="copyMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Sao chép"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>` : ''}
+                            ${userText ? `<button type="button" onclick="copyMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Sao chép"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>` : ''}
                             <button type="button" onclick="editUserMessage(${idx})" class="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-400" title="Chỉnh sửa"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>`;
@@ -1119,6 +1627,33 @@
 
             list.appendChild(div);
             return div;
+        }
+
+        function toggleUserMsgExpand(btn) {
+            const bubble = btn.closest('.user-msg-bubble');
+            const textEl = bubble?.querySelector('.user-msg-text');
+            const fadeEl = bubble?.querySelector('.user-msg-fade');
+            const labelEl = btn.querySelector('.toggle-label');
+            const iconEl = btn.querySelector('svg, i');
+            if (!textEl) return;
+
+            const willExpand = textEl.dataset.expanded !== 'true';
+            textEl.dataset.expanded = willExpand ? 'true' : 'false';
+
+            if (willExpand) {
+                textEl.classList.remove('max-h-40', 'overflow-hidden');
+                textEl.classList.add('max-h-[60dvh]', 'overflow-y-auto');
+                fadeEl?.classList.add('hidden');
+                if (labelEl) labelEl.textContent = 'Thu gọn';
+                iconEl?.classList.add('rotate-180');
+            } else {
+                textEl.classList.add('max-h-40', 'overflow-hidden');
+                textEl.classList.remove('max-h-[60dvh]', 'overflow-y-auto');
+                fadeEl?.classList.remove('hidden');
+                if (labelEl) labelEl.textContent = btn.dataset.collapsedLabel || 'Xem thêm';
+                iconEl?.classList.remove('rotate-180');
+                textEl.scrollTop = 0;
+            }
         }
 
         function renderMarkdown(text, skipHighlight = false) {
@@ -1250,7 +1785,7 @@
             const apiKey = getActiveApiKey();
             if (!apiKey) {
                 showToast('Vui lòng nhập API Key trước khi trò chuyện!', 'info');
-                openApiModal(true);
+                openApiModal(true, 'api');
                 return;
             }
             const input = document.getElementById('promptInput');
@@ -1297,7 +1832,7 @@
 
         async function executeTurn(session, modelMsgIdx, continueExisting) {
             const apiKey = getActiveApiKey();
-            if (!apiKey) { openApiModal(true); return; }
+            if (!apiKey) { openApiModal(true, 'api'); return; }
 
             const modelMsg = session.messages[modelMsgIdx];
             const userMsg = session.messages[modelMsgIdx - 1] || {};
@@ -1309,6 +1844,7 @@
             modelMsg.isTruncated = false;
 
             state.isGenerating = true;
+            requestWakeLock();
             state.userScrolledUp = false;
             state.abortController = new AbortController();
             updateSendButtonUI();
@@ -1442,6 +1978,7 @@
                 }
             } finally {
                 state.isGenerating = false;
+                releaseWakeLock();
                 state.abortController = null;
                 updateSendButtonUI();
                 if (session.title === 'Cuộc trò chuyện mới' && userMsg.text) {
