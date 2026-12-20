@@ -1592,22 +1592,28 @@
                 || /[(){}[\]]/.test(t);
         }
 
+        const MD_FENCE_OPEN_RE = /^[ \t]*(`{3,})([a-zA-Z0-9_+#.-]{0,20})[ \t]*$/;
+        const MD_FENCE_CLOSE_RE = /^[ \t]*(`{3,})[ \t]*$/;
+
         function splitPlainTextAndRawCode(chunk) {
             const text = String(chunk || '').replace(/\r\n/g, '\n');
             if (!text.trim()) return [];
 
+            // 1) Tách tài liệu HTML dán trực tiếp (dùng lần đóng </html> cuối cùng để không dính chuỗi JS bên trong)
             const htmlStartMatch = text.match(/<!DOCTYPE\s+html|<html[\s>]/i);
             if (htmlStartMatch && typeof htmlStartMatch.index === 'number') {
                 const startIdx = htmlStartMatch.index;
                 const before = text.slice(0, startIdx).trim();
                 const rest = text.slice(startIdx);
-                const hasMoreTags = /<\/(html|head|body|script|style|div|main|section)>/i.test(rest) || (rest.match(/<[a-z][\w-]*[\s>]/gi) || []).length >= 3;
+                const hasMoreTags = /<\/(html|head|body|script|style|div|main|section)>/i.test(rest)
+                    || (rest.match(/<[a-z][\w-]*[\s>]/gi) || []).length >= 3;
                 if (hasMoreTags) {
                     const out = [];
                     if (before) out.push({ type: 'text', content: before });
-                    const closeHtml = rest.match(/<\/html>\s*/i);
-                    if (closeHtml && typeof closeHtml.index === 'number') {
-                        const endIdx = closeHtml.index + closeHtml[0].length;
+                    const closeMatches = [...rest.matchAll(/<\/html>/gi)];
+                    if (closeMatches.length > 0) {
+                        const lastClose = closeMatches[closeMatches.length - 1];
+                        const endIdx = lastClose.index + lastClose[0].length;
                         const codePart = rest.slice(0, endIdx).trim();
                         const after = rest.slice(endIdx).trim();
                         out.push({ type: 'code', lang: 'html', content: codePart });
@@ -1619,6 +1625,7 @@
                 }
             }
 
+            // 2) JSON nhiều dòng hoặc dài
             const trimmed = text.trim();
             if (/^[\[{][\s\S]*[\]}]$/.test(trimmed) && (trimmed.includes('\n') || trimmed.length >= 80)) {
                 try {
@@ -1627,6 +1634,7 @@
                 } catch {}
             }
 
+            // 3) Nhận diện code theo dòng
             const lines = text.split('\n');
             if (lines.length < 3) return [{ type: 'text', content: trimmed }];
 
@@ -1680,30 +1688,65 @@
             const raw = String(text || '').replace(/\r\n/g, '\n');
             if (!raw.trim()) return [];
 
-            if (raw.includes('```')) {
-                const segments = [];
-                const regex = /```([^\n`]*)\n([\s\S]*?)(?:```|$)/g;
-                let lastIndex = 0;
-                let match;
-                while ((match = regex.exec(raw)) !== null) {
-                    if (match.index > lastIndex) {
-                        const before = raw.slice(lastIndex, match.index);
-                        segments.push(...splitPlainTextAndRawCode(before));
-                    }
-                    const fenceLang = (match[1] || '').trim().split(/\s+/)[0] || '';
-                    const codeContent = match[2].replace(/\n$/, '');
-                    if (codeContent.trim()) {
-                        segments.push({ type: 'code', lang: fenceLang || detectCodeLanguage(codeContent), content: codeContent });
-                    }
-                    lastIndex = regex.lastIndex;
-                }
-                if (lastIndex < raw.length) {
-                    segments.push(...splitPlainTextAndRawCode(raw.slice(lastIndex)));
-                }
-                if (segments.length > 0) return segments;
+            const lines = raw.split('\n');
+            // Kiểm tra fence Markdown hợp lệ: chỉ tính khi dấu mở nằm RIÊNG 1 dòng ở đầu dòng
+            const firstNonEmpty = lines.find(l => l.trim()) || '';
+            const startsWithFence = MD_FENCE_OPEN_RE.test(firstNonEmpty);
+
+            // Nếu là file HTML dán thẳng (không bọc fence), tách thẳng để backtick bên trong JS không phá vỡ khối code
+            if (!startsWithFence && /<!DOCTYPE\s+html|<html[\s>]/i.test(raw) && /<\/html>/i.test(raw)) {
+                return splitPlainTextAndRawCode(raw);
             }
 
-            return splitPlainTextAndRawCode(raw);
+            const segments = [];
+            let plainBuffer = [];
+            let codeBuffer = [];
+            let inFence = false;
+            let fenceLen = 0;
+            let fenceLang = '';
+
+            const flushPlain = () => {
+                if (!plainBuffer.length) return;
+                const chunk = plainBuffer.join('\n');
+                plainBuffer = [];
+                segments.push(...splitPlainTextAndRawCode(chunk));
+            };
+
+            const flushCode = () => {
+                const codeContent = codeBuffer.join('\n').replace(/\n$/, '');
+                codeBuffer = [];
+                if (codeContent.trim()) {
+                    segments.push({ type: 'code', lang: fenceLang || detectCodeLanguage(codeContent), content: codeContent });
+                }
+                inFence = false;
+                fenceLen = 0;
+                fenceLang = '';
+            };
+
+            for (const line of lines) {
+                if (!inFence) {
+                    const openMatch = line.match(MD_FENCE_OPEN_RE);
+                    if (openMatch) {
+                        flushPlain();
+                        inFence = true;
+                        fenceLen = openMatch[1].length;
+                        fenceLang = (openMatch[2] || '').trim();
+                    } else {
+                        plainBuffer.push(line);
+                    }
+                } else {
+                    const closeMatch = line.match(MD_FENCE_CLOSE_RE);
+                    if (closeMatch && closeMatch[1].length >= fenceLen) {
+                        flushCode();
+                    } else {
+                        codeBuffer.push(line);
+                    }
+                }
+            }
+
+            if (inFence) flushCode();
+            flushPlain();
+            return segments;
         }
 
         function buildUserCodeBlockHtml(code, lang) {
@@ -2016,6 +2059,46 @@
             if (session.messages[idx]?.role !== 'model') return;
             await executeTurn(session, idx, true);
         }
+        
+                function hasUnclosedCodeFence(text) {
+            const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+            let inFence = false;
+            let fenceLen = 0;
+            for (const line of lines) {
+                if (!inFence) {
+                    const m = line.match(MD_FENCE_OPEN_RE);
+                    if (m) { inFence = true; fenceLen = m[1].length; }
+                } else {
+                    const m = line.match(MD_FENCE_CLOSE_RE);
+                    if (m && m[1].length >= fenceLen) { inFence = false; fenceLen = 0; }
+                }
+            }
+            return inFence;
+        }
+
+        function sanitizeContinuationChunk(existingText, incomingChunk) {
+            let chunk = String(incomingChunk || '');
+            if (!chunk) return '';
+
+            // Nếu phần trước đang dở khối code mà AI tự mở lại fence ở đầu đoạn nối -> bỏ phần mở lặp
+            if (hasUnclosedCodeFence(existingText)) {
+                const dupFence = chunk.match(/^(?:[^\n]{0,100}\r?\n)?[ \t]*`{3,}[a-zA-Z0-9_+#.-]*[ \t]*\r?\n/);
+                if (dupFence) chunk = chunk.slice(dupFence[0].length);
+            }
+
+            // Cắt phần trùng lặp giữa cuối đoạn cũ và đầu đoạn mới (tối đa 600 ký tự)
+            const maxOverlap = Math.min(600, existingText.length, chunk.length);
+            for (let len = maxOverlap; len >= 12; len--) {
+                const suffix = existingText.slice(-len);
+                if (!suffix.trim()) continue;
+                if (chunk.startsWith(suffix)) {
+                    chunk = chunk.slice(len);
+                    break;
+                }
+            }
+            return chunk;
+        }
+
 
         async function executeTurn(session, modelMsgIdx, continueExisting) {
             const apiKey = getActiveApiKey();
@@ -2066,9 +2149,13 @@
                         if (part.inlineData?.data) modelMsg.generatedImages.push({ mimeType: part.inlineData.mimeType || 'image/png', base64: part.inlineData.data });
                     }
                 } else {
-                    const streamCall = async (reqContents) => {
+                    const modelMeta = state.availableModels.find(m => m.id === state.model);
+                    const streamCall = async (reqContents, isContinuationRound = false) => {
                         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
                         const body = { contents: reqContents, generationConfig: { temperature: 0.7 } };
+                        if (modelMeta?.outputTokenLimit && modelMeta.outputTokenLimit > 0) {
+                            body.generationConfig.maxOutputTokens = modelMeta.outputTokenLimit;
+                        }
                         const thinkCfg = buildThinkingConfig(state.model);
                         if (thinkCfg) body.generationConfig.thinkingConfig = thinkCfg;
                         if (state.systemInstruction) body.systemInstruction = { parts: [{ text: state.systemInstruction }] };
@@ -2089,6 +2176,8 @@
                         let buffer = '';
                         let finishReason = '';
                         let lastRender = 0;
+                        let roundText = '';
+                        const baseText = modelMsg.text;
 
                         const updateLiveUI = (force = false) => {
                             const now = Date.now();
@@ -2123,8 +2212,14 @@
                             if (cand.finishReason) finishReason = cand.finishReason;
                             for (const part of (cand.content?.parts || [])) {
                                 if (!part.text) continue;
-                                if (part.thought) modelMsg.thinkingText += part.text;
-                                else modelMsg.text += part.text;
+                                if (part.thought) {
+                                    modelMsg.thinkingText += part.text;
+                                } else {
+                                    roundText += part.text;
+                                    modelMsg.text = isContinuationRound
+                                        ? baseText + sanitizeContinuationChunk(baseText, roundText)
+                                        : baseText + roundText;
+                                }
                             }
                             updateLiveUI(false);
                         };
@@ -2141,22 +2236,32 @@
                             lines.forEach(parseLine);
                         }
                         updateLiveUI(true);
-                        return finishReason;
+                        return { finishReason, addedChars: modelMsg.text.length - baseText.length };
                     };
 
+                    const buildContinuePrompt = (text) => hasUnclosedCodeFence(text)
+                        ? 'Bạn vừa bị ngắt giữa chừng bên trong khối code. Hãy viết tiếp chính xác từ ký tự tiếp theo. TUYỆT ĐỐI không lặp lại code cũ, không thêm lời dẫn và không mở lại dấu code fence.'
+                        : 'Bạn vừa bị ngắt giữa chừng. Hãy viết tiếp chính xác từ chỗ vừa dừng, không lặp lại phần đã viết và không thêm lời dẫn.';
+
                     const reqContents = continueExisting
-                        ? [...contents, { role: 'model', parts: [{ text: modelMsg.text }] }, { role: 'user', parts: [{ text: 'Hãy viết tiếp chính xác từ chỗ vừa dừng, không lặp lại phần đã viết.' }] }]
+                        ? [...contents, { role: 'model', parts: [{ text: modelMsg.text }] }, { role: 'user', parts: [{ text: buildContinuePrompt(modelMsg.text) }] }]
                         : contents;
 
-                    let finishReason = await streamCall(reqContents);
+                    let { finishReason, addedChars } = await streamCall(reqContents, continueExisting);
                     let rounds = 0;
                     while (finishReason === 'MAX_TOKENS' && rounds < MAX_AUTO_CONTINUATIONS) {
+                        if (rounds > 0 && addedChars === 0) break; // Dừng ngay nếu model đốt hết token mà không thêm chữ nào
                         rounds++;
-                        const nextContents = [...contents, { role: 'model', parts: [{ text: modelMsg.text }] }, { role: 'user', parts: [{ text: 'Tiếp tục ngay tại chỗ bị ngắt, không lặp lại.' }] }];
-                        finishReason = await streamCall(nextContents);
+                        showToast(`Đang tự động viết tiếp (lần ${rounds}/${MAX_AUTO_CONTINUATIONS})...`, 'info');
+                        const nextContents = [
+                            ...contents,
+                            { role: 'model', parts: [{ text: modelMsg.text }] },
+                            { role: 'user', parts: [{ text: buildContinuePrompt(modelMsg.text) }] }
+                        ];
+                        ({ finishReason, addedChars } = await streamCall(nextContents, true));
                     }
                     modelMsg.isTruncated = finishReason === 'MAX_TOKENS';
-                }
+             }
             } catch (err) {
                 if (err.name === 'AbortError') {
                     modelMsg.text += (modelMsg.text ? '\n\n' : '') + '*[Đã dừng]*';
