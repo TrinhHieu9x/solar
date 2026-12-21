@@ -202,6 +202,19 @@
             font-size: 0.8rem;
             padding: 0.85rem 1rem !important;
         }
+                .header-pill-btn {
+            -webkit-tap-highlight-color: transparent;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+        @media (hover: hover) {
+            .header-pill-btn:hover {
+                background-color: #dde3ea;
+            }
+            .dark .header-pill-btn:hover {
+                background-color: #333537;
+            }
+        }
     </style>
 </head>
 <body class="bg-gemini-lightBg dark:bg-gemini-darkBg text-gray-900 dark:text-[#e3e3e3] flex overflow-hidden transition-colors duration-200 selection:bg-blue-500/30">
@@ -273,12 +286,12 @@
 
             <!-- Giữa: Model -->
             <div class="relative flex items-center justify-center min-w-0">
-                <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover transition-colors max-w-[52vw] sm:max-w-xs outline-none">
-                    <span class="hidden sm:inline text-base font-medium tracking-tight text-gray-800 dark:text-[#e3e3e3] shrink-0">Gemini</span>
-                    <span id="currentModelBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-200/80 dark:bg-[#282a2c] text-gray-700 dark:text-gray-200 truncate">2.5 Flash</span>
+                <button type="button" id="modelSelectorBtn" onclick="toggleModelDropdown()" class="header-pill-btn relative h-8 sm:h-9 px-3 rounded-full bg-gemini-lightSidebar dark:bg-gemini-darkSidebar border border-gray-200/80 dark:border-white/10 text-xs sm:text-sm font-medium text-gray-800 dark:text-[#e3e3e3] flex items-center justify-center gap-1.5 max-w-[46vw] sm:max-w-[260px] transition-opacity active:opacity-75">
+                    <span id="currentModelBadge" class="truncate">2.5 Flash</span>
                     <span id="newModelDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Có model mới từ hãng"></span>
-                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 shrink-0"></i>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 shrink-0"></i>
                 </button>
+
 
                 <!-- Dropdown chọn Model -->
                 <div id="modelDropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 top-14 sm:top-full sm:mt-1.5 sm:w-80 rounded-2xl bg-white dark:bg-[#1e1f20] shadow-2xl border border-gray-200 dark:border-white/10 z-50 flex flex-col max-h-[72dvh] overflow-hidden">
@@ -314,11 +327,12 @@
             <!-- Phải: Đổi nhanh API Key & Chat mới -->
             <div class="flex items-center justify-end gap-1 sm:gap-2 shrink-0">
                 <div class="relative">
-                    <button type="button" id="apiQuickBtn" onclick="toggleApiQuickDropdown()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-gemini-lightSidebar dark:bg-gemini-darkSidebar hover:bg-gemini-lightHover dark:hover:bg-gemini-darkHover border border-gray-200/80 dark:border-white/10 text-xs sm:text-sm font-medium transition-colors max-w-[110px] sm:max-w-[200px] outline-none" title="Đổi API Key nhanh">
+                    <button type="button" id="apiQuickBtn" onclick="toggleApiQuickDropdown()" class="header-pill-btn h-8 sm:h-9 px-3 rounded-full bg-gemini-lightSidebar dark:bg-gemini-darkSidebar border border-gray-200/80 dark:border-white/10 text-xs sm:text-sm font-medium text-gray-800 dark:text-[#e3e3e3] flex items-center justify-center gap-1.5 max-w-[110px] sm:max-w-[180px] transition-opacity active:opacity-75" title="Đổi API Key nhanh">
                         <span id="apiDot" class="w-2 h-2 rounded-full shrink-0 bg-amber-400"></span>
                         <span id="activeApiNameBadge" class="truncate">API Key</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 shrink-0"></i>
                     </button>
+
 
                     <div id="apiQuickDropdown" class="hidden absolute right-0 mt-1.5 w-72 rounded-2xl bg-white dark:bg-[#1e1f20] shadow-2xl border border-gray-200 dark:border-white/10 z-50 overflow-hidden">
                         <div class="px-4 py-2.5 border-b border-gray-200/70 dark:border-white/10 flex items-center justify-between">
