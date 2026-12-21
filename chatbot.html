@@ -801,11 +801,40 @@
 
         // ============ XỬ LÝ LỖI API & RETRY DELAY ============
         function stripErrorFooter(text) {
-            return String(text || '')
-                .replace(/\n*\s*(?:⚠️|⏳)\s*\*\*(?:Lỗi:|Hết hạn mức)[\s\S]*$/i, '')
-                .replace(/\n*\s*\*\[Đã dừng\]\*\s*$/i, '')
-                .trim();
+            const raw = String(text || '').replace(/\r\n/g, '\n');
+            const lines = raw.split('\n');
+            // Theo dõi xem có đang nằm trong khối code hay không
+            let inFence = false;
+            let fenceLen = 0;
+            let cutIdx = -1;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (!inFence) {
+                    const mOpen = line.match(MD_FENCE_OPEN_RE);
+                    if (mOpen) {
+                        inFence = true;
+                        fenceLen = mOpen[1].length;
+                        continue;
+                    }
+                    if (/^\s*(?:\u26A0\uFE0F|\u23F3)\s*\*\*(?:Lỗi:|Hết hạn mức)/i.test(line)
+                        || /^\s*\*\[Đã dừng\]\*\s*$/i.test(line)) {
+                        cutIdx = i;
+                    }
+                } else {
+                    const mClose = line.match(MD_FENCE_CLOSE_RE);
+                    if (mClose && mClose[1].length >= fenceLen) {
+                        inFence = false;
+                        fenceLen = 0;
+                    }
+                }
+            }
+            if (cutIdx !== -1 && cutIdx >= lines.length - 12) {
+                return lines.slice(0, cutIdx).join('\n').trim();
+            }
+            return raw.trim();
         }
+
 
         function parseRetryDelaySec(res, errData) {
             const header = res?.headers?.get('retry-after');
